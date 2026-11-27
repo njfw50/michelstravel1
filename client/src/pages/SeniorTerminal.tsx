@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin } from "lucide-react";
+import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin, Volume2, VolumeX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 import PaymentForm from "@/components/PaymentForm";
@@ -9,7 +9,7 @@ import FlightBaggageHighlights from "@/components/FlightBaggageHighlights";
 import { useDebounce } from "@/hooks/use-debounce";
 import SeniorCardImage from "@/components/SeniorCardImage";
 import { useI18n } from "@/lib/i18n";
-import { speakNaturally, stopNaturalSpeech, type VoiceLang } from "@/lib/senior-voice";
+import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 
 type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
 
@@ -102,7 +102,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_multiNext: (dest: string) => `Perfeito. Partindo de ${dest}, para onde você quer ir depois?`,
     v_routeReady: "Ruta pronto. Vamos buscar os voos.",
     v_nameNext: "Maravilha. Por favor, informe sua data de nascimento.",
-    support: "Suporte", privacy: "Privacidade", terms: "Termos"
+    support: "Suporte", privacy: "Privacidade", terms: "Termos",
+    voiceOn: "Voz ligada", voiceOff: "Voz desligada", voiceSlow: "Fala lenta", voiceNormal: "Fala normal",
+    voiceUnavailable: "A voz não está disponível neste navegador. Continue pelo texto — está tudo escrito na tela.",
+    voiceNoLang: "Não há voz instalada neste aparelho para este idioma. Continue pelo texto."
   },
   en: {
     langLabel: "Language",
@@ -186,7 +189,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_multiNext: (dest: string) => `From ${dest}, where next?`,
     v_routeReady: "Ready. Searching flights.",
     v_nameNext: "Please enter your birth date.",
-    support: "Support", privacy: "Privacy", terms: "Terms"
+    support: "Support", privacy: "Privacy", terms: "Terms",
+    voiceOn: "Voice on", voiceOff: "Voice off", voiceSlow: "Slow speech", voiceNormal: "Normal speech",
+    voiceUnavailable: "Voice is not available in this browser. Keep going by text — everything is written on the screen.",
+    voiceNoLang: "No voice installed on this device for this language. Keep going by text."
   },
   es: {
     langLabel: "Idioma",
@@ -270,7 +276,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_multiNext: (dest: string) => `Desde ${dest}, ¿a dónde va después?`,
     v_routeReady: "Ruta lista. Buscando.",
     v_nameNext: "Ingrese su fecha de nacimiento.",
-    support: "Soporte", privacy: "Privacidad", terms: "Términos"
+    support: "Soporte", privacy: "Privacidad", terms: "Términos",
+    voiceOn: "Voz activada", voiceOff: "Voz desactivada", voiceSlow: "Habla lenta", voiceNormal: "Habla normal",
+    voiceUnavailable: "La voz no está disponible en este navegador. Siga por el texto — todo está escrito en la pantalla.",
+    voiceNoLang: "No hay voz instalada en este dispositivo para este idioma. Siga por el texto."
   },
 };
 
@@ -322,15 +331,37 @@ export default function SeniorTerminal() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  // Rodada 8: controle de voz visível + diagnóstico — antes não
+  // havia nenhum controle (sem liga/desliga, sem velocidade) e o
+  // Terminal calava em silêncio quando o navegador não tinha voz
+  // instalada (re-QA 7: "Nothing played" no Chrome do PC).
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [voiceSlow, setVoiceSlow] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+
   // Rodada 6: voz natural (ver @/lib/senior-voice) — melhor voz
   // pt-BR/en-US/es-ES do aparelho (Natural/Neural > Google >
   // Microsoft > Luciana), rate/pitch por idioma (Gemini) e fala em
   // frases com pausas (500ms fim de frase, 250ms vírgula). Antes:
   // voz padrão do sistema, rate 0.95 fixo, sem pitch, tudo de uma
   // vez. Um speak novo cancela o anterior, como antes.
+  // Rodada 8: respeita o liga/desliga e a velocidade lenta.
   const speak = (text: string) => {
-    speakNaturally(text, langVoice[lang] as VoiceLang);
+    if (!voiceOn) return;
+    speakNaturally(text, langVoice[lang] as VoiceLang, { rateScale: voiceSlow ? 0.8 : 1 });
   };
+
+  // Rodada 8: diagnostica a voz na abertura e quando o idioma muda;
+  // o resultado aparece na barra de controle, em vez de calar.
+  useEffect(() => {
+    let alive = true;
+    void checkVoiceAvailable(langVoice[lang] as VoiceLang).then((st) => {
+      if (alive) setVoiceStatus(st);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
 
   const [visitorId] = useState(() => {
     let vid = localStorage.getItem("senior_visitor_id");
@@ -696,6 +727,42 @@ export default function SeniorTerminal() {
           </Button>
         )}
       </header>
+
+      {/* Rodada 8: barra de controle de voz — visível em todos os
+          passos. Antes não existia nenhum controle na página. */}
+      <div className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-800 bg-slate-950/80 px-4 py-2">
+        <button
+          onClick={() => {
+            if (voiceOn) {
+              stopNaturalSpeech();
+              setVoiceOn(false);
+            } else {
+              setVoiceOn(true);
+            }
+          }}
+          className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-base font-bold transition-all ${
+            voiceOn ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-300"
+          }`}
+        >
+          {voiceOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+          {voiceOn ? (t.voiceOn as string) : (t.voiceOff as string)}
+        </button>
+        <button
+          onClick={() => setVoiceSlow((v) => !v)}
+          disabled={!voiceOn}
+          className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-base font-bold transition-all disabled:opacity-40 ${
+            voiceSlow ? "border-emerald-500 bg-emerald-600 text-white" : "border-slate-700 bg-slate-800 text-slate-300"
+          }`}
+        >
+          {voiceSlow ? (t.voiceSlow as string) : (t.voiceNormal as string)}
+        </button>
+        {voiceStatus && !voiceStatus.supported && (
+          <p className="w-full text-center text-sm font-semibold text-amber-400">{t.voiceUnavailable as string}</p>
+        )}
+        {voiceStatus && voiceStatus.supported && voiceStatus.langVoices === 0 && (
+          <p className="w-full text-center text-sm font-semibold text-amber-400">{t.voiceNoLang as string}</p>
+        )}
+      </div>
 
       <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-hidden relative pb-32">
         

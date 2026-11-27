@@ -104,6 +104,30 @@ export async function pickBestVoice(lang: VoiceLang): Promise<SpeechSynthesisVoi
   return pool[0] ?? null;
 }
 
+export type VoiceStatus = {
+  supported: boolean;
+  totalVoices: number;
+  langVoices: number;
+  bestVoiceName: string | null;
+};
+
+/* Diagnóstico de voz (rodada 8): o Terminal falhava em silêncio
+   quando o navegador não tinha nenhuma voz instalada (Chrome no
+   Linux do Cloud PC: getVoices() = [] para sempre) — a utterance
+   sem voz dispara onerror na hora e os trechos avançam mudos, sem
+   nenhum aviso na tela (foi o que o re-QA 7 viu: "Nothing played").
+   O Terminal mostra o resultado deste check em vez de calar. */
+export async function checkVoiceAvailable(lang: VoiceLang): Promise<VoiceStatus> {
+  if (typeof window === "undefined" || !window.speechSynthesis) {
+    return { supported: false, totalVoices: 0, langVoices: 0, bestVoiceName: null };
+  }
+  const voices = await loadVoices();
+  const base = lang.slice(0, 2).toLowerCase();
+  const sameLang = voices.filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith(base));
+  const best = await pickBestVoice(lang);
+  return { supported: true, totalVoices: voices.length, langVoices: sameLang.length, bestVoiceName: best?.name ?? null };
+}
+
 let speakToken = 0;
 let pendingTimer: number | undefined;
 
@@ -125,7 +149,7 @@ export function stopNaturalSpeech(): void {
 export function speakNaturally(
   text: string,
   lang: VoiceLang,
-  opts?: { onEnd?: () => void },
+  opts?: { onEnd?: () => void; rateScale?: number },
 ): void {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const synth = window.speechSynthesis;
@@ -145,7 +169,8 @@ export function speakNaturally(
     const utter = new SpeechSynthesisUtterance(chunk.text);
     utter.lang = lang;
     if (voice) utter.voice = voice;
-    utter.rate = params.rate;
+    // Rodada 8: rateScale (controle "Fala lenta" do Terminal, 0.8).
+    utter.rate = params.rate * (opts?.rateScale ?? 1);
     utter.pitch = params.pitch;
     const next = () => {
       if (token !== speakToken) return;

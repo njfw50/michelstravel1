@@ -239,9 +239,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
           hover dos links dourado #E8B65D; controles com 44px de
           altura mínima. O ChatGPT julgou pela especificação e NÃO
           viu o preview — a palavra final é o re-QA + o celular do
-          dono. */}
+          dono.
+          Rodada 8 (26/nov, ordem dele 23:21 — "Corrige tudo"): (1) o
+          filete dourado de 1px a 30% NÃO era discernível (re-QA 7,
+          zoom 3x: só um fio escuro) — 30% de dourado sobre o navy
+          #0B1B3A compõe um cinza-marrom escuro ~(77,74,68), não
+          dourado; DESVIO declarado do parecer do ChatGPT: 2px a 60%
+          (compõe ~(144,120,79), bronze-dourado visível) — palavra
+          final do dono/ChatGPT. (2) wordmark de texto agora aparece
+          também no celular (antes só 2xl+), 12px/0.18em + subtítulo
+          9px — cabe a 390px (~340px medido). (3) padding do <main>
+          igual à altura da barra (88/104px), eliminando a faixa
+          creme de ~55px no desktop. O logo segue SEM fusão: blend
+          modes medidos destroem a arte (multiply vira quase preto;
+          screen clareia o bloco) e o fundo do arquivo é gradiente,
+          não plano — a única fusão limpa seria uma variante com
+          fundo transparente, decisão do dono (brief em
+          redesign-2027/chatgpt-logo-barra.md; recomendação Gemini
+          registrada na ata). */}
       <header className="fixed inset-x-0 top-0 z-40">
-        <div className="flex items-center justify-between gap-2 border-b border-[rgba(232,182,93,0.30)] bg-[#0B1B3A] px-5 pb-2 pt-[calc(8px+env(safe-area-inset-top,0px))] md:gap-4 md:px-8 md:py-2">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[rgba(232,182,93,0.60)] bg-[#0B1B3A] px-5 pb-2 pt-[calc(8px+env(safe-area-inset-top,0px))] md:gap-4 md:px-8 md:py-2">
             <div className="flex min-w-0 flex-1 items-center gap-6 md:gap-8">
               <Link href="/" className="group flex shrink-0 items-center gap-4">
                 {/* Rodada 6: sem halo — a barra é navy escuro opaco e
@@ -258,11 +275,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     }}
                   />
                 </span>
-                <div className="hidden min-w-0 2xl:block">
-                  <span className="block whitespace-nowrap text-lg font-extrabold uppercase tracking-[0.25em] text-white">
+                {/* Rodada 8: o wordmark de texto aparece também no
+                    celular (antes só 2xl+) — o wordmark embutido no
+                    logo de 72px tem ~5px e é ilegível a 390/412px
+                    (re-QA 7, defeito 4). 12px/0.18em + subtítulo 9px:
+                    ~145px de largura, total do header ~340px a 390px
+                    (medido). Escondido só em xl (1280–1535), onde o
+                    nav aparece e o espaço aperta; em 2xl+ volta o
+                    tamanho grande. */}
+                <div className="block min-w-0 xl:hidden 2xl:block">
+                  <span className="block whitespace-nowrap text-xs font-extrabold uppercase tracking-[0.18em] text-white 2xl:text-lg 2xl:tracking-[0.25em]">
                     Michels Travel
                   </span>
-                  <span className="block whitespace-nowrap text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#E8B65D]">
+                  <span className="block whitespace-nowrap text-[9px] font-extrabold uppercase tracking-[0.3em] text-[#E8B65D] 2xl:text-[11px]">
                     {t("nav.sub_brand") || "Opcao eficiente"}
                   </span>
                 </div>
@@ -435,7 +460,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       <LoginDialog open={loginDialogOpen} onOpenChange={handleLoginDialogChange} authError={authError} />
 
-      <main className="relative flex-1 pb-24 pt-20 md:pb-0 md:pt-40">{children}</main>
+      {/* Rodada 8: o padding-top do <main> tem que ser EXATAMENTE a
+          altura da barra (88px no celular, 104px no desktop) — antes
+          era 80/160px e no desktop sobravam 160−104 = 56px de faixa
+          creme entre a barra e o herói (re-QA 7, medido ~55px). No
+          celular o termo safe-area é o mesmo do header. */}
+      <main className="relative flex-1 pb-24 pt-[calc(88px+env(safe-area-inset-top,0px))] md:pb-0 md:pt-[104px]">{children}</main>
 
       {/* pb-28 no celular: o rodapé é o último elemento da página e a
           navegação fixa cobre os ~71px finais (+ safe-area); sem essa
