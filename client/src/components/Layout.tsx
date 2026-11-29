@@ -55,6 +55,7 @@ import {
   AGENCY_WHATSAPP_DISPLAY,
   buildWhatsAppHref,
   buildWhatsAppMessage,
+  generateQuoteId,
 } from "@/lib/contact";
 import type { ContactLanguage } from "@/lib/contact";
 
@@ -159,6 +160,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [location, setLocation] = useLocation();
   const { t, language } = useI18n();
+  /* Rodada 9 (merge): um ID de cotação estável por montagem, para o
+     atendimento rastrear o contato que chega pelo rodapé. */
+  const [footerQuoteId] = useState(() => generateQuoteId());
   const isHome = location === "/";
   const easyModeLabel =
     language === "en" ? "Senior Support" : language === "es" ? "Atención Senior" : "Atendimento Senior";
@@ -166,7 +170,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
     buildWhatsAppMessage({
       language: (language || "pt") as ContactLanguage,
       topic: language === "en" ? "Website contact" : language === "es" ? "Contacto del sitio" : "Contato pelo site",
-      details: [language === "en" ? "Page: Footer" : language === "es" ? "Página: Rodapé" : "Página: Rodapé"],
+      details: [
+        language === "en" ? "Page: Footer" : language === "es" ? "Página: Rodapé" : "Página: Rodapé",
+        `${language === "en" ? "Quote ID" : language === "es" ? "ID de cotización" : "ID da cotação"}: ${footerQuoteId}`,
+      ],
     }),
   );
 
