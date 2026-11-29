@@ -19,13 +19,34 @@ import {
 } from "lucide-react";
 
 export default function Toolbox() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [usdAmount, setUsdAmount] = useState<string>("100");
   const [brlAmount, setBrlAmount] = useState<string>("");
 
   // Rodada 9: câmbio e clima vêm da fonte única (@/lib/live-data) —
   // a mesma que a Home usa. Nada de taxa/clima fixo ou duplicado.
   const { data: rates, isLoading, refetch, isFetching } = useUsdBrlRate();
+
+  /* Rodada 9: estado de carregamento honesto — antes a página
+     chegava com taxas em branco e o selo "REAL-TIME DATA", como se
+     os dados já estivessem lá. Sem dado ao vivo: "carregando…" ou
+     "taxa a confirmar", nunca "..." vazio nem número parado. */
+  const loadingLabel =
+    language === "en" ? "Loading…" : language === "es" ? "Cargando…" : "Carregando…";
+  const confirmRateLabel =
+    language === "en"
+      ? "Rate to be confirmed"
+      : language === "es"
+        ? "Cotización a confirmar"
+        : "Taxa a confirmar";
+  const rateText = isLoading
+    ? loadingLabel
+    : rates?.rates?.BRL
+      ? `${rates.rates.BRL.toFixed(4)} BRL`
+      : confirmRateLabel;
+  const updatedText = isLoading
+    ? loadingLabel
+    : rates?.date || confirmRateLabel;
 
   useEffect(() => {
     if (rates?.rates?.BRL && usdAmount) {
@@ -52,7 +73,13 @@ export default function Toolbox() {
 
       <section className="pt-20 pb-16 bg-white border-b border-slate-100">
         <div className="container mx-auto px-4 max-w-6xl">
-          <Badge className="bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-6">Real-Time Data</Badge>
+          {/* Rodada 9: o selo "tempo real" só aparece DEPOIS que os
+              dados chegam — na chegada ele mentia sobre taxas em branco. */}
+          {rates && !isLoading ? (
+            <Badge className="bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-6">Real-Time Data</Badge>
+          ) : (
+            <Badge className="bg-slate-200 text-slate-500 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-6">{loadingLabel}</Badge>
+          )}
           <h1 className="text-4xl md:text-5xl font-display font-black text-slate-950 tracking-tighter uppercase leading-tight mb-4">
             Traveler's <span className="text-blue-600">Toolbox</span>
           </h1>
@@ -95,12 +122,15 @@ export default function Toolbox() {
                      <div className="space-y-4">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Dólar Americano (USD)</label>
                         <div className="relative">
-                           <span className="absolute left-6 top-1/2 -translate-y-1/2 text-xl font-black text-slate-300">U$</span>
+                           {/* Rodada 9: o valor era quase invisível — o
+                               Input herda texto branco do tema escuro
+                               sobre fundo claro. Cor explícita escura. */}
+                           <span className="absolute left-6 top-1/2 -translate-y-1/2 text-xl font-black text-slate-500">U$</span>
                            <Input 
                               type="number"
                               value={usdAmount}
                               onChange={(e) => setUsdAmount(e.target.value)}
-                              className="h-20 pl-16 text-3xl font-black rounded-3xl border-slate-100 bg-slate-50 focus:bg-white focus:ring-blue-600/10"
+                              className="h-20 pl-16 text-3xl font-black text-slate-900 placeholder:text-slate-400 rounded-3xl border-slate-100 bg-slate-50 focus:bg-white focus:ring-blue-600/10"
                            />
                         </div>
                      </div>
@@ -114,12 +144,12 @@ export default function Toolbox() {
                      <div className="space-y-4">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Real Brasileiro (BRL)</label>
                         <div className="relative">
-                           <span className="absolute left-6 top-1/2 -translate-y-1/2 text-xl font-black text-slate-300">R$</span>
+                           <span className="absolute left-6 top-1/2 -translate-y-1/2 text-xl font-black text-slate-500">R$</span>
                            <Input 
                               type="number"
                               value={brlAmount}
                               onChange={(e) => handleBrlChange(e.target.value)}
-                              className="h-20 pl-16 text-3xl font-black rounded-3xl border-slate-100 bg-slate-50 focus:bg-white focus:ring-blue-600/10"
+                              className="h-20 pl-16 text-3xl font-black text-slate-900 placeholder:text-slate-400 rounded-3xl border-slate-100 bg-slate-50 focus:bg-white focus:ring-blue-600/10"
                            />
                         </div>
                      </div>
@@ -131,14 +161,14 @@ export default function Toolbox() {
                         <div>
                            <p className="text-[10px] font-black text-blue-900/40 uppercase tracking-widest">Cotação do Dia</p>
                            <p className="text-xl font-black text-blue-900 leading-none">
-                              1 USD = {isLoading ? "..." : rates?.rates?.BRL?.toFixed(4)} BRL
+                              1 USD = {rateText}
                            </p>
                         </div>
                      </div>
                      <div className="flex items-center gap-3">
                         <Calendar className="h-4 w-4 text-slate-400" />
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                           Última atualização: {rates?.date}
+                           Última atualização: {updatedText}
                         </span>
                      </div>
                   </div>
@@ -172,6 +202,17 @@ export default function Toolbox() {
 function WeatherWidget({ city, label }: { city: string; label: string }) {
   // Rodada 9: clima da fonte única (@/lib/live-data) — mesma da Home.
   const { data, isLoading } = useCityWeather(city);
+  const { language } = useI18n();
+  /* Rodada 9: nada de "-- / FETCHING…" na chegada — carregamento
+     honesto ("carregando…") e, sem dado, "a confirmar". */
+  const loadingLabel =
+    language === "en" ? "Loading…" : language === "es" ? "Cargando…" : "Carregando…";
+  const confirmLabel =
+    language === "en"
+      ? "To be confirmed"
+      : language === "es"
+        ? "A confirmar"
+        : "A confirmar";
 
   return (
     <Card className="p-8 rounded-[40px] border-slate-100 bg-slate-900 text-white shadow-lg relative overflow-hidden group">
@@ -185,22 +226,22 @@ function WeatherWidget({ city, label }: { city: string; label: string }) {
          </div>
          
          <div className="flex items-end gap-4 mb-4">
-            <span className="text-5xl font-black tracking-tighter">
-               {isLoading ? "--" : `${data?.temp}°C`}
+            <span className={isLoading || !data?.temp ? "text-xl font-black tracking-tighter" : "text-5xl font-black tracking-tighter"}>
+               {isLoading ? loadingLabel : data?.temp ? `${data.temp}°C` : confirmLabel}
             </span>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">
-               {isLoading ? "Fetching..." : data?.condition}
+               {isLoading ? loadingLabel : data?.condition || confirmLabel}
             </span>
          </div>
 
          <div className="flex gap-6 mt-6 border-t border-white/10 pt-6">
             <div>
                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-1">Sensação</p>
-               <p className="text-xs font-bold text-slate-300">{data?.feelsLike || "--"}°C</p>
+               <p className="text-xs font-bold text-slate-300">{isLoading ? "…" : data?.feelsLike ? `${data.feelsLike}°C` : "--"}</p>
             </div>
             <div>
                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-1">Umidade</p>
-               <p className="text-xs font-bold text-slate-300">{data?.humidity || "--"}%</p>
+               <p className="text-xs font-bold text-slate-300">{isLoading ? "…" : data?.humidity ? `${data.humidity}%` : "--"}</p>
             </div>
          </div>
       </div>
