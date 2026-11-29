@@ -277,8 +277,12 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                     />
                 </div>
 
-                {/* Swap Button (Centered between inputs on mobile, Centered on Desktop) */}
-		                <div className="flex items-center justify-center z-20 -my-4 md:my-0 md:relative">
+                {/* Swap Button — no celular fica à DIREITA do vão entre os
+                    campos (antes, centrado, cobria o rótulo "DESTINO" /
+                    "TO" do campo de baixo: o rótulo é curto e alinhado à
+                    esquerda, a direita do vão é espaço vazio). No desktop
+                    continua centrado entre as duas colunas. */}
+		                <div className="flex items-center justify-end md:justify-center z-20 -my-3 md:my-0 md:relative">
 		                  <button
 		                    type="button"
 		                    onClick={() => { const tmp = origin; setOrigin(destination); setDestination(tmp); }}
