@@ -115,7 +115,10 @@ const T: Record<Lang, Record<string, any>> = {
     support: "Suporte", privacy: "Privacidade", terms: "Termos",
     voiceOn: "Voz ligada", voiceOff: "Voz desligada", voiceSlow: "Fala lenta", voiceNormal: "Fala normal",
     voiceUnavailable: "A voz não está disponível neste navegador. Continue pelo texto — está tudo escrito na tela.",
-    voiceNoLang: "Não há voz instalada neste aparelho para este idioma. Continue pelo texto."
+    voiceNoLang: "Não há voz instalada neste aparelho para este idioma. Continue pelo texto.",
+    listenAgain: "Ouvir de novo",
+    voiceFallbackHelp: "Tudo funciona por texto: toque nas opções grandes abaixo. Se preferir, fale com uma pessoa no WhatsApp.",
+    voiceNotSupported: "Voz não disponível"
   },
   en: {
     langLabel: "Language",
@@ -210,7 +213,10 @@ const T: Record<Lang, Record<string, any>> = {
     support: "Support", privacy: "Privacy", terms: "Terms",
     voiceOn: "Voice on", voiceOff: "Voice off", voiceSlow: "Slow speech", voiceNormal: "Normal speech",
     voiceUnavailable: "Voice is not available in this browser. Keep going by text — everything is written on the screen.",
-    voiceNoLang: "No voice installed on this device for this language. Keep going by text."
+    voiceNoLang: "No voice installed on this device for this language. Keep going by text.",
+    listenAgain: "Hear again",
+    voiceFallbackHelp: "Everything works by text: tap the big options below. Or talk to a person on WhatsApp.",
+    voiceNotSupported: "Voice not available"
   },
   es: {
     langLabel: "Idioma",
@@ -305,7 +311,10 @@ const T: Record<Lang, Record<string, any>> = {
     support: "Soporte", privacy: "Privacidad", terms: "Términos",
     voiceOn: "Voz activada", voiceOff: "Voz desactivada", voiceSlow: "Habla lenta", voiceNormal: "Habla normal",
     voiceUnavailable: "La voz no está disponible en este navegador. Siga por el texto — todo está escrito en la pantalla.",
-    voiceNoLang: "No hay voz instalada en este dispositivo para este idioma. Siga por el texto."
+    voiceNoLang: "No hay voz instalada en este dispositivo para este idioma. Siga por el texto.",
+    listenAgain: "Escuchar de nuevo",
+    voiceFallbackHelp: "Todo funciona por texto: toque las opciones grandes. O hable con una persona por WhatsApp.",
+    voiceNotSupported: "Voz no disponible"
   },
 };
 
@@ -596,8 +605,8 @@ export default function SeniorTerminal() {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       toast({
-        title: "Erro",
-        description: "Reconhecimento de voz não suportado.",
+        title: t.voiceNotSupported as string,
+        description: t.voiceUnavailable as string,
         variant: "destructive"
       });
       return;
@@ -1007,11 +1016,34 @@ export default function SeniorTerminal() {
         >
           {voiceSlow ? (t.voiceSlow as string) : (t.voiceNormal as string)}
         </button>
-        {voiceStatus && !voiceStatus.supported && (
-          <p className="w-full text-center text-sm font-semibold text-amber-400">{t.voiceUnavailable as string}</p>
-        )}
-        {voiceStatus && voiceStatus.supported && voiceStatus.langVoices === 0 && (
-          <p className="w-full text-center text-sm font-semibold text-amber-400">{t.voiceNoLang as string}</p>
+        {/* Rodada 9 — Fase A item 5: "Ouvir de novo" em cada tela — repete
+            em voz alta a pergunta da etapa atual. */}
+        <button
+          onClick={() => {
+            if (!voiceOn) setVoiceOn(true);
+            speak(stepPromptText(step));
+          }}
+          disabled={voiceStatus !== null && !voiceStatus.supported}
+          className="flex h-12 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 text-base font-bold text-slate-300 transition-all hover:bg-slate-700 disabled:opacity-40"
+        >
+          <Volume2 className="h-5 w-5" />
+          {t.listenAgain as string}
+        </button>
+        {/* Rodada 9 — Fase A item (e): voz com fallback de texto. A rodada 8
+            já mostrava o aviso âmbar; agora ele diz claramente que o fluxo
+            continua 100% por texto e oferece o WhatsApp humano. */}
+        {voiceStatus && (!voiceStatus.supported || voiceStatus.langVoices === 0) && (
+          <div className="w-full text-center">
+            <p className="text-sm font-semibold text-amber-400">
+              {!voiceStatus.supported ? (t.voiceUnavailable as string) : (t.voiceNoLang as string)}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-amber-200/90">
+              {t.voiceFallbackHelp as string}{" "}
+              <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 underline">
+                {t.talkHuman as string}
+              </a>
+            </p>
+          </div>
         )}
       </div>
 
