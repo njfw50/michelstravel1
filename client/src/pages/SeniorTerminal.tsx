@@ -41,6 +41,8 @@ const T: Record<Lang, Record<string, any>> = {
     dateIda: "Qual a data da viagem (Ida)?",
     dateN: (n: number) => `Qual a data do Trecho ${n}?`,
     continue: "Continuar",
+    back: "Voltar",
+    stepOf: (n: number) => `Passo ${n} de 13`,
     wantReturn: "Você deseja incluir uma passagem de VOLTA (Retorno) também?",
     yesReturn: "Sim, adicionar volta",
     noReturn: "Não, viajo apenas ida",
@@ -130,6 +132,8 @@ const T: Record<Lang, Record<string, any>> = {
     dateIda: "Departure Date:",
     dateN: (n: number) => `Date for Leg ${n}?`,
     continue: "Continue",
+    back: "Back",
+    stepOf: (n: number) => `Step ${n} of 13`,
     wantReturn: "Add a RETURN ticket?",
     yesReturn: "Yes, add return",
     noReturn: "No, one-way only",
@@ -218,6 +222,8 @@ const T: Record<Lang, Record<string, any>> = {
     dateIda: "Fecha de Ida:",
     dateN: (n: number) => `Fecha Tramo ${n}?`,
     continue: "Continuar",
+    back: "Volver",
+    stepOf: (n: number) => `Paso ${n} de 13`,
     wantReturn: "¿Añadir VUELTA?",
     yesReturn: "Sí, añadir vuelta",
     noReturn: "No, solo ida",
@@ -288,6 +294,54 @@ const T: Record<Lang, Record<string, any>> = {
 };
 
 const langVoice: Record<Lang, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
+
+// Rodada 9 — Fase A (plano-reconstrucao-idoso.md): ordem das perguntas
+// mudou de classe-primeiro para origem → destino → datas → viajantes →
+// classe. A ordem abaixo é a ordem da máquina; o número do passo é a
+// posição nela (13 telas no total). Passos condicionais (ex.: data da
+// volta, só ida-e-volta) são pulados — o número seguinte apenas avança.
+const STEP_ORDER: FlowStep[] = [
+  "greeting", "ask_origin", "destination", "dates", "ask_passengers",
+  "ask_class", "ask_return_intention", "return_date", "ask_multi_intention",
+  "searching", "offer", "collect_details", "checkout",
+];
+
+const STEP_LABELS: Record<Lang, Record<FlowStep, string>> = {
+  pt: {
+    greeting: "Início", ask_origin: "Origem", destination: "Destino", dates: "Datas",
+    ask_passengers: "Viajantes", ask_class: "Classe", ask_return_intention: "Volta",
+    return_date: "Data da volta", ask_multi_intention: "Outra cidade", searching: "Buscando",
+    offer: "Escolha o voo", collect_details: "Seus dados", checkout: "Pagamento",
+  },
+  en: {
+    greeting: "Start", ask_origin: "Origin", destination: "Destination", dates: "Dates",
+    ask_passengers: "Travelers", ask_class: "Class", ask_return_intention: "Return",
+    return_date: "Return date", ask_multi_intention: "Another city", searching: "Searching",
+    offer: "Choose your flight", collect_details: "Your details", checkout: "Payment",
+  },
+  es: {
+    greeting: "Inicio", ask_origin: "Origen", destination: "Destino", dates: "Fechas",
+    ask_passengers: "Viajeros", ask_class: "Clase", ask_return_intention: "Vuelta",
+    return_date: "Fecha de vuelta", ask_multi_intention: "Otra ciudad", searching: "Buscando",
+    offer: "Elija su vuelo", collect_details: "Sus datos", checkout: "Pago",
+  },
+};
+
+const PREV_STEP: Record<FlowStep, FlowStep | null> = {
+  greeting: null,
+  ask_origin: "greeting",
+  destination: "ask_origin",
+  dates: "destination",
+  ask_passengers: "dates",
+  ask_class: "ask_passengers",
+  ask_return_intention: "ask_class",
+  return_date: "ask_return_intention",
+  ask_multi_intention: "ask_return_intention",
+  searching: null,
+  offer: "ask_multi_intention",
+  collect_details: "offer",
+  checkout: "collect_details",
+};
 
 export default function SeniorTerminal() {
   const { language: globalLang, setLanguage: setGlobalLang } = useI18n();
@@ -437,10 +491,10 @@ export default function SeniorTerminal() {
 
       if (step === "ask_class") {
         const text = transcript.toLowerCase();
-        if (text.includes("econom") || text.includes("eco")) { setCabinClass("economy"); setStep("ask_origin"); speak(t.v_fromCity as string); matched = true; }
-        else if (text.includes("premi")) { setCabinClass("premium_economy"); setStep("ask_origin"); speak(t.v_fromCity as string); matched = true; }
-        else if (text.includes("busin") || text.includes("execut") || text.includes("ejecut")) { setCabinClass("business"); setStep("ask_origin"); speak(t.v_fromCity as string); matched = true; }
-        else if (text.includes("first") || text.includes("primeir") || text.includes("primer")) { setCabinClass("first"); setStep("ask_origin"); speak(t.v_fromCity as string); matched = true; }
+        if (text.includes("econom") || text.includes("eco")) { setCabinClass("economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); matched = true; }
+        else if (text.includes("premi")) { setCabinClass("premium_economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); matched = true; }
+        else if (text.includes("busin") || text.includes("execut") || text.includes("ejecut")) { setCabinClass("business"); setStep("ask_return_intention"); speak(t.v_askReturn as string); matched = true; }
+        else if (text.includes("first") || text.includes("primeir") || text.includes("primer")) { setCabinClass("first"); setStep("ask_return_intention"); speak(t.v_askReturn as string); matched = true; }
       } else if (step === "ask_return_intention") {
         const text = transcript.toLowerCase();
         if (text.includes("si") || text.includes("yes") || text.includes("sim")) {
@@ -488,7 +542,7 @@ export default function SeniorTerminal() {
           if (data.understood) {
             setConfusionCounter(0);
             if (step === "ask_class" && data.value) {
-              setCabinClass(data.value); setStep("ask_origin"); speak(data.response || t.v_fromCity as string);
+              setCabinClass(data.value); setStep("ask_return_intention"); speak(data.response || t.v_askReturn as string);
             } else if (step === "ask_return_intention" && typeof data.value === "boolean") {
               if (data.value) { setTripType("round-trip"); setStep("return_date"); speak(data.response || t.v_yesReturn as string); }
               else { setTripType("one-way"); setStep("ask_multi_intention"); speak(data.response || t.v_noReturn as string); }
@@ -568,7 +622,7 @@ export default function SeniorTerminal() {
 
   const handleDateNext = () => {
     if (!travelDate) return;
-    if (currentLeg === 1) { setStep("ask_return_intention"); speak(t.v_askReturn as string); }
+    if (currentLeg === 1) { setStep("ask_passengers"); speak(t.v_askPassengers as string); }
     else { setStep("ask_multi_intention"); speak(t.v_askMulti as string); }
   };
 
@@ -630,6 +684,46 @@ export default function SeniorTerminal() {
   };
 
   const handleExit = () => setLocation("/");
+
+  // Rodada 9: número do passo (1..13) e Voltar. Na tela de ofertas, o
+  // Voltar primeiro desfaz a escolha da ida (volta à lista de ida);
+  // depois volta à pergunta anterior (data da volta p/ ida-e-volta,
+  // "outra cidade?" p/ só ida). Durante a busca não há Voltar.
+  const stepNumber = STEP_ORDER.indexOf(step) + 1;
+  const stepPromptText = (s: FlowStep): string => {
+    switch (s) {
+      case "greeting": return t.v_welcome as string;
+      case "ask_origin": return t.v_fromCity as string;
+      case "destination": return t.v_toCity as string;
+      case "dates": return t.v_askDate as string;
+      case "ask_passengers": return t.v_askPassengers as string;
+      case "ask_class": return t.v_askClass as string;
+      case "ask_return_intention": return t.v_askReturn as string;
+      case "return_date": return t.v_yesReturn as string;
+      case "ask_multi_intention": return t.v_askMulti as string;
+      case "searching": return t.v_searching as string;
+      case "offer": return t.v_foundFlights as string;
+      case "collect_details": return t.v_askName as string;
+      case "checkout": return t.v_cardReady as string;
+    }
+  };
+  const canGoBack = step !== "greeting" && step !== "searching";
+  const goBack = () => {
+    if (step === "offer" && selectedOutboundSlice) {
+      setSelectedOutboundSlice(null);
+      setOfferPage(0);
+      speak(t.v_foundRT as string);
+      return;
+    }
+    let prev: FlowStep | null = PREV_STEP[step];
+    if (step === "offer") prev = tripType === "round-trip" ? "return_date" : "ask_multi_intention";
+    if (step === "ask_multi_intention" && currentLeg > 1) prev = "dates";
+    else if (step === "ask_multi_intention" && tripType === "round-trip") prev = "return_date";
+    if (prev) {
+      setStep(prev);
+      speak(stepPromptText(prev));
+    }
+  };
 
   const displayedFlights = React.useMemo(() => {
     if ((tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice) {
@@ -775,6 +869,30 @@ export default function SeniorTerminal() {
         )}
       </div>
 
+      {/* Rodada 9 — Fase A: "Passo X de 13" + Voltar em todas as etapas.
+          Antes o idoso não sabia quanto faltava nem podia voltar um passo. */}
+      <div className="border-b border-slate-800 bg-slate-900 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center gap-3">
+          {canGoBack ? (
+            <button
+              onClick={goBack}
+              className="flex h-12 shrink-0 items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-4 text-base font-bold text-white transition-all hover:bg-slate-700"
+            >
+              ← {t.back as string}
+            </button>
+          ) : (
+            <span className="w-[104px] shrink-0" aria-hidden="true" />
+          )}
+          <p className="flex-1 text-center text-lg font-bold text-white sm:text-xl">
+            {(t.stepOf as any)(stepNumber)} — {STEP_LABELS[lang][step]}
+          </p>
+          <span className="w-[104px] shrink-0" aria-hidden="true" />
+        </div>
+        <div className="mx-auto mt-2 h-2 max-w-5xl overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuenow={stepNumber} aria-valuemin={1} aria-valuemax={13}>
+          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(stepNumber / 13) * 100}%` }} />
+        </div>
+      </div>
+
       <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-hidden relative pb-32">
         
          {step === "greeting" && (
@@ -784,7 +902,7 @@ export default function SeniorTerminal() {
              </div>
              <h2 className="text-3xl sm:text-5xl font-bold text-white leading-tight">{t.routeReady as string}</h2>
              <p className="text-lg sm:text-2xl text-slate-300">{t.routeDesc as string}</p>
-             <Button onClick={() => { setStep("ask_class"); speak(t.v_askClass as string); }} className="w-full h-20 sm:h-32 text-2xl sm:text-4xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-8 shadow-[0_0_60px_rgba(16,185,129,0.3)]">
+             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full h-20 sm:h-32 text-2xl sm:text-4xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-8 shadow-[0_0_60px_rgba(16,185,129,0.3)]">
                {t.startBuy as string} <ArrowRight className="ml-2 h-8 w-8 inline" />
              </Button>
            </div>
@@ -794,10 +912,10 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-5xl text-center space-y-6 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-6">{t.chooseClass as string}</h2>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <Button onClick={() => { setCabinClass("economy"); setStep("ask_passengers"); speak(t.v_askPassengers as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-blue-600 text-white border border-slate-700 shadow-md">{t.economy as string}</Button>
-               <Button onClick={() => { setCabinClass("premium_economy"); setStep("ask_passengers"); speak(t.v_askPassengers as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-emerald-600 text-white border border-slate-700 shadow-md">{t.premiumEconomy as string}</Button>
-               <Button onClick={() => { setCabinClass("business"); setStep("ask_passengers"); speak(t.v_askPassengers as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-purple-600 text-white border border-slate-700 shadow-md">{t.business as string}</Button>
-               <Button onClick={() => { setCabinClass("first"); setStep("ask_passengers"); speak(t.v_askPassengers as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-amber-600 text-white border border-slate-700 shadow-md">{t.first as string}</Button>
+               <Button onClick={() => { setCabinClass("economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-blue-600 text-white border border-slate-700 shadow-md">{t.economy as string}</Button>
+               <Button onClick={() => { setCabinClass("premium_economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-emerald-600 text-white border border-slate-700 shadow-md">{t.premiumEconomy as string}</Button>
+               <Button onClick={() => { setCabinClass("business"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-purple-600 text-white border border-slate-700 shadow-md">{t.business as string}</Button>
+               <Button onClick={() => { setCabinClass("first"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-amber-600 text-white border border-slate-700 shadow-md">{t.first as string}</Button>
              </div>
            </div>
          )}
@@ -839,8 +957,8 @@ export default function SeniorTerminal() {
               <div className="flex justify-center mt-8">
                  <Button 
                    onClick={() => {
-                     setStep("ask_origin");
-                     speak(t.v_fromCity as string);
+                     setStep("ask_class");
+                     speak(t.v_askClass as string);
                    }}
                    className="h-16 sm:h-20 px-12 sm:px-16 text-xl sm:text-2xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-xl"
                  >
