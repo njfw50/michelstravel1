@@ -10,6 +10,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import SeniorCardImage from "@/components/SeniorCardImage";
 import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
+import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
 
 type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
 
@@ -74,6 +75,7 @@ const T: Record<Lang, Record<string, any>> = {
     outboundDone: "Sua Seleção de Ida (Concluída)", outboundOpts: "Opções de Ida", returnOpts: "Opções de Volta",
     estTotal: "Preço Total Estimado do Pacote", flyingWith: "Voando com",
     direct: "Voo Direto", stop1: (c: string) => `1 Parada em ${c}`, stops: (n: number) => `${n} Paradas`,
+    originFallback: "Origem", destFallback: "Destino",
     speakLabel: "Falar", speakAgent: "em Áudio",
     // voice
     v_welcome: "Bem-vindo. Vamos encontrar os melhores voos para você sem burocracia.",
@@ -162,6 +164,7 @@ const T: Record<Lang, Record<string, any>> = {
     outboundDone: "Outbound Selected", outboundOpts: "Outbound Options", returnOpts: "Return Options",
     estTotal: "Estimated Total", flyingWith: "Flying with",
     direct: "Direct", stop1: (c: string) => `1 Stop in ${c}`, stops: (n: number) => `${n} Stops`,
+    originFallback: "Origin", destFallback: "Destination",
     speakLabel: "Speak", speakAgent: "Agent",
     v_welcome: "Welcome. Let's find your flights without bureaucracy.",
     v_askClass: "Which cabin class?",
@@ -249,6 +252,7 @@ const T: Record<Lang, Record<string, any>> = {
     outboundDone: "Ida Seleccionada", outboundOpts: "Opciones Ida", returnOpts: "Opciones Vuelta",
     estTotal: "Total Estimado", flyingWith: "Volando con",
     direct: "Directo", stop1: (c: string) => `1 Escala en ${c}`, stops: (n: number) => `${n} Escalas`,
+    originFallback: "Origen", destFallback: "Destino",
     speakLabel: "Hablar", speakAgent: "Agente",
     v_welcome: "Bienvenido. Encontraremos sus vuelos sin burocracia.",
     v_askClass: "¿En qué clase prefiere volar?",
@@ -656,39 +660,46 @@ export default function SeniorTerminal() {
     }
   };
 
-  const displaySliceTimes = (slice: any, segment1: any, segmentLast: any, isCompact?: boolean) => {
+  // Rodada 9: displaySliceTimes reescrito — causa raiz do bug crítico da
+  // auditoria 29/nov/2026: lia `segment.departingAt` / `segment.arrivingAt`,
+  // campos que NÃO existem (o schema FlightSegment expõe `departureTime` /
+  // `arrivalTime`). Como o valor era undefined, o `safeDate` antigo caía
+  // em `new Date()` e a tela mostrava a data de hoje e a hora atual como
+  // se fossem o voo ("November 29, 2026", "00:51"). Agora: campos reais,
+  // relógio de parede do voo (sem deslocamento de fuso), e horário
+  // ausente/inválido renderiza "—" — nunca `new Date()`. A duração ISO
+  // crua ("P1DT9H 42M") virou texto legível via formatIsoDuration. O
+  // rótulo de paradas usa as chaves de locale (antes era PT fixo:
+  // "1 Parada em Miami" com lang=en). `fallbackDate` é a data buscada
+  // (ida/volta): se o segmento vier sem horário, a data da busca aparece
+  // e a hora fica "—", em vez de inventar a data de hoje.
+  const displaySliceTimes = (slice: any, segment1: any, segmentLast: any, isCompact?: boolean, fallbackDate?: string) => {
     if (!slice || !segment1 || !segmentLast) return null;
-    
-    const safeDate = (isoString: string) => {
-      if (!isoString) return new Date();
-      const d = new Date(isoString);
-      return isNaN(d.getTime()) ? new Date() : d;
-    };
 
-    const formatTime = (isoString: string) => 
-      safeDate(isoString).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false});
+    const depTime = segment1.departureTime as string | undefined;
+    const arrTime = segmentLast.arrivalTime as string | undefined;
+    const dateLabel = depTime ? formatFlightDate(depTime, lang) : formatFlightDateOnly(fallbackDate, lang);
+    const depLabel = formatFlightTime(depTime);
+    const arrLabel = formatFlightTime(arrTime);
 
-    const formatDate = (isoString: string) => 
-      safeDate(isoString).toLocaleDateString(lang === 'pt' ? 'pt-BR' : lang === 'es' ? 'es-ES' : 'en-US', { day: '2-digit', month: 'long', year: 'numeric' });
-    
-    const durationStr = slice.duration ? slice.duration.replace('PT', '').toLowerCase().replace('h', 'h ').replace('m', 'm') : "N/A";
+    const durationStr = formatIsoDuration(slice.duration, lang);
     const getCityName = (segNode: any) => segNode?.cityName || segNode?.name || segNode?.iataCode || "";
-    const origCity = getCityName(segment1.origin) || segment1.originCity || "Origem";
-    const destCity = getCityName(segmentLast.destination) || segmentLast.destinationCity || "Destino";
+    const origCity = getCityName(segment1.origin) || segment1.originCity || (t.originFallback as string);
+    const destCity = getCityName(segmentLast.destination) || segmentLast.destinationCity || (t.destFallback as string);
     const stopsCount = slice.segments.length > 1 ? slice.segments.length - 1 : 0;
-    
-    let stopsLabel = 'Voo Direto';
-    if (stopsCount === 1) stopsLabel = `1 Parada em ${getCityName(slice.segments[0].destination) || slice.segments[0].destinationCity}`;
-    else if (stopsCount > 1) stopsLabel = `${stopsCount} Paradas`;
+
+    let stopsLabel = t.direct as string;
+    if (stopsCount === 1) stopsLabel = (t.stop1 as any)(getCityName(slice.segments[0].destination) || slice.segments[0].destinationCity);
+    else if (stopsCount > 1) stopsLabel = (t.stops as any)(stopsCount);
 
     return (
       <div className={`flex flex-col w-full ${isCompact ? 'mt-0' : 'mt-4'}`}>
         <p className="text-emerald-400 font-bold text-lg mb-4 text-center sm:text-left bg-slate-900/50 py-2 px-4 rounded-xl inline-block w-fit mx-auto sm:mx-0 shadow-inner border border-slate-700/50">
-           📅 {formatDate(segment1.departingAt)}
+           📅 {dateLabel}
         </p>
         <div className="flex items-center justify-between gap-2 w-full">
           <div className="text-center sm:text-left">
-             <p className="text-2xl sm:text-3xl font-black text-white">{formatTime(segment1.departingAt)}</p>
+             <p className="text-2xl sm:text-3xl font-black text-white">{depLabel}</p>
              <p className="text-sm sm:text-base text-slate-300 font-bold mt-1 truncate max-w-[100px]" title={origCity}>{origCity}</p>
           </div>
           <div className="flex-1 flex flex-col items-center px-4">
@@ -699,7 +710,7 @@ export default function SeniorTerminal() {
              <p className={`text-[10px] sm:text-xs font-bold mt-2 px-2 py-0.5 rounded-md border text-center ${stopsCount > 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>{stopsLabel}</p>
           </div>
           <div className="text-center sm:text-right">
-             <p className="text-2xl sm:text-3xl font-black text-white">{formatTime(segmentLast.arrivingAt)}</p>
+             <p className="text-2xl sm:text-3xl font-black text-white">{arrLabel}</p>
              <p className="text-sm sm:text-base text-slate-300 font-bold mt-1 truncate max-w-[100px]" title={destCity}>{destCity}</p>
           </div>
         </div>
@@ -944,7 +955,7 @@ export default function SeniorTerminal() {
                    <div className="absolute top-0 right-0 bg-blue-500 text-white rounded-bl-2xl px-6 py-2 font-bold text-sm uppercase tracking-wider">{t.outboundDone as string}</div>
                    <div className="flex flex-col md:flex-row gap-10 items-center mt-2">
                       <div className="flex-1 w-full bg-slate-900/50 p-4 rounded-3xl border border-slate-700/50 shadow-inner">
-                         {displaySliceTimes(selectedOutboundSlice.slices[0], selectedOutboundSlice.slices[0].segments[0], selectedOutboundSlice.slices[0].segments[selectedOutboundSlice.slices[0].segments.length - 1], true)}
+                         {displaySliceTimes(selectedOutboundSlice.slices[0], selectedOutboundSlice.slices[0].segments[0], selectedOutboundSlice.slices[0].segments[selectedOutboundSlice.slices[0].segments.length - 1], true, travelDate)}
                       </div>
                       <div className="text-center md:text-right md:border-l-2 border-slate-700 md:pl-8">
                          <p className="text-slate-400 font-medium">{t.estTotal as string}</p>
@@ -969,7 +980,7 @@ export default function SeniorTerminal() {
                        {flight.logoUrl && <img src={flight.logoUrl} className="h-10 w-10 sm:h-14 sm:w-14 bg-white rounded-xl p-1 shadow-sm" alt="Logo" />}
                      </div>
                      <div className="bg-slate-900/30 -mx-8 px-8 py-2 border-y border-slate-700/50 my-6">
-                        {displaySliceTimes(activeSlice, activeSlice.segments[0], activeSlice.segments[activeSlice.segments.length-1])}
+                        {displaySliceTimes(activeSlice, activeSlice.segments[0], activeSlice.segments[activeSlice.segments.length-1], false, sliceIndex === 1 ? returnDate : travelDate)}
                      </div>
                      <div className="mb-6">
                        <p className="text-base text-slate-400 font-medium">{t.price as string}</p>
