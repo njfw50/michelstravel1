@@ -28,6 +28,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { LocationSearch } from "./LocationSearch";
+import { resolveSearchAirportCode } from "@/lib/airports";
 
 interface FlightSearchFormProps {
   className?: string;
@@ -57,7 +58,7 @@ interface MultiCityLeg {
 export function FlightSearchForm({ className, isCompact = false, defaultValues, extraSearchParams }: FlightSearchFormProps) {
   const [_, setLocation] = useLocation();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [tripType, setTripType] = useState(
     defaultValues
       ? defaultValues.tripType || (defaultValues.returnDate ? "round-trip" : "one-way")
@@ -147,7 +148,9 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
     if (tripType === "multi-city") {
       for (let i = 0; i < multiCityLegs.length; i++) {
         const leg = multiCityLegs[i];
-        if (!leg.origin || !leg.destination || !leg.date) {
+        const legOrigin = resolveSearchAirportCode(leg.origin);
+        const legDestination = resolveSearchAirportCode(leg.destination);
+        if (!legOrigin || !legDestination || !leg.date) {
           toast({ title: t("search.validation_error"), description: `${t("search.fill_all_fields")} (Leg ${i+1})`, variant: "destructive" });
           return;
         }
@@ -155,8 +158,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       const params = new URLSearchParams();
       params.set("tripType", "multi-city");
       params.set("legs", JSON.stringify(multiCityLegs.map(l => ({
-        origin: l.origin,
-        destination: l.destination,
+        origin: resolveSearchAirportCode(l.origin) || l.origin,
+        destination: resolveSearchAirportCode(l.destination) || l.destination,
         date: l.date ? format(l.date, "yyyy-MM-dd") : "",
       }))));
       params.set("adults", adults.toString());
@@ -167,9 +170,26 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       setLocation(`/search?${params.toString()}`);
       return;
     }
-    
-    let originCode = origin?.trim();
-    let destinationCode = destination?.trim();
+
+    /* P0-2 (bug "preencha todos os campos" com os campos preenchidos):
+       `origin`/`destination` só eram preenchidos ao CLICAR numa sugestão
+       — como a lista nunca carregava, o estado ficava vazio e a
+       validação falhava. Agora o IATA digitado ("EWR", "Newark (EWR)",
+       cidade sem ambiguidade) também resolve; texto que não resolve
+       nem é IATA pede a escolha na lista, em vez do erro genérico. */
+    const originCode = resolveSearchAirportCode(origin);
+    const destinationCode = resolveSearchAirportCode(destination);
+
+    if ((!originCode && origin?.trim()) || (!destinationCode && destination?.trim())) {
+      const pickFromList =
+        language === "en"
+          ? "Pick the airport from the suggestion list (or type its IATA code, e.g. EWR)."
+          : language === "es"
+            ? "Elige el aeropuerto de la lista de sugerencias (o escribe su código IATA, ej. EWR)."
+            : "Escolha o aeroporto na lista de sugestões (ou digite o código IATA, ex. EWR).";
+      toast({ title: t("search.validation_error"), description: pickFromList, variant: "destructive" });
+      return;
+    }
 
     if (!originCode || !destinationCode || !date) {
         toast({ title: t("search.validation_error"), description: t("search.fill_all_fields"), variant: "destructive" });
