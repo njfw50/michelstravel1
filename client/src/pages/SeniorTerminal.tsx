@@ -125,7 +125,7 @@ const T: Record<Lang, Record<string, any>> = {
     v_success: "Compra confirmada! Boa viagem.",
     v_cardError: "Erro na validação do pagamento. Por favor, verifique os dados.",
     v_multiNext: (dest: string) => `Perfeito. Partindo de ${dest}, para onde você quer ir depois?`,
-    v_routeReady: "Ruta pronto. Vamos buscar os voos.",
+    v_routeReady: "Rota pronta. Vamos buscar os voos.",
     v_nameNext: "Maravilha. Por favor, informe sua data de nascimento.",
     support: "Suporte", privacy: "Privacidade", terms: "Termos",
     voiceOn: "Voz ligada", voiceOff: "Voz desligada", voiceSlow: "Fala lenta", voiceNormal: "Fala normal",
@@ -133,7 +133,12 @@ const T: Record<Lang, Record<string, any>> = {
     voiceNoLang: "Não há voz instalada neste aparelho para este idioma. Continue pelo texto.",
     listenAgain: "Ouvir de novo",
     voiceFallbackHelp: "Tudo funciona por texto: toque nas opções grandes abaixo. Se preferir, fale com uma pessoa no WhatsApp.",
-    voiceNotSupported: "Voz não disponível"
+    voiceNotSupported: "Voz não disponível",
+    toastOops: "Ops!",
+    toastSuccessTitle: "Compra Confirmada!",
+    toastSuccessDesc: "Reserva aprovada.",
+    toastCardTitle: "Erro no Cartão",
+    toastBookError: "Erro na reserva"
   },
   en: {
     langLabel: "Language",
@@ -246,7 +251,12 @@ const T: Record<Lang, Record<string, any>> = {
     voiceNoLang: "No voice installed on this device for this language. Keep going by text.",
     listenAgain: "Hear again",
     voiceFallbackHelp: "Everything works by text: tap the big options below. Or talk to a person on WhatsApp.",
-    voiceNotSupported: "Voice not available"
+    voiceNotSupported: "Voice not available",
+    toastOops: "Oops!",
+    toastSuccessTitle: "Purchase confirmed!",
+    toastSuccessDesc: "Booking approved.",
+    toastCardTitle: "Card error",
+    toastBookError: "Booking error"
   },
   es: {
     langLabel: "Idioma",
@@ -359,7 +369,12 @@ const T: Record<Lang, Record<string, any>> = {
     voiceNoLang: "No hay voz instalada en este dispositivo para este idioma. Siga por el texto.",
     listenAgain: "Escuchar de nuevo",
     voiceFallbackHelp: "Todo funciona por texto: toque las opciones grandes. O hable con una persona por WhatsApp.",
-    voiceNotSupported: "Voz no disponible"
+    voiceNotSupported: "Voz no disponible",
+    toastOops: "¡Ups!",
+    toastSuccessTitle: "¡Compra confirmada!",
+    toastSuccessDesc: "Reserva aprobada.",
+    toastCardTitle: "Error en la tarjeta",
+    toastBookError: "Error en la reserva"
   },
 };
 
@@ -880,7 +895,7 @@ export default function SeniorTerminal() {
         setStep("offer");
         speak(tripType === "round-trip" ? t.v_foundRT as string : t.v_foundFlights as string);
       } else {
-        toast({ title: "Ops!", description: t.v_noFlights as string, variant: "destructive" });
+        toast({ title: t.toastOops as string, description: t.v_noFlights as string, variant: "destructive" });
         setStep("greeting"); speak(t.v_noFlights as string);
       }
     } catch (e) { setStep("greeting"); } finally { setIsSearching(false); }
@@ -911,7 +926,7 @@ export default function SeniorTerminal() {
       } else {
          toast({ title: t.v_cardError as string, variant: "destructive" }); speak(t.v_cardError as string);
       }
-    } catch (e) { toast({ title: "Erro na reserva", variant: "destructive" }); }
+    } catch (e) { toast({ title: t.toastBookError as string, variant: "destructive" }); }
   };
 
   const handleExit = () => setLocation("/");
@@ -1429,11 +1444,11 @@ export default function SeniorTerminal() {
                  clientSecret={bookingData.clientSecret} bookingId={bookingData.bookingId} referenceCode={bookingData.referenceCode} amount={bookingData.amount} currency={bookingData.currency}
                  onSuccess={() => {
                    speak(t.v_success as string);
-                   toast({ title: "Compra Confirmada!", description: "Reserva aprovada." });
+                   toast({ title: t.toastSuccessTitle as string, description: t.toastSuccessDesc as string });
                    setTimeout(() => setLocation("/checkout/success?bookingId=" + bookingData.bookingId), 3000);
                  }}
                  onError={(msg) => {
-                   toast({ title: "Erro no Cartão", description: msg, variant: "destructive" });
+                   toast({ title: t.toastCardTitle as string, description: msg, variant: "destructive" });
                    speak(t.v_cardError as string);
                  }}
                />
