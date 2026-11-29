@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import { SEO } from "@/components/SEO";
 import { useDestinationHighlights } from "@/hooks/use-destinations";
 import { motion, AnimatePresence } from "framer-motion";
@@ -96,6 +97,19 @@ const WEATHER_CONDITIONS: Record<string, { pt: string; es: string }> = {
 export default function BlogList() {
   const { data: posts, isLoading } = useBlogPosts();
   const { t, language } = useI18n();
+  /* Mia neutra (ordem do dono, 29/nov/2026): o card de guia
+     personalizado agora abre o WhatsApp da equipe, não a Mia. */
+  const guideWhatsAppHref = buildWhatsAppHref(
+    buildWhatsAppMessage({
+      language: (language || "pt") as "pt" | "en" | "es",
+      topic:
+        (language || "pt") === "en"
+          ? "Personalized itinerary"
+          : (language || "pt") === "es"
+            ? "Itinerario personalizado"
+            : "Roteiro personalizado",
+    }),
+  );
   const [selectedDest, setSelectedDest] = useState(HIGHLIGHT_DESTINATIONS[0]);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("lisbon");
@@ -547,7 +561,6 @@ export default function BlogList() {
             {/* Side Column */}
             <div className="space-y-6 lg:col-span-4">
               <Card
-                data-mia-cta
                 className="group relative overflow-hidden rounded-[32px] border-0 bg-gradient-to-br from-[#0B1B3A] to-[#12244D] p-8"
               >
                 <div className="absolute -right-16 -top-16 h-32 w-32 rounded-full bg-[#E8B65D]/20 blur-[50px] transition-transform duration-700 group-hover:scale-150" />
@@ -555,14 +568,12 @@ export default function BlogList() {
                 <h4 className="mb-4 text-left text-xl font-extrabold leading-tight text-white">{t("blog.mia_guide_prompt")}</h4>
                 <p className="mb-8 text-left text-sm font-medium leading-relaxed text-slate-300">{t("blog.mia_guide_desc")}</p>
                 <Button
+                  asChild
                   className="h-12 w-full rounded-[20px] bg-white font-extrabold uppercase tracking-widest text-[#0B1B3A] hover:bg-[#F5EDDD]"
-                  onClick={() =>
-                    window.dispatchEvent(
-                      new CustomEvent("open-chatbot", { detail: { message: "Olá Mia, quero um guia de viagem personalizado!" } }),
-                    )
-                  }
                 >
-                  {t("blog.talk_to_mia")}
+                  <a href={guideWhatsAppHref} target="_blank" rel="noreferrer">
+                    {t("blog.talk_to_mia")}
+                  </a>
                 </Button>
               </Card>
             </div>

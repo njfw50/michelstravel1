@@ -300,20 +300,6 @@
       "subtitle": "Pesquise tarifas, compare opções e reserve com o suporte dedicado da Michels Travel sempre que precisar.",
       "button": "Buscar passagens"
     },
-    "assistant": {
-      "label": "ASSISTENTE VIRTUAL",
-      "title": "Precisa de ajuda? Converse com a Mia",
-      "desc": "Nossa assistente virtual está pronta para ajudar com buscas, bagagem, documentos e dúvidas sobre sua reserva, antes de direcionar para um atendente humano.",
-      "feature1": "Respostas ágeis e precisas sobre seus voos e reservas",
-      "feature2": "Suporte completo para bagagens, documentos e vistos",
-      "feature3": "Atendimento personalizado em Português, Inglês e Espanhol",
-      "feature4": "Encaminhamento imediato para um atendente humano quando precisar",
-      "cta": "Comece a Conversar Agora",
-      "chat_greeting": "Olá! Sou a Mia, sua assistente de viagens. Como posso ajudar você hoje?",
-      "chat_user": "Quero viajar para Miami",
-      "chat_reply": "Encontrei voos a partir de $680! Deseja que eu busque as melhores ofertas para você?",
-      "chat_placeholder": "Digite sua mensagem aqui..."
-    },
     "search": {
       "badge": "Buscar voos ao vivo",
       "title": "Viajar bem começa aqui.",
@@ -380,20 +366,6 @@
       "verified_on": "Verificado em {date}",
       "stops_one": "1 parada",
       "stops_many": "{count} paradas"
-    },
-    "bot": {
-      "badge": "Mia dentro da venda",
-      "title": "Sua Consultora de Viagens Digital Inteligente.",
-      "desc": "Pode fazer pesquisas ilimitadas! A Mia é a nossa robô amigável criada com base nas políticas da empresa, preparada para identificar seus desejos e indicar a tarifa final que mais te favorece, e te transferir aos nossos agentes ao vivo quando solicitado.",
-      "f1": "Cotação avançadíssima em qualquer idioma",
-      "f2": "Apresentação assertiva da rota mais segura e econômica via Chat",
-      "f3": "Redirecionamento automático e transparente ao fluxo final seguro",
-      "f4": "Conexão com um atendente humano instantaneamente caso queira suporte pessoal",
-      "btn": "Falar com a Mia",
-      "msg1": "Quero um voo com menos conexoes e apoio em portugues.",
-      "msg2": "Posso refinar a rota, comparar opcoes e manter um humano disponivel se voce precisar.",
-      "whatsapp_badge": "WhatsApp",
-      "whatsapp_desc": "Com apenas um toque você conversa em tempo real com diretores da Michels Travel, unificando a segurança das agências do passado à praticidade premium do futuro."
     },
     "trust": {
       "f1": "Agência registrada em New Jersey desde 2023",
@@ -575,7 +547,7 @@
       "title": "Reserva Simplificada",
       "description": "Modo assistido para máxima facilidade",
       "badge": "Modo Fácil",
-      "assistant": "Assistente Mia",
+      "assistant": "Assistente de reserva",
       "call": "Ligar via WhatsApp",
       "back": "Voltar"
     },
@@ -742,9 +714,9 @@
     "experience_curator": "Curador de Experiências",
     "next_stop": "Próxima Parada",
     "more_chronicles": "Ver mais crônicas",
-    "mia_guide_prompt": "Quer um guia AI personalizado?",
-    "mia_guide_desc": "Nossa IA Mia pode desenhar um roteiro exclusivo baseado no seu perfil viajante agora mesmo.",
-    "talk_to_mia": "Falar com Mia",
+    "mia_guide_prompt": "Quer um roteiro personalizado?",
+    "mia_guide_desc": "Nossa equipe monta um roteiro exclusivo para o seu perfil de viajante — fale com a gente no WhatsApp.",
+    "talk_to_mia": "Falar no WhatsApp",
     "hero_title": "Explore o Inexplicável.",
     "advanced_filters": "Buscar no blog",
     "pulse_note": "Clima ao vivo e tarifa do quadro de voos — sem números inventados.",
@@ -970,11 +942,11 @@
     "faq_edit_profile_q": "Como editar meu perfil?",
     "faq_edit_profile_a": "Após o login, acesse 'Meu Perfil' para atualizar suas informações e preferências pessoais de forma prática.",
     "faq_contact_q": "Como contato o suporte?",
-    "faq_contact_a": "Fale conosco via mensagens internas, chat com nossa assistente virtual Mia, e-mail ou telefone. Estamos prontos para ajudar!",
+    "faq_contact_a": "Fale conosco pelo WhatsApp, e-mail ou telefone. Estamos prontos para ajudar!",
     "faq_response_time_q": "Qual o tempo de resposta do suporte?",
-    "faq_response_time_a": "Respondemos em até 24 horas. Para casos urgentes, utilize o chat com Mia, disponível 24 horas por dia, 7 dias por semana.",
+    "faq_response_time_a": "Respondemos em até 24 horas em dias úteis. Para casos urgentes, fale com a gente no WhatsApp.",
     "faq_live_help_q": "Posso falar com um atendente ao vivo?",
-    "faq_live_help_a": "Claro! Peça atendimento ao vivo pelo chat com Mia e um especialista estará pronto para ajudar você em tempo real."
+    "faq_live_help_a": "Claro! Chame a nossa equipe no WhatsApp e um especialista vai atender você."
   },
   "messenger": {
     "title": "Mensagens",

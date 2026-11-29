@@ -13,7 +13,6 @@ import { useLanguageIntegrity } from "./lib/language-integrity";
 import { ShieldCheck } from "lucide-react";
 import { HelmetProvider } from "react-helmet-async";
 import NotFound from "@/pages/not-found";
-import { Chatbot } from "@/components/Chatbot";
 
 class SafeWrapper extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
@@ -147,7 +146,9 @@ function MainApp() {
       <Toaster />
       <LanguageSelector />
       <Router />
-      <SafeWrapper><Chatbot /></SafeWrapper>
+      {/* Mia neutra (ordem do dono, 29/nov/2026): Chatbot desmontado —
+          arquivo client/src/components/Chatbot.tsx mantido intacto, sem
+          entrada na interface. */}
       <SafeWrapper><CookieConsent /></SafeWrapper>
     </>
   );

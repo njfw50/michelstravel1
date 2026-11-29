@@ -292,20 +292,6 @@
       "subtitle": "Search fares, compare options, and book with Michels Travel support whenever you need it.",
       "button": "Search airfares"
     },
-    "assistant": {
-      "label": "VIRTUAL ASSISTANT",
-      "title": "Need help? Talk to Mia",
-      "desc": "Our virtual assistant helps with fares, baggage, documents, and booking questions any time you need direction.",
-      "feature1": "Instant answers about flights and bookings",
-      "feature2": "Help with baggage, documents, and visas",
-      "feature3": "Support in Portuguese, English, and Spanish",
-      "feature4": "Transfer to a human agent when needed",
-      "cta": "Start a Conversation",
-      "chat_greeting": "Hi! I'm Mia, your travel assistant. How can I help you?",
-      "chat_user": "I want to travel to Miami",
-      "chat_reply": "I found flights starting at $680! Want me to find the best deals?",
-      "chat_placeholder": "Type your message..."
-    },
     "search": {
       "badge": "Search live flights",
       "title": "Traveling well starts here.",
@@ -372,20 +358,6 @@
       "verified_on": "Verified on {date}",
       "stops_one": "1 stop",
       "stops_many": "{count} stops"
-    },
-    "bot": {
-      "badge": "Mia inside sales",
-      "title": "Your Intelligent Digital Travel Consultant.",
-      "desc": "You can do unlimited searches! Mia is our friendly bot ready to identify your wishes.",
-      "f1": "Advanced quoting in any language",
-      "f2": "Assertive presentation of the safest and cheapest route",
-      "f3": "Automatic and transparent redirection to the final secure flow",
-      "f4": "Instant connection with a human agent for personal support",
-      "btn": "Talk to Mia",
-      "msg1": "I want a flight with fewer connections and Portuguese support.",
-      "msg2": "I can refine the route, compare options, and keep a human agent available if needed.",
-      "whatsapp_badge": "WhatsApp",
-      "whatsapp_desc": "One tap away from directors of Michels Travel, unifying security and practicality."
     },
     "trust": {
       "f1": "Travel agency registered in New Jersey since 2023",
@@ -542,7 +514,7 @@
       "title": "Easy Booking",
       "description": "Guided mode for maximum ease",
       "badge": "Easy Mode",
-      "assistant": "Mia Assistant",
+      "assistant": "Booking assistant",
       "call": "Call via WhatsApp",
       "back": "Back"
     },
@@ -672,9 +644,9 @@
     "experience_curator": "Experience Curator",
     "next_stop": "Next Stop",
     "more_chronicles": "See more chronicles",
-    "mia_guide_prompt": "Want a personalized AI guide?",
-    "mia_guide_desc": "Our AI Mia can design an exclusive itinerary based on your traveler profile right now.",
-    "talk_to_mia": "Talk to Mia",
+    "mia_guide_prompt": "Want a personalized itinerary?",
+    "mia_guide_desc": "Our team builds an exclusive itinerary for your traveler profile — talk to us on WhatsApp.",
+    "talk_to_mia": "Chat on WhatsApp",
     "hero_title": "Explore the Unexplainable.",
     "advanced_filters": "Search the blog",
     "pulse_note": "Live weather and flight-board fare — no invented numbers.",
@@ -820,11 +792,11 @@
     "faq_edit_profile_q": "How to edit my profile?",
     "faq_edit_profile_a": "After logging in, access 'My Profile' to update your information and personal preferences conveniently.",
     "faq_contact_q": "How do I contact support?",
-    "faq_contact_a": "Talk to us via internal messages, chat with our virtual assistant Mia, email, or phone. We are ready to help!",
+    "faq_contact_a": "Talk to us on WhatsApp, by email, or by phone. We are ready to help!",
     "faq_response_time_q": "What is the support response time?",
-    "faq_response_time_a": "We respond within 24 hours. For urgent cases, use the chat with Mia, available 24 hours a day, 7 days a week.",
+    "faq_response_time_a": "We respond within 24 hours on business days. For urgent cases, reach us on WhatsApp.",
     "faq_live_help_q": "Can I talk to a live agent?",
-    "faq_live_help_a": "Of course! Request live support via chat with Mia and a specialist will be ready to help you in real time."
+    "faq_live_help_a": "Of course! Message our team on WhatsApp and a specialist will help you."
   },
   "profile": {
     "title": "My Profile",
