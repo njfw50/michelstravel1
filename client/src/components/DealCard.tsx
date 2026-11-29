@@ -7,6 +7,11 @@
    - Procedência visível (Cân. XXII): "Verificado em [data]" a partir
      de created_at da oferta.
    - Preço como herói (MT-VISUAL-001), texto branco só sobre scrim.
+   Rodada 10 (29/nov/2026, auditoria ChatGPT): o clique abre a busca
+   no MESMO tipo de viagem que o preço do card — ver
+   @/lib/deal-search (tripType explícito; sem volta = só ida, com
+   volta = ida e volta com a data do card). E o card mostra a data de
+   volta quando existe, para ida e volta não parecer só ida.
    ──────────────────────────────────────────────────────────────────── */
 import { motion } from "framer-motion";
 import { BadgeCheck, Calendar, MapPin, Plane, ArrowRight } from "lucide-react";
@@ -15,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
+import { buildDealSearchHref } from "@/lib/deal-search";
 
 interface DealCardProps {
   deal: {
@@ -61,15 +67,13 @@ export function DealCard({ deal }: DealCardProps) {
       setLocation(deal.bookHref);
       return;
     }
-    // Navigate to search with these params prefilled
-    const searchParams = new URLSearchParams();
-    searchParams.append("origin", deal.origin);
-    searchParams.append("destination", deal.destination);
-
-    // Convert date if possible, otherwise just use today for the search to be valid
-    searchParams.append("date", deal.departure_date || new Date().toISOString().split("T")[0]);
-    searchParams.append("dealId", String(deal.id));
-    setLocation(`/search?${searchParams.toString()}`);
+    // Navigate to search with these params prefilled — no MESMO tipo
+    // de viagem que o preço do card (Rodada 10, @/lib/deal-search):
+    // sem volta = só ida (tripType=one-way); com volta = ida e volta
+    // com a data de volta do card. Antes, sem tripType na URL, a busca
+    // caía no padrão implícito — funcionava por acidente no só ida e
+    // errava no ida e volta (abria só ida).
+    setLocation(buildDealSearchHref(deal));
   };
 
   /* Rodada 9 (higiene): a oferta é SÓ IDA quando é voo (sem bookHref
@@ -175,6 +179,18 @@ export function DealCard({ deal }: DealCardProps) {
                   {t("search.departure")}: {deal.departure_date}
                 </span>
               </div>
+              {/* Rodada 10: com data de volta, o card mostra a volta —
+                  sem ela, ida e volta pareceria só ida (o inverso do
+                  problema da auditoria). Sem volta, só a ida + o selo
+                  "Só ida" ao lado do preço. */}
+              {deal.return_date && (
+                <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
+                  <span>
+                    {t("search.return")}: {deal.return_date}
+                  </span>
+                </div>
+              )}
               {stopsLabel && (
                 <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
                   <Plane className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
