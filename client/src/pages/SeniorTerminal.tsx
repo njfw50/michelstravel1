@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin, Volume2, VolumeX } from "lucide-react";
@@ -39,6 +39,9 @@ const T: Record<Lang, Record<string, any>> = {
     toCityN: (n: number) => `E do trecho ${n}, para que cidade você vai voar?`,
     destPH: "Ex: Lisboa, São Paulo...",
     dateIda: "Qual a data da viagem (Ida)?",
+    calendarBtn: "Escolher no calendário",
+    dateHint: "Digite dia, mês e ano — ou toque no calendário.",
+    dateInvalid: "Data inválida — confira dia, mês e ano.",
     dateN: (n: number) => `Qual a data do Trecho ${n}?`,
     continue: "Continuar",
     back: "Voltar",
@@ -130,6 +133,9 @@ const T: Record<Lang, Record<string, any>> = {
     toCityN: (n: number) => `Leg ${n}: Which city for your flight?`,
     destPH: "Ex: Lisbon, São Paulo...",
     dateIda: "Departure Date:",
+    calendarBtn: "Choose on the calendar",
+    dateHint: "Type day, month and year — or tap the calendar.",
+    dateInvalid: "Invalid date — check day, month and year.",
     dateN: (n: number) => `Date for Leg ${n}?`,
     continue: "Continue",
     back: "Back",
@@ -220,6 +226,9 @@ const T: Record<Lang, Record<string, any>> = {
     toCityN: (n: number) => `Tramo ${n}: ¿A qué ciudad vuela?`,
     destPH: "Ej: Lisboa, S. Paulo...",
     dateIda: "Fecha de Ida:",
+    calendarBtn: "Elegir en el calendario",
+    dateHint: "Escriba día, mes y año — o toque el calendario.",
+    dateInvalid: "Fecha inválida — revise día, mes y año.",
     dateN: (n: number) => `Fecha Tramo ${n}?`,
     continue: "Continuar",
     back: "Volver",
@@ -342,6 +351,121 @@ const PREV_STEP: Record<FlowStep, FlowStep | null> = {
   collect_details: "offer",
   checkout: "collect_details",
 };
+
+// Rodada 9: campo de data usável. A auditoria 29/nov/2026 mostrou que o
+// input nativo mm/dd/yyyy (ordem americana) rejeita digitação inteira e
+// o botão do calendário ficava inacessível. Verificação no código: nenhum
+// overlay cobre o campo (o botão fixo do microfone fica no rodapé e o
+// `main` tem pb-32 de folga; o dropdown de cidades só existe nos passos
+// de cidade) — o defeito é o próprio input nativo. Troca: três campos
+// curtos Dia/Mês/Ano (mesmo padrão da data de nascimento, que já funciona
+// no Terminal) + botão que abre o calendário nativo via showPicker. O
+// valor continua YYYY-MM-DD, igual ao que a busca espera.
+function isRealDateParts(y: string, m: string, d: string): boolean {
+  const yy = Number(y), mm = Number(m), dd = Number(d);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || yy < 1900 || yy > 2100) return false;
+  const dt = new Date(yy, mm - 1, dd);
+  return dt.getFullYear() === yy && dt.getMonth() === mm - 1 && dt.getDate() === dd;
+}
+
+function SeniorDateInput({ value, onChange, labels }: {
+  value: string;
+  onChange: (v: string) => void;
+  labels: { day: string; month: string; year: string; calendarBtn: string; hint: string; invalid: string };
+}) {
+  const [day, setDay] = useState("");
+  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
+  const monthRef = useRef<HTMLInputElement>(null);
+  const yearRef = useRef<HTMLInputElement>(null);
+  const nativeRef = useRef<HTMLInputElement>(null);
+  const lastEmitted = useRef<string>(value);
+
+  // Sincroniza só quando o valor muda POR FORA (novo trecho, calendário,
+  // limpeza). O que o usuário digita aqui não volta por este efeito —
+  // senão o campo apagaria a digitação incompleta a cada tecla.
+  useEffect(() => {
+    if (value === lastEmitted.current) return;
+    lastEmitted.current = value;
+    if (!value) { setDay(""); setMonth(""); setYear(""); return; }
+    const [y, m, d] = value.split("-");
+    setYear(y ?? ""); setMonth(m ?? ""); setDay(d ?? "");
+  }, [value]);
+
+  const emit = (d: string, m: string, y: string) => {
+    const next = d.length === 2 && m.length === 2 && y.length === 4 && isRealDateParts(y, m, d)
+      ? `${y}-${m}-${d}`
+      : "";
+    lastEmitted.current = next;
+    onChange(next);
+  };
+  const digits = (v: string, max: number) => v.replace(/\D/g, "").slice(0, max);
+  const complete = day.length === 2 && month.length === 2 && year.length === 4;
+  const invalid = complete && !isRealDateParts(year, month, day);
+
+  const openCalendar = () => {
+    const el = nativeRef.current as (HTMLInputElement & { showPicker?: () => void }) | null;
+    if (!el) return;
+    if (typeof el.showPicker === "function") {
+      try { el.showPicker(); } catch { el.focus(); }
+    } else {
+      el.focus();
+    }
+  };
+
+  const fieldCls = "h-20 sm:h-28 text-2xl sm:text-4xl text-center rounded-2xl border-4 border-slate-600 bg-slate-800 text-white font-bold focus:border-blue-400";
+
+  return (
+    <div className="w-full max-w-2xl mx-auto space-y-4">
+      <div className="flex gap-3 sm:gap-4">
+        <div className="flex-1">
+          <p className="text-slate-400 font-bold mb-2 text-lg">{labels.day}</p>
+          <Input
+            inputMode="numeric" maxLength={2} value={day} placeholder="29"
+            onChange={(e) => { const v = digits(e.target.value, 2); setDay(v); emit(v, month, year); if (v.length === 2) monthRef.current?.focus(); }}
+            className={fieldCls}
+          />
+        </div>
+        <div className="flex-1">
+          <p className="text-slate-400 font-bold mb-2 text-lg">{labels.month}</p>
+          <Input
+            ref={monthRef} inputMode="numeric" maxLength={2} value={month} placeholder="12"
+            onChange={(e) => { const v = digits(e.target.value, 2); setMonth(v); emit(day, v, year); if (v.length === 2) yearRef.current?.focus(); }}
+            className={fieldCls}
+          />
+        </div>
+        <div className="flex-[1.4]">
+          <p className="text-slate-400 font-bold mb-2 text-lg">{labels.year}</p>
+          <Input
+            ref={yearRef} inputMode="numeric" maxLength={4} value={year} placeholder="2026"
+            onChange={(e) => { const v = digits(e.target.value, 4); setYear(v); emit(day, month, v); }}
+            className={fieldCls}
+          />
+        </div>
+      </div>
+      {invalid
+        ? <p className="text-amber-400 font-bold text-lg">{labels.invalid}</p>
+        : <p className="text-slate-400 font-medium text-lg">{labels.hint}</p>}
+      <button
+        type="button" onClick={openCalendar}
+        className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl border-2 border-slate-600 bg-slate-800 text-xl font-bold text-white transition-all hover:bg-slate-700"
+      >
+        <Calendar className="h-7 w-7 text-blue-400" />
+        {labels.calendarBtn}
+      </button>
+      <input
+        ref={nativeRef} type="date" value={value} tabIndex={-1} aria-hidden="true"
+        onChange={(e) => {
+          const v = e.target.value;
+          lastEmitted.current = v;
+          if (v) { const [y, m, d] = v.split("-"); setYear(y ?? ""); setMonth(m ?? ""); setDay(d ?? ""); }
+          onChange(v);
+        }}
+        className="absolute h-0 w-0 opacity-0"
+      />
+    </div>
+  );
+}
 
 export default function SeniorTerminal() {
   const { language: globalLang, setLanguage: setGlobalLang } = useI18n();
@@ -1015,7 +1139,7 @@ export default function SeniorTerminal() {
          {step === "dates" && (
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{currentLeg > 1 ? (t.dateN as any)(currentLeg) : t.dateIda as string}</h2>
-             <Input type="date" value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="h-20 sm:h-32 w-full max-w-2xl text-2xl sm:text-5xl text-center rounded-2xl border-4 border-slate-600 bg-slate-800 text-white focus:border-blue-400 mx-auto" />
+             <SeniorDateInput value={travelDate} onChange={setTravelDate} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
              <Button onClick={handleDateNext} disabled={!travelDate} className="h-16 px-12 text-xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
              </Button>
@@ -1035,7 +1159,7 @@ export default function SeniorTerminal() {
          {step === "return_date" && (
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{t.returnDate as string}</h2>
-             <Input type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} className="h-20 sm:h-32 w-full max-w-2xl text-2xl sm:text-5xl text-center rounded-2xl border-4 border-emerald-600 bg-slate-800 text-white mx-auto" />
+             <SeniorDateInput value={returnDate} onChange={setReturnDate} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
              <Button onClick={() => { if (!returnDate) return; handleSearchFlights(); }} disabled={!returnDate} className="h-16 px-12 text-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
              </Button>
