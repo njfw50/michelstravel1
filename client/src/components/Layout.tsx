@@ -502,10 +502,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
               <p className="max-w-md text-sm font-semibold leading-relaxed text-slate-400">{t("footer.slogan")}</p>
               {/* Agência registrada em NJ desde 2023 — fato verificável,
-                  sempre visível no rodapé. */}
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#E8B65D]/30 bg-[#E8B65D]/10 px-4 py-2 text-[12px] font-extrabold uppercase tracking-widest text-[#E8B65D]">
-                <MapPin className="h-4 w-4" />
-                {t("footer.registered")}
+                  sempre visível no rodapé. Emenda rodada 9: abaixo de 500px
+                  o texto completo (42 caracteres) não cabe numa linha
+                  (a 390px o conteúdo tem ~358px) — mostra a forma curta
+                  "Registrada em NJ desde 2023"; a partir de 500px o texto
+                  completo, como antes. */}
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#E8B65D]/30 bg-[#E8B65D]/10 px-3 md:px-4 py-2 text-[11px] md:text-[12px] font-extrabold uppercase tracking-[0.12em] md:tracking-widest text-[#E8B65D]">
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="min-[500px]:hidden">{t("footer.registered_short")}</span>
+                <span className="hidden min-[500px]:inline">{t("footer.registered")}</span>
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <a
