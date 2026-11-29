@@ -25,11 +25,11 @@ import {
 } from "@/lib/packages";
 import type { ContactLanguage } from "@/lib/contact";
 
-export function PackageCard({ pkg }: { pkg: TravelPackage }) {
+export function PackageCard({ pkg, quoteId }: { pkg: TravelPackage; quoteId?: string }) {
   const { t, language } = useI18n();
   const fresh = isPriceFresh(pkg);
   const lang = (language || "pt") as ContactLanguage;
-  const href = buildPackageWhatsAppHref(pkg, lang, { fresh });
+  const href = buildPackageWhatsAppHref(pkg, lang, { fresh, quoteId });
 
   return (
     <motion.div whileHover={{ y: -8 }} className="h-full">

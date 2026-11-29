@@ -142,7 +142,7 @@ export function getPackageImage(pkg: TravelPackage): string {
 export function buildPackageWhatsAppHref(
   pkg: TravelPackage,
   language: ContactLanguage,
-  opts: { fresh: boolean },
+  opts: { fresh: boolean; quoteId?: string },
 ): string {
   const topic =
     language === "en"
@@ -152,6 +152,18 @@ export function buildPackageWhatsAppHref(
         : `Pacote ${pkg.destination} — ${formatPackageDates(pkg, language)}`;
   const details = opts.fresh
     ? [
+        // P0-3: ID da cotação (MT-XXXXXX) como primeira linha de detalhe,
+        // p/ o agente ligar a conversa ao pacote. O resto do formato,
+        // que já era bom, não muda.
+        ...(opts.quoteId
+          ? [
+              language === "en"
+                ? `Quote ID: ${opts.quoteId}`
+                : language === "es"
+                  ? `ID de cotización: ${opts.quoteId}`
+                  : `ID da cotação: ${opts.quoteId}`,
+            ]
+          : []),
         language === "en"
           ? `Total for 2 travelers: ${formatPackagePrice(pkg, language)} (verified on ${formatVerifiedDate(pkg, language)})`
           : language === "es"
@@ -160,6 +172,15 @@ export function buildPackageWhatsAppHref(
         `${pkg.hotel.name} — ${pkg.nights} ${language === "en" ? "nights" : language === "es" ? "noches" : "noites"}`,
       ]
     : [
+        ...(opts.quoteId
+          ? [
+              language === "en"
+                ? `Quote ID: ${opts.quoteId}`
+                : language === "es"
+                  ? `ID de cotización: ${opts.quoteId}`
+                  : `ID da cotação: ${opts.quoteId}`,
+            ]
+          : []),
         language === "en"
           ? `Please reconfirm the price (last verified on ${formatVerifiedDate(pkg, language)})`
           : language === "es"
