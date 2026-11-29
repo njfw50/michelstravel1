@@ -233,13 +233,13 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       <div className={cn(isCompact ? "p-4" : "p-6 md:p-10")}>
         {!isCompact && (
           <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <Tabs value={tripType} onValueChange={setTripType} className="w-full md:w-auto">
-              <TabsList className="flex h-12 md:h-14 w-full md:w-auto overflow-x-auto items-center rounded-xl md:rounded-2xl bg-white/5 p-1 border border-white/5 scrollbar-hide">
+            <Tabs value={tripType} onValueChange={setTripType} className="w-full md:w-auto -mx-2 md:mx-0">
+              <TabsList className="flex h-12 md:h-14 w-full md:w-auto gap-1 overflow-x-auto items-center rounded-xl md:rounded-2xl bg-white/5 p-1 border border-white/5 scrollbar-hide">
                 {["round-trip", "one-way", "multi-city"].map((type) => (
                   <TabsTrigger
                     key={type}
                     value={type}
-                    className="flex-1 md:flex-none whitespace-nowrap rounded-lg md:rounded-xl px-4 md:px-7 py-2 md:py-2.5 text-[9px] md:text-[10px] font-black uppercase tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
+                    className="flex-auto md:flex-none whitespace-nowrap rounded-lg md:rounded-xl px-1.5 md:px-7 py-2 md:py-2.5 text-[8px] md:text-[10px] font-black uppercase tracking-[0.03em] md:tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
                   >
                     {t(`search.${type.replace("-", "_")}`)}
                   </TabsTrigger>
