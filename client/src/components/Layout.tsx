@@ -53,7 +53,6 @@ import { closeLoginDialog, getLoginDialogEventName, openLoginDialog } from "@/li
 import {
   AGENCY_EMAIL,
   AGENCY_WHATSAPP_DISPLAY,
-  AGENCY_WHATSAPP_NUMBER,
   buildWhatsAppHref,
   buildWhatsAppMessage,
 } from "@/lib/contact";
@@ -533,8 +532,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/blog" className="transition-colors hover:text-[#E8B65D]">
-                    Travel Hub
+                  {/* Rodada 9: "Travel Hub" apontava p/ /blog (vazio) —
+                      o Toolbox é o hub de ferramentas e estava órfão,
+                      sem link no menu. O rótulo segue o destino. */}
+                  <Link href="/toolbox" className="transition-colors hover:text-[#E8B65D]">
+                    {language === "en"
+                      ? "Travel Hub"
+                      : language === "es"
+                        ? "Herramientas de Viaje"
+                        : "Ferramentas de Viagem"}
                   </Link>
                 </li>
                 <li>
@@ -543,8 +549,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </Link>
                 </li>
                 <li>
+                  {/* Rodada 9: "Corporate" era rótulo errado p/ a página
+                      de assistência — o rótulo agora é o destino. */}
                   <Link href="/assistance" className="transition-colors hover:text-[#E8B65D]">
-                    Corporate
+                    {language === "en"
+                      ? "Assistance"
+                      : language === "es"
+                        ? "Asistencia"
+                        : "Assistência"}
                   </Link>
                 </li>
               </ul>
@@ -578,8 +590,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t("footer.contact_title")}
               </h4>
               <div className="space-y-5">
+                {/* Rodada 9: o link de WhatsApp do rodapé abria um chat
+                    vazio — agora usa a mensagem pré-preenchida
+                    (footerWhatsAppHref, via buildWhatsAppHref). */}
                 <a
-                  href={`https://wa.me/${AGENCY_WHATSAPP_NUMBER}`}
+                  href={footerWhatsAppHref}
                   target="_blank"
                   rel="noreferrer"
                   className="group/item flex items-center gap-4"

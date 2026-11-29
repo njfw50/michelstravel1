@@ -83,7 +83,7 @@
     "senior_assistant": "Talk to assistant",
     "senior_call": "Chat on WhatsApp",
     "senior_back": "Back",
-    "senior_badge": "Premium Consulting",
+    "senior_badge": "Senior Express",
     "option": "option",
     "found": "found",
     "transparency_title": "Michels Transparency",
@@ -745,11 +745,21 @@
     "title": "About Us",
     "subtitle": "The story of how an immigrant family turned the dream of helping people travel into a real business.",
     "story_title": "Our Story",
+    "story_p1": "Michels Travel was born from a real need. In 2018, Michel, a Brazilian who had moved with his family to New Jersey, saw how hard it was to find flights. Confusing websites, prices that changed with every click, hidden fees, and the fear of paying more than he should.",
+    "story_p2": "Michel started helping friends and neighbors find the best prices to Brazil, Portugal, and other destinations. He spent hours hunting for fares, tracking promotions, and negotiating with airlines. Soon, the phone would not stop ringing. People trusted him because he treated every trip as if it were his own.",
+    "story_p3": "That is how Michels Travel was born — founded in 2018 and officially registered in New Jersey in 2023 — with the commitment to keep doing what Michel always did: find the best flight, at the best price, without complications. Today, with modern technology to serve even more people.",
     "mission_title": "Our Mission",
+    "mission_p1": "We believe traveling should not be a privilege for those who understand complicated websites or have spare time to search. Everyone deserves access to fair, clear fares and someone trustworthy to count on along the way.",
+    "mission_p2": "That is why we created a platform that connects you to the world's largest airlines, shows real and transparent prices, and lets you book your flight in minutes, with total security.",
     "value1_title": "Global Reach",
+    "value1_desc": "We connect you to hundreds of airlines and thousands of destinations on every continent.",
     "value2_title": "Total Security",
+    "value2_desc": "Secure payments, advanced encryption, and full protection of your personal data.",
     "value3_title": "Made by People",
+    "value3_desc": "We are a family business that understands your needs because we live the same reality you do.",
     "today_title": "Michels Travel Today",
+    "today_p1": "Today, Michels Travel is much more than an agency. We are a technology platform designed to make your life easier. Our tool compares flights in real time, our scanner prevents form errors, and our support team is always ready to help.",
+    "today_p2": "We keep the same philosophy from the beginning: treat every customer like family. Because for us, every trip matters — whether a visit to Brazil, a honeymoon in Europe, or a last-minute business trip, we make sure everything goes perfectly.",
     "cta_title": "Ready to Travel?",
     "cta_desc": "Find the best flight to your destination now. Fast, secure, and hassle-free.",
     "cta_button": "Find My Flight"
@@ -881,7 +891,8 @@
   "confirm": {
     "agency_location": "Ironbound, Newark, NJ",
     "whatsapp_help_topic": "Help after booking",
-    "whatsapp_help_details": "Page: Booking Confirmation"
+    "whatsapp_help_details": "Page: Booking Confirmation",
+    "agency_title": "Michel's Travel"
   },
   "name_coach_dialog": {
     "badge": "Name Consultancy",

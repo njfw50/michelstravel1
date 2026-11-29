@@ -28,6 +28,10 @@ interface DealCardProps {
     price: string;
     airline: string;
     departure_date: string;
+    /* Data de volta: vazia = só ida. As ofertas automáticas são
+       precificadas só de ida (deals-automation, tripType one-way) —
+       o card NÃO pode parecer ida e volta. */
+    return_date?: string;
     imageUrl?: string;
     stops?: number;
     duration?: string;
@@ -67,6 +71,18 @@ export function DealCard({ deal }: DealCardProps) {
     searchParams.append("dealId", String(deal.id));
     setLocation(`/search?${searchParams.toString()}`);
   };
+
+  /* Rodada 9 (higiene): a oferta é SÓ IDA quando é voo (sem bookHref
+     de pacote) e não há data de volta — os preços automáticos são
+     precificados só de ida e o card parecia ida e volta. O preço é
+     "a partir de": é a menor tarifa encontrada, não um preço fechado.
+     Sem data de volta, não afirmar ida e volta (fail-closed). */
+  const isFlightDeal = !deal.bookHref;
+  const isOneWay = isFlightDeal && !deal.return_date;
+  const oneWayLabel =
+    language === "en" ? "One-way" : language === "es" ? "Solo ida" : "Só ida";
+  const fromLabel =
+    language === "en" ? "From" : language === "es" ? "Desde" : "A partir de";
 
   /* Paradas reais, não promessa: 0 = direto; 1+ = contagem; ausente =
      linha omitida (não afirmar o que a API não disse). */
@@ -132,6 +148,11 @@ export function DealCard({ deal }: DealCardProps) {
                   {t("home.board.col_price")}
                 </span>
                 <div className="flex items-baseline gap-1.5">
+                  {isFlightDeal && (
+                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+                      {fromLabel}
+                    </span>
+                  )}
                   <span className="mt-price text-[28px]">{deal.price}</span>
                   {deal.priceSuffix !== null && (
                     <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
@@ -140,6 +161,11 @@ export function DealCard({ deal }: DealCardProps) {
                   )}
                 </div>
               </div>
+              {isOneWay && (
+                <span className="shrink-0 rounded-full border border-[#3D4EAB]/25 bg-[#3D4EAB]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[#3D4EAB]">
+                  {oneWayLabel}
+                </span>
+              )}
             </div>
 
             <div className="space-y-2 border-t border-[#101E42]/10 pt-3">
@@ -154,6 +180,12 @@ export function DealCard({ deal }: DealCardProps) {
                   <Plane className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
                   <span>{stopsLabel}</span>
                   {deal.duration && <span className="text-[#6B7594]">· {deal.duration}</span>}
+                </div>
+              )}
+              {deal.airline && (
+                <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
+                  <Plane className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
+                  <span>{deal.airline}</span>
                 </div>
               )}
               {verifiedDate && (

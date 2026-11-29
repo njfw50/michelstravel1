@@ -36,14 +36,17 @@ function applyDocumentLang(lang: Language) {
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  // Safe initialization for SSR and Browser
+  // Safe initialization for SSR and Browser.
+  // Rodada 9 (higiene de dados): PT é o padrão quando NÃO há
+  // preferência salva. Antes, o idioma do navegador vencia — um
+  // cliente brasileiro com navegador em inglês abria o site em
+  // inglês. A escolha explícita do usuário (localStorage) nunca é
+  // sobrescrita; só a ausência de escolha cai para PT.
   const [language, setLanguageState] = useState<Language>(() => {
     if (typeof window === "undefined") return "pt";
     const saved = localStorage.getItem("michels-travel-lang") as Language;
     if (["pt", "en", "es"].includes(saved)) return saved;
-
-    const browserLang = (navigator.language || "pt").split("-")[0] as Language;
-    return ["pt", "en", "es"].includes(browserLang) ? browserLang : "pt";
+    return "pt";
   });
 
   const [isLoading, setIsLoading] = useState(false);

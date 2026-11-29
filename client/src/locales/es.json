@@ -83,7 +83,7 @@
     "senior_assistant": "Hablar con asistente",
     "senior_call": "Llamar por WhatsApp",
     "senior_back": "Volver",
-    "senior_badge": "Consultoría Premium",
+    "senior_badge": "Senior Express",
     "option": "opción",
     "found": "encontradas",
     "transparency_title": "Transparencia Michels",
@@ -570,9 +570,23 @@
   },
   "about": {
     "title": "Sobre Nosotros",
-    "subtitle": "La trayectoria de una familia inmigrante facilitando viajes.",
+    "subtitle": "La trayectoria de una familia inmigrante que transformó el sueño de facilitar viajes en una empresa sólida y confiable.",
     "story_title": "Nuestra Historia",
+    "story_p1": "Michels Travel nació de una necesidad real. En 2018, Michel, un brasileño que se había mudado con su familia a New Jersey, se dio cuenta de lo difícil que era encontrar pasajes aéreos. Sitios confusos, precios que cambiaban con cada clic, tasas escondidas y la inseguridad de pagar más de lo debido.",
+    "story_p2": "Michel comenzó ayudando a amigos y vecinos a encontrar los mejores precios para Brasil, Portugal y otros destinos. Pasaba horas buscando tarifas, siguiendo promociones y negociando con las aerolíneas. Pronto, el teléfono no paraba de sonar. La gente confiaba en él porque trataba cada viaje como si fuera el suyo.",
+    "story_p3": "Así nació Michels Travel — fundada en 2018 y registrada oficialmente en New Jersey en 2023 — con el compromiso de seguir haciendo lo que Michel siempre hizo: encontrar el mejor vuelo, al mejor precio, sin complicaciones. Hoy, con tecnología de punta para atender a aún más personas.",
+    "mission_title": "Nuestra Misión",
+    "mission_p1": "Creemos que viajar no debe ser un privilegio de quienes entienden sitios complicados o tienen tiempo de sobra para buscar. Todos merecen acceso a pasajes justos y claros, y contar con alguien confiable durante el viaje.",
+    "mission_p2": "Por eso creamos una plataforma que te conecta con las aerolíneas más grandes del mundo, muestra precios reales y transparentes, y permite reservar tu vuelo en minutos, con total seguridad.",
+    "value1_title": "Alcance Global",
+    "value1_desc": "Te conectamos con cientos de aerolíneas y miles de destinos en todos los continentes.",
+    "value2_title": "Seguridad Total",
+    "value2_desc": "Pagos seguros, cifrado avanzado y protección completa de tus datos personales.",
+    "value3_title": "Hecha por Personas",
+    "value3_desc": "Somos una empresa familiar que entiende tus necesidades porque vivimos la misma realidad que tú.",
     "today_title": "Michels Travel Hoy",
+    "today_p1": "Hoy, Michels Travel es mucho más que una agencia. Somos una plataforma tecnológica pensada para facilitarte la vida. Nuestra herramienta compara vuelos en tiempo real, nuestro escáner evita errores al completar tus datos, y nuestro equipo de soporte siempre está listo para ayudarte.",
+    "today_p2": "Mantenemos la misma filosofía del inicio: tratar a cada cliente como familia. Porque para nosotros, cada viaje importa — ya sea una visita a Brasil, una luna de miel en Europa o un viaje de negocios de última hora, nos aseguramos de que todo salga perfecto.",
     "cta_title": "¿Listo para viajar?",
     "cta_desc": "Encuentre el mejor vuelo ahora.",
     "cta_button": "Buscar Mi Vuelo"
@@ -666,7 +680,8 @@
   "confirm": {
     "agency_location": "Ironbound, Newark, NJ",
     "whatsapp_help_topic": "Ayuda después de la reserva",
-    "whatsapp_help_details": "Página: Confirmación de Reserva"
+    "whatsapp_help_details": "Página: Confirmación de Reserva",
+    "agency_title": "Michel's Travel"
   },
   "trips": {
     "title": "Mis Viajes",

@@ -414,11 +414,25 @@ export function registerRoutes(app: Express) {
     }
   });
 
+  // Rodada 9 (higiene): fonte única de câmbio/clima com cache em
+  // memória — a taxa Frankfurter é buscada UMA vez e reutilizada por
+  // Home e Toolbox (10 min p/ câmbio, 30 min p/ clima). Sem cache,
+  // cada tela batia no provedor e cada uma podia mostrar um número
+  // diferente do mesmo fato.
+  let currencyCache: { data: unknown; timestamp: number } | null = null;
+  const weatherCache = new Map<string, { data: unknown; timestamp: number }>();
+  const CURRENCY_TTL_MS = 1000 * 60 * 10;
+  const WEATHER_TTL_MS = 1000 * 60 * 30;
+
   app.get('/api/external/currency', async (_req, res) => {
     try {
+      if (currencyCache && Date.now() - currencyCache.timestamp < CURRENCY_TTL_MS) {
+        return res.json(currencyCache.data);
+      }
       const response = await fetch('https://api.frankfurter.app/latest?from=USD&to=BRL,EUR,GBP');
       if (!response.ok) throw new Error('Failed to fetch from Frankfurter');
       const data = await response.json();
+      currencyCache = { data, timestamp: Date.now() };
       res.json(data);
     } catch (error) {
       console.error("Currency API error:", error);
@@ -429,6 +443,10 @@ export function registerRoutes(app: Express) {
   app.get('/api/external/weather/:city', async (req, res) => {
     try {
       const { city } = req.params;
+      const cached = weatherCache.get(city.toLowerCase());
+      if (cached && Date.now() - cached.timestamp < WEATHER_TTL_MS) {
+        return res.json(cached.data);
+      }
       const response = await fetch(`https://wttr.in/${city}?format=j1`);
       if (!response.ok) throw new Error('Failed to fetch from wttr.in');
       const data = await response.json();
@@ -443,6 +461,7 @@ export function registerRoutes(app: Express) {
         city: data.nearest_area[0].areaName[0].value
       };
       
+      weatherCache.set(city.toLowerCase(), { data: simplified, timestamp: Date.now() });
       res.json(simplified);
     } catch (error) {
       console.error("Weather API error:", error);
