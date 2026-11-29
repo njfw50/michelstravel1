@@ -919,7 +919,8 @@
   "confirm": {
     "agency_location": "Ironbound, Newark, NJ",
     "whatsapp_help_topic": "Help after booking",
-    "whatsapp_help_details": "Page: Booking Confirmation"
+    "whatsapp_help_details": "Page: Booking Confirmation",
+    "agency_title": "Michel's Travel"
   },
   "name_coach_dialog": {
     "badge": "Name Consultancy",

@@ -50,6 +50,7 @@ import {
   buildWhatsAppHref,
   buildWhatsAppMessage,
 } from "@/lib/contact";
+import type { ContactLanguage } from "@/lib/contact";
 
 function formatDuration(duration: string) {
   if (!duration) return "";
@@ -304,9 +305,14 @@ function SeniorTripCard({ booking, defaultExpanded = false }: { booking: Booking
   );
 }
 
-function BookingLookupSection() {
-  const { t } = useI18n();
-  const [reference, setReference] = useState("");
+function BookingLookupSection({
+  reference,
+  onReferenceChange,
+}: {
+  reference: string;
+  onReferenceChange: (value: string) => void;
+}) {
+  const { t, language } = useI18n();
   const [email, setEmail] = useState("");
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [, setLocation] = useLocation();
@@ -334,8 +340,33 @@ function BookingLookupSection() {
     }
   };
 
+  /* Rodada 9: WhatsApp com o contexto da consulta — código, rota e
+     data da reserva encontrada. Antes o link abria um chat vazio e a
+     equipe precisava interrogar o cliente do zero. */
+  const foundFlight = (foundBooking?.flightData as any) || null;
+  const lookupWhatsAppHref = buildWhatsAppHref(
+    buildWhatsAppMessage({
+      language: (language || "pt") as ContactLanguage,
+      topic:
+        language === "en"
+          ? "Help with my booking"
+          : language === "es"
+            ? "Ayuda con mi reserva"
+            : "Ajuda com a minha reserva",
+      details: [
+        reference ? `${language === "en" ? "Booking code" : language === "es" ? "Código de reserva" : "Código de reserva"}: ${reference}` : null,
+        foundFlight?.origin && foundFlight?.destination
+          ? `${language === "en" ? "Flight" : language === "es" ? "Vuelo" : "Voo"}: ${foundFlight.origin} → ${foundFlight.destination}`
+          : null,
+        foundFlight?.departureTime
+          ? `${language === "en" ? "Departure" : language === "es" ? "Salida" : "Ida"}: ${safeDateFormat(foundFlight.departureTime, "dd/MM/yyyy")}`
+          : null,
+      ],
+    }),
+  );
+
   return (
-    <Card className="bg-white border-gray-200 shadow-sm rounded-2xl" data-testid="card-booking-lookup">
+    <Card id="booking-lookup" className="bg-white border-gray-200 shadow-sm rounded-2xl scroll-mt-[120px]" data-testid="card-booking-lookup">
       <CardContent className="p-5">
         <h3 className="font-bold text-gray-900 text-sm mb-1 flex items-center gap-2">
           <Search className="h-4 w-4 text-blue-500" />
@@ -347,7 +378,7 @@ function BookingLookupSection() {
           <Input
             placeholder={t("trips.lookup_ref_placeholder") || "Reference (e.g. MT-ABC123)"}
             value={reference}
-            onChange={(e) => { setReference(e.target.value.toUpperCase()); setSearchTriggered(false); }}
+            onChange={(e) => { onReferenceChange(e.target.value.toUpperCase()); setSearchTriggered(false); }}
             className="bg-white border-gray-200 text-gray-900 placeholder:text-gray-400"
             data-testid="input-lookup-reference"
           />
@@ -382,6 +413,20 @@ function BookingLookupSection() {
         {searchTriggered && foundBooking && (
           <div className="mt-4">
             <StandardTripCard booking={foundBooking} defaultExpanded />
+            <a
+              href={lookupWhatsAppHref}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-600"
+              data-testid="link-lookup-whatsapp"
+            >
+              <Phone className="h-4 w-4" />
+              {language === "en"
+                ? "Chat about this booking on WhatsApp"
+                : language === "es"
+                  ? "Hablar sobre esta reserva por WhatsApp"
+                  : "Falar sobre esta reserva no WhatsApp"}
+            </a>
           </div>
         )}
       </CardContent>
@@ -391,12 +436,26 @@ function BookingLookupSection() {
 
 export default function MyTrips() {
   const { user, isLoading: authLoading } = useAuth();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [, setLocation] = useLocation();
+  /* Rodada 9: o código digitado na consulta sobe p/ cá, para o
+     WhatsApp da página já abrir com o contexto da consulta. */
+  const [lookupReference, setLookupReference] = useState("");
   const whatsAppHref = buildWhatsAppHref(
     buildWhatsAppMessage({
-      topic: "Ajuda com minhas viagens",
-      details: ["Pagina: My Trips"],
+      language: (language || "pt") as ContactLanguage,
+      topic:
+        language === "en"
+          ? "Help with my trips"
+          : language === "es"
+            ? "Ayuda con mis viajes"
+            : "Ajuda com minhas viagens",
+      details: [
+        language === "en" ? "Page: My Trips" : language === "es" ? "Página: Mis Viajes" : "Página: Minhas Viagens",
+        lookupReference
+          ? `${language === "en" ? "Booking code" : language === "es" ? "Código de reserva" : "Código de reserva"}: ${lookupReference}`
+          : null,
+      ],
     }),
   );
 
@@ -417,14 +476,20 @@ export default function MyTrips() {
       <SEO title="Minhas Viagens" description="Acompanhe suas reservas de voo e gerencie suas viagens." path="/my-trips" noindex={true} />
       <div className="bg-white border-b border-gray-200 shadow-sm pt-8 pb-6 px-4">
         <div className="container mx-auto max-w-4xl flex justify-between items-center flex-wrap gap-4">
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+          {/* Rodada 9: sem initial={{ opacity: 0 }} aqui — na produção
+              o conteúdo acima da dobra ficava invisível no primeiro
+              carregamento (só aparecia após interação). O cabeçalho
+              fixo do Layout já tem o recuo certo no <main> (88/104px);
+              o que faltava era o conteúdo não depender de uma animação
+              de montagem para existir na primeira pintura. */}
+          <div>
             <h1 className="text-3xl font-bold font-display text-gray-900" data-testid="text-my-trips-title">
               {t("trips.title") || "My Trips"}
             </h1>
             <p className="text-gray-500 mt-1">
               {t("trips.subtitle") || "View your booking history, check flight details, and manage your trips"}
             </p>
-          </motion.div>
+          </div>
           <div className="flex bg-gray-100 p-1 rounded-lg">
             <button
               onClick={() => setSimulationMode("standard")}
@@ -444,8 +509,8 @@ export default function MyTrips() {
 
       <div className="container mx-auto max-w-4xl px-4 mt-8 space-y-6">
         {!user && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <BookingLookupSection />
+          <div>
+            <BookingLookupSection reference={lookupReference} onReferenceChange={setLookupReference} />
 
             <Card className="bg-white border-gray-200 shadow-sm rounded-2xl mt-6" data-testid="card-login-prompt">
               <CardContent className="p-6 flex flex-col items-center text-center space-y-4">
@@ -465,12 +530,12 @@ export default function MyTrips() {
                 </Button>
               </CardContent>
             </Card>
-          </motion.div>
+          </div>
         )}
 
         {user && (
           <>
-            <BookingLookupSection />
+            <BookingLookupSection reference={lookupReference} onReferenceChange={setLookupReference} />
 
             {bookingsLoading && (
               <div className="space-y-4">

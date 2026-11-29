@@ -708,7 +708,8 @@
   "confirm": {
     "agency_location": "Ironbound, Newark, NJ",
     "whatsapp_help_topic": "Ayuda después de la reserva",
-    "whatsapp_help_details": "Página: Confirmación de Reserva"
+    "whatsapp_help_details": "Página: Confirmación de Reserva",
+    "agency_title": "Michel's Travel"
   },
   "trips": {
     "title": "Mis Viajes",
