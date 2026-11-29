@@ -792,11 +792,11 @@
     "faq_edit_profile_q": "How to edit my profile?",
     "faq_edit_profile_a": "After logging in, access 'My Profile' to update your information and personal preferences conveniently.",
     "faq_contact_q": "How do I contact support?",
-    "faq_contact_a": "Talk to us via internal messages, chat with our virtual assistant Mia, email, or phone. We are ready to help!",
+    "faq_contact_a": "Talk to us on WhatsApp, by email, or by phone. We are ready to help!",
     "faq_response_time_q": "What is the support response time?",
-    "faq_response_time_a": "We respond within 24 hours. For urgent cases, use the chat with Mia, available 24 hours a day, 7 days a week.",
+    "faq_response_time_a": "We respond within 24 hours on business days. For urgent cases, reach us on WhatsApp.",
     "faq_live_help_q": "Can I talk to a live agent?",
-    "faq_live_help_a": "Of course! Request live support via chat with Mia and a specialist will be ready to help you in real time."
+    "faq_live_help_a": "Of course! Message our team on WhatsApp and a specialist will help you."
   },
   "profile": {
     "title": "My Profile",

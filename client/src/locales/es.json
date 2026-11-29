@@ -618,11 +618,11 @@
     "faq_edit_profile_q": "¿Cómo editar mi perfil?",
     "faq_edit_profile_a": "Después de iniciar sesión, acceda a 'Mi Perfil' para actualizar su información y preferencias personales de forma práctica.",
     "faq_contact_q": "¿Cómo contacto al soporte?",
-    "faq_contact_a": "Hable con nosotros a través de mensajes internos, chat con nuestra asistente virtual Mia, correo electrónico o teléfono. ¡Estamos listos para ayudar!",
+    "faq_contact_a": "Hable con nosotros por WhatsApp, correo electrónico o teléfono. ¡Estamos listos para ayudar!",
     "faq_response_time_q": "¿Cuál es el tiempo de respuesta del soporte?",
-    "faq_response_time_a": "Respondemos en un máximo de 24 horas. Para casos urgentes, use el chat con Mia, disponible las 24 horas del día, los 7 días de la semana.",
+    "faq_response_time_a": "Respondemos en un máximo de 24 horas en días hábiles. Para casos urgentes, escríbanos por WhatsApp.",
     "faq_live_help_q": "¿Puedo hablar con un agente en vivo?",
-    "faq_live_help_a": "¡Claro! Solicite atención en vivo a través del chat con Mia y un especialista estará listo para ayudarle en tiempo real."
+    "faq_live_help_a": "¡Claro! Escriba a nuestro equipo por WhatsApp y un especialista le atenderá."
   },
   "profile": {
     "title": "Mi Perfil",
