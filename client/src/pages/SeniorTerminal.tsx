@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin, Volume2, VolumeX } from "lucide-react";
+import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin, Volume2, VolumeX, MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 import PaymentForm from "@/components/PaymentForm";
@@ -11,6 +11,7 @@ import SeniorCardImage from "@/components/SeniorCardImage";
 import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
+import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 
 type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
 
@@ -76,6 +77,8 @@ const T: Record<Lang, Record<string, any>> = {
     cardData: "Pagamento Seguro",
     speak: "Falar em Áudio com Agente",
     exit: "Sair",
+    talkHuman: "Falar com uma pessoa",
+    footerContact: "Atendimento humano no WhatsApp",
     airline: "Companhia Aérea", price: "Preço Final (Taxas inclusas)", roundPriceNote: "*Preço total do pacote (Ida e Volta)",
     outboundDone: "Sua Seleção de Ida (Concluída)", outboundOpts: "Opções de Ida", returnOpts: "Opções de Volta",
     estTotal: "Preço Total Estimado do Pacote", flyingWith: "Voando com",
@@ -170,6 +173,8 @@ const T: Record<Lang, Record<string, any>> = {
     infantsDesc: "(Under 2 years, on lap)",
     speak: "Voice Agent",
     exit: "Exit",
+    talkHuman: "Talk to a person",
+    footerContact: "Human help on WhatsApp",
     airline: "Airline", price: "Final Price", roundPriceNote: "*Total package price",
     outboundDone: "Outbound Selected", outboundOpts: "Outbound Options", returnOpts: "Return Options",
     estTotal: "Estimated Total", flyingWith: "Flying with",
@@ -263,6 +268,8 @@ const T: Record<Lang, Record<string, any>> = {
     infantsDesc: "(Hasta 2 años, en el regazo)",
     speak: "Voz",
     exit: "Salir",
+    talkHuman: "Hablar con una persona",
+    footerContact: "Ayuda humana por WhatsApp",
     airline: "Aerolínea", price: "Precio Final", roundPriceNote: "*Precio total paquete",
     outboundDone: "Ida Seleccionada", outboundOpts: "Opciones Ida", returnOpts: "Opciones Vuelta",
     estTotal: "Total Estimado", flyingWith: "Volando con",
@@ -849,6 +856,21 @@ export default function SeniorTerminal() {
     }
   };
 
+  // Rodada 9 — Fase A: "Falar com uma pessoa" fixo em TODAS as telas.
+  // WhatsApp com mensagem pronta e o contexto da viagem já preenchido,
+  // para o idoso não precisar redigitar nada.
+  const whatsappHref = buildWhatsAppHref(buildWhatsAppMessage({
+    language: lang,
+    topic: lang === "en" ? "Senior Terminal" : lang === "es" ? "Terminal Sénior" : "Terminal Sênior",
+    details: [
+      originIata ? `${lang === "en" ? "From" : lang === "es" ? "Desde" : "Saída"}: ${originQuery || originIata}` : null,
+      destIata ? `${lang === "en" ? "To" : lang === "es" ? "Hasta" : "Destino"}: ${destQuery || destIata}` : null,
+      travelDate ? `${lang === "en" ? "Outbound" : lang === "es" ? "Ida" : "Ida"}: ${travelDate}` : null,
+      returnDate ? `${lang === "en" ? "Return" : lang === "es" ? "Vuelta" : "Volta"}: ${returnDate}` : null,
+      `${adults + children + infants} ${lang === "en" ? "traveler(s)" : lang === "es" ? "viajero(s)" : "viajante(s)"}`,
+    ],
+  }));
+
   const displayedFlights = React.useMemo(() => {
     if ((tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice) {
       const uniqueOutbounds = new Map();
@@ -1017,7 +1039,7 @@ export default function SeniorTerminal() {
         </div>
       </div>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-hidden relative pb-32">
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-hidden relative pb-48">
         
          {step === "greeting" && (
            <div className="w-full max-w-2xl text-center space-y-8 mt-senior-step">
@@ -1300,11 +1322,19 @@ export default function SeniorTerminal() {
          )}
       </main>
 
-      <footer className="w-full py-8 sm:py-12 bg-slate-950 border-t border-slate-800/50 relative z-10">
+      {/* Rodada 9 — Fase A: rodapé real. Antes: "© 2026 O seu terminal de
+          alta performance está pronto." (placeholder). */}
+      <footer className="w-full pt-8 sm:pt-12 pb-56 sm:pb-60 bg-slate-950 border-t border-slate-800/50 relative z-10">
         <div className="max-w-[1400px] mx-auto px-8 flex flex-col sm:flex-row justify-between items-center gap-6">
           <div className="text-center sm:text-left">
             <p className="text-xl font-black text-white">Michels Travel</p>
-            <p className="text-slate-500 font-medium">© 2026 {t.routeReady as string}</p>
+            <p className="text-slate-400 font-medium">
+              {t.footerContact as string}{" "}
+              <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 hover:text-emerald-300 underline">
+                {AGENCY_WHATSAPP_DISPLAY}
+              </a>
+            </p>
+            <p className="text-slate-500 font-medium">© 2026 Michels Travel</p>
           </div>
           <div className="flex gap-8">
             <Link href="/help">
@@ -1319,6 +1349,20 @@ export default function SeniorTerminal() {
           </div>
         </div>
       </footer>
+
+      {/* Rodada 9 — Fase A: "Falar com uma pessoa" fixo (verde, h-16) em
+          TODAS as telas do Terminal, acima do botão de microfone. */}
+      <div className="fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-[100] w-full max-w-sm px-4">
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-16 w-full items-center justify-center gap-3 rounded-full bg-emerald-500 text-lg sm:text-xl font-bold text-white shadow-2xl transition-all hover:bg-emerald-400"
+        >
+          <MessageCircle className="h-8 w-8" />
+          <span>{t.talkHuman as string}</span>
+        </a>
+      </div>
 
       {/* Floating Mic Button */}
       <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] w-full max-w-sm px-4">
