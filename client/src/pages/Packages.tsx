@@ -6,15 +6,24 @@
    docs/packages-daily-refresh.md (rotina diária de recheck).
    ──────────────────────────────────────────────────────────────────── */
 import { Link } from "wouter";
+import { useMemo } from "react";
 import { ArrowLeft, BadgeCheck, Package as PackageIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { SEO } from "@/components/SEO";
 import { PackageCard } from "@/components/PackageCard";
 import { getPackages } from "@/lib/packages";
+import { generateQuoteId } from "@/lib/contact";
 
 export default function Packages() {
   const { t } = useI18n();
   const packages = getPackages();
+  /* P0-3: um ID de cotação por pacote, estável durante a visita à
+     página — a linha "ID da cotação: MT-XXXXXX" entra na mensagem
+     pré-preenchida do WhatsApp (formato anterior mantido). */
+  const quoteIds = useMemo(
+    () => new Map(packages.map((pkg) => [pkg.id, generateQuoteId()] as const)),
+    [packages],
+  );
 
   return (
     <div className="min-h-screen bg-[#FBF7EF] text-[#101E42]">
@@ -67,7 +76,7 @@ export default function Packages() {
         {packages.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2">
             {packages.map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} />
+              <PackageCard key={pkg.id} pkg={pkg} quoteId={quoteIds.get(pkg.id)} />
             ))}
           </div>
         ) : (

@@ -38,10 +38,21 @@ import { format, parseISO, isValid } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AGENCY_WHATSAPP_DISPLAY,
+  buildQuoteWhatsAppHref,
   buildWhatsAppHref,
   buildWhatsAppMessage,
+  generateQuoteId,
+  type QuoteTierKey,
 } from "@/lib/contact";
-import { openChatbotAssistant } from "@/lib/chatbot";
+import {
+  formatDurationISO,
+  getConnectionCities,
+  offerStops,
+  parseDurationToMinutes,
+  selectTiers,
+  type TierPick,
+  type TierReason,
+} from "@/lib/flight-tiers";
 import {
   Sheet,
   SheetContent,
@@ -69,19 +80,315 @@ import FlightSearchProgress from "@/components/FlightSearchProgress";
 type SortOption = "cheapest" | "fastest" | "best";
 type DepartureTime = "morning" | "afternoon" | "evening" | "night";
 
-function parseDurationToMinutes(duration: string): number {
-  if (!duration) return 0;
-  const hoursMatch = duration.match(/(\d+)H/);
-  const minutesMatch = duration.match(/(\d+)M/);
-  const hours = hoursMatch ? parseInt(hoursMatch[1], 10) : 0;
-  const minutes = minutesMatch ? parseInt(minutesMatch[1], 10) : 0;
-  return hours * 60 + minutes;
-}
-
 function getStopsBucket(stops: number): string {
   if (stops === 0) return "direct";
   if (stops === 1) return "1stop";
   return "2plus";
+}
+
+type TierLang = "pt" | "en" | "es";
+
+function tierLang(language: string | undefined): TierLang {
+  if (language === "en" || language === "es") return language;
+  return "pt";
+}
+
+/* Textos novos do funil (NEW-STRING, Rodada 9): inline aqui por ordem
+   da tarefa — os locales são de outro agente nesta rodada. */
+const TIER_COPY: Record<TierLang, {
+  sectionTitle: string;
+  sectionSubtitle: string;
+  names: Record<QuoteTierKey, string>;
+  reasons: Record<TierReason, string>;
+  vsCheapest: string;
+  choose: string;
+  bookOnline: string;
+  showAll: (count: number) => string;
+  showTiersOnly: string;
+  notInformed: string;
+  outbound: string;
+  return: string;
+  direct: string;
+  oneStopIn: (city: string) => string;
+  stopsIn: (count: number, cities: string) => string;
+  oneStop: string;
+  stops: (count: number) => string;
+  changeAllowed: string;
+  changeNotAllowed: string;
+  refundAllowed: string;
+  refundNotAllowed: string;
+  rulesNotInformed: string;
+}> = {
+  pt: {
+    sectionTitle: "Escolha como você quer viajar",
+    sectionSubtitle: "Três opções para as mesmas datas — o preço é o da tarifa, sem surpresa.",
+    names: { economica: "Econômica", "custo-beneficio": "Custo-benefício", conforto: "Conforto" },
+    reasons: {
+      cheapest: "Menor preço",
+      direct: "Voo direto",
+      fewer_stops: "Menos paradas",
+      checked_bag: "Mala despachada incluída",
+      shorter: "Viagem mais curta",
+      flexible: "Alteração/reembolso flexível",
+    },
+    vsCheapest: "vs. a mais barata",
+    choose: "Escolher esta opção",
+    bookOnline: "ou reservar online",
+    showAll: (count) => `Ver todas as ${count} opções`,
+    showTiersOnly: "Mostrar só as 3 opções",
+    notInformed: "não informado",
+    outbound: "Ida",
+    return: "Volta",
+    direct: "Direto",
+    oneStopIn: (city) => `1 parada em ${city}`,
+    stopsIn: (count, cities) => `${count} paradas em ${cities}`,
+    oneStop: "1 parada",
+    stops: (count) => `${count} paradas`,
+    changeAllowed: "Alteração permitida",
+    changeNotAllowed: "Alteração não permitida",
+    refundAllowed: "Reembolso permitido",
+    refundNotAllowed: "Reembolso não permitido",
+    rulesNotInformed: "Alteração/reembolso: não informado",
+  },
+  en: {
+    sectionTitle: "Choose how you want to travel",
+    sectionSubtitle: "Three options for the same dates — the fare price, no surprises.",
+    names: { economica: "Budget", "custo-beneficio": "Best value", conforto: "Comfort" },
+    reasons: {
+      cheapest: "Lowest price",
+      direct: "Nonstop flight",
+      fewer_stops: "Fewer stops",
+      checked_bag: "Checked bag included",
+      shorter: "Shorter trip",
+      flexible: "Flexible change/refund",
+    },
+    vsCheapest: "vs. the cheapest",
+    choose: "Choose this option",
+    bookOnline: "or book online",
+    showAll: (count) => `See all ${count} options`,
+    showTiersOnly: "Show only the 3 options",
+    notInformed: "not informed",
+    outbound: "Departure",
+    return: "Return",
+    direct: "Nonstop",
+    oneStopIn: (city) => `1 stop in ${city}`,
+    stopsIn: (count, cities) => `${count} stops in ${cities}`,
+    oneStop: "1 stop",
+    stops: (count) => `${count} stops`,
+    changeAllowed: "Changes allowed",
+    changeNotAllowed: "Changes not allowed",
+    refundAllowed: "Refund allowed",
+    refundNotAllowed: "Refund not allowed",
+    rulesNotInformed: "Change/refund: not informed",
+  },
+  es: {
+    sectionTitle: "Elige cómo quieres viajar",
+    sectionSubtitle: "Tres opciones para las mismas fechas — el precio es el de la tarifa, sin sorpresas.",
+    names: { economica: "Económica", "custo-beneficio": "Mejor valor", conforto: "Comodidad" },
+    reasons: {
+      cheapest: "Precio más bajo",
+      direct: "Vuelo directo",
+      fewer_stops: "Menos escalas",
+      checked_bag: "Maleta facturada incluida",
+      shorter: "Viaje más corto",
+      flexible: "Cambio/reembolso flexible",
+    },
+    vsCheapest: "vs. la más barata",
+    choose: "Elegir esta opción",
+    bookOnline: "o reservar en línea",
+    showAll: (count) => `Ver todas las ${count} opciones`,
+    showTiersOnly: "Mostrar solo las 3 opciones",
+    notInformed: "no informado",
+    outbound: "Salida",
+    return: "Regreso",
+    direct: "Directo",
+    oneStopIn: (city) => `1 escala en ${city}`,
+    stopsIn: (count, cities) => `${count} escalas en ${cities}`,
+    oneStop: "1 escala",
+    stops: (count) => `${count} escalas`,
+    changeAllowed: "Cambios permitidos",
+    changeNotAllowed: "Cambios no permitidos",
+    refundAllowed: "Reembolso permitido",
+    refundNotAllowed: "Reembolso no permitido",
+    rulesNotInformed: "Cambio/reembolso: no informado",
+  },
+};
+
+function formatSliceTime(iso: string | undefined): string {
+  if (!iso) return "--:--";
+  try {
+    return format(parseISO(iso), "HH:mm");
+  } catch {
+    return "--:--";
+  }
+}
+
+function formatSliceDay(iso: string | undefined): string {
+  if (!iso) return "";
+  try {
+    return format(parseISO(iso), "dd MMM");
+  } catch {
+    return "";
+  }
+}
+
+function stopsText(offer: FlightOffer, copy: (typeof TIER_COPY)["pt"]): string {
+  const stops = offerStops(offer);
+  if (stops === 0) return copy.direct;
+  const cities = getConnectionCities(offer);
+  if (cities.length > 0) {
+    return stops === 1 ? copy.oneStopIn(cities[0]) : copy.stopsIn(stops, cities.join(" · "));
+  }
+  return stops === 1 ? copy.oneStop : copy.stops(stops);
+}
+
+/** Card de uma das 3 opções do funil. O CTA principal é o WhatsApp
+    com a mensagem estruturada + ID da cotação (P0-3); a reserva
+    online segue disponível como link secundário. */
+function TierOptionCard({
+  pick,
+  lang,
+  quoteId,
+  formatPrice,
+  origin,
+  destination,
+  departDate,
+  returnDate,
+  travelers,
+}: {
+  pick: TierPick;
+  lang: TierLang;
+  quoteId: string;
+  formatPrice: (amount: number) => string;
+  origin: string;
+  destination: string;
+  departDate?: string;
+  returnDate?: string;
+  travelers: number;
+}) {
+  const copy = TIER_COPY[lang];
+  const { offer } = pick;
+  const slices = Array.isArray(offer.slices) ? offer.slices : [];
+  const summary = `${offer.airline} · ${stopsText(offer, copy)}`;
+  const whatsHref = buildQuoteWhatsAppHref(
+    {
+      origin,
+      destination,
+      departDate,
+      returnDate,
+      travelers,
+      tier: pick.key,
+      priceLabel: formatPrice(offer.price),
+      flightSummary: summary,
+    },
+    { language: lang, quoteId },
+  );
+  const bookUrl = `/book/${offer.id}${typeof window !== "undefined" ? window.location.search : ""}`;
+  const conditions = offer.conditions;
+  const deltaLabel =
+    pick.priceDelta > 0 ? `+${formatPrice(pick.priceDelta)} ${copy.vsCheapest}` : null;
+
+  return (
+    <Card className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-2xl">
+      <div className="p-6 md:p-8 space-y-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white bg-blue-600 px-4 py-2 rounded-full shadow-xl">
+              {copy.names[pick.key]}
+            </span>
+            <p className="mt-4 text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
+              {formatPrice(offer.price)}
+            </p>
+            {deltaLabel && (
+              <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-amber-400">{deltaLabel}</p>
+            )}
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-sm font-black text-white leading-tight">{offer.airline}</p>
+            <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500">{offer.flightNumber}</p>
+          </div>
+        </div>
+
+        {pick.reasons.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {pick.reasons.map((reason) => (
+              <span key={reason} className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full">
+                {copy.reasons[reason]}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {slices.length > 0 ? (
+            slices.map((slice, index) => (
+              <div key={index} className="rounded-2xl bg-white/5 border border-white/5 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400">
+                    {index === 0 ? copy.outbound : copy.return}
+                  </span>
+                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    {formatSliceDay(slice.segments?.[0]?.departureTime)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl font-black text-white tracking-tighter">
+                    {formatSliceTime(slice.segments?.[0]?.departureTime)}
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-slate-600 shrink-0" />
+                  <span className="text-2xl font-black text-white tracking-tighter">
+                    {formatSliceTime(slice.segments?.[slice.segments.length - 1]?.arrivalTime)}
+                  </span>
+                  <span className="ml-auto text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    {formatDurationISO(slice.duration) || copy.notInformed}
+                  </span>
+                </div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                  {slice.originCode} → {slice.destinationCode} · {stopsText({ ...offer, slices: [slice] }, copy)}
+                </p>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs font-medium text-slate-500">
+              {formatDurationISO(offer.duration) || copy.notInformed} · {stopsText(offer, copy)}
+            </p>
+          )}
+        </div>
+
+        <FlightBaggageHighlights flight={offer} compact />
+
+        <div className="space-y-1.5">
+          {conditions ? (
+            <>
+              <p className="text-[11px] font-bold text-slate-400">
+                {conditions.changeBeforeDeparture?.allowed ? copy.changeAllowed : copy.changeNotAllowed}
+              </p>
+              <p className="text-[11px] font-bold text-slate-400">
+                {conditions.refundBeforeDeparture?.allowed ? copy.refundAllowed : copy.refundNotAllowed}
+              </p>
+            </>
+          ) : (
+            <p className="text-[11px] font-bold text-slate-500">{copy.rulesNotInformed}</p>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <a
+            href={whatsHref}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-[0.2em] text-[11px] shadow-2xl shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-95"
+          >
+            <MessageCircle className="h-5 w-5" />
+            {copy.choose}
+          </a>
+          <Link href={bookUrl} className="block text-center text-[11px] font-black uppercase tracking-widest text-blue-400 hover:text-white transition-colors">
+            {copy.bookOnline}
+          </Link>
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 export default function SearchResults() {
@@ -139,6 +446,7 @@ export default function SearchResults() {
   const [selectedStops, setSelectedStops] = useState<Set<string>>(new Set());
   const [selectedAirlines, setSelectedAirlines] = useState<Set<string>>(new Set());
   const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
+  const [showAllOffers, setShowAllOffers] = useState(false);
 
   const priceLocale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
 
@@ -147,6 +455,7 @@ export default function SearchResults() {
   useEffect(() => {
     setShowAnimation(true);
     setSelectedOutboundKey(null);
+    setShowAllOffers(false);
   }, [searchKey]);
 
   useEffect(() => {
@@ -210,6 +519,19 @@ export default function SearchResults() {
     });
     return filtered.sort(compareFlights);
   }, [flights, selectedStops, selectedAirlines, priceRange, compareFlights]);
+
+  // P0-1: funil de 3 opções sobre a lista filtrada/ordenada.
+  const tiers = useMemo(() => selectTiers(filteredAndSortedFlights), [filteredAndSortedFlights]);
+  const tierLangValue = tierLang(language);
+  const travelersCount = Number(params.adults || 1) + Number(params.children || 0) + Number(params.infants || 0);
+  // Um ID de cotação por tier, estável durante a busca (P0-3).
+  const tierQuoteIds = useMemo(() => {
+    const ids: Record<string, string> = {};
+    (["economica", "custo-beneficio", "conforto"] as QuoteTierKey[]).forEach((key) => {
+      ids[key] = generateQuoteId();
+    });
+    return ids;
+  }, [searchKey]);
 
   const getOutboundKey = useCallback((flight: any) => {
     if (!flight.slices?.[0]) return flight.id;
@@ -432,6 +754,51 @@ export default function SearchResults() {
                    </div>
                 </div>
 
+                {/* P0-1: funil de 3 opções — a apresentação única de venda. */}
+                {tiers.length > 0 && (
+                  <section className="mb-8 space-y-6">
+                    <div>
+                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+                        {TIER_COPY[tierLangValue].sectionTitle}
+                      </h2>
+                      <p className="mt-2 text-sm font-medium text-slate-400">
+                        {TIER_COPY[tierLangValue].sectionSubtitle}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      {tiers.map((pick) => (
+                        <TierOptionCard
+                          key={pick.key}
+                          pick={pick}
+                          lang={tierLangValue}
+                          quoteId={tierQuoteIds[pick.key]}
+                          formatPrice={formatPrice}
+                          origin={params.origin || ""}
+                          destination={params.destination || ""}
+                          departDate={params.date}
+                          returnDate={params.returnDate}
+                          travelers={travelersCount}
+                        />
+                      ))}
+                    </div>
+                    {filteredAndSortedFlights.length > 0 && (
+                      <div className="flex justify-center">
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowAllOffers((v) => !v)}
+                          className="h-12 rounded-2xl border-white/10 bg-slate-900/60 text-[10px] font-black uppercase tracking-widest text-white px-8"
+                        >
+                          {showAllOffers
+                            ? TIER_COPY[tierLangValue].showTiersOnly
+                            : TIER_COPY[tierLangValue].showAll(filteredAndSortedFlights.length)}
+                        </Button>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* Lista completa: abaixo dos 3 cards, por alternância. */}
+                {(showAllOffers || tiers.length === 0) && (<>
                 {showTwoStepFlow && !selectedOutboundKey ? (
                   Array.from(offerMatrix!.outboundMap.entries()).map(([k, o]) => (
                     <Card 
@@ -453,6 +820,12 @@ export default function SearchResults() {
                                   <span className="text-4xl font-black text-white tracking-tighter">{format(parseISO(o.slice.segments[o.slice.segments.length-1].arrivalTime), "HH:mm")}</span>
                                </div>
                                <p className="mt-3 text-[10px] font-black uppercase tracking-[0.3em] text-blue-400">{o.slice.originCode} <span className="text-slate-700 mx-2">→</span> {o.slice.destinationCode}</p>
+                               {/* P0-1: horários do trecho de volta já na escolha da ida. */}
+                               {o.offer.slices?.[1]?.segments?.[0] && (
+                                 <p className="mt-2 text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">
+                                   {t("results.return") || "Return"}: {formatSliceTime(o.offer.slices[1].segments[0].departureTime)} → {formatSliceTime(o.offer.slices[1].segments[o.offer.slices[1].segments.length - 1]?.arrivalTime)} · {formatSliceDay(o.offer.slices[1].segments[0].departureTime)}
+                                 </p>
+                               )}
                              </div>
                           </div>
                         </div>
@@ -497,6 +870,7 @@ export default function SearchResults() {
                     <Button variant="ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="mt-8 text-blue-400 font-black uppercase tracking-widest text-[10px] hover:text-white">{t("results.adjust_search")}</Button>
                   </Card>
                 )}
+                </>)}
               </div>
             )}
           </main>

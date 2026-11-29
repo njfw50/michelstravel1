@@ -3,6 +3,11 @@ import { MapPin, Loader2, Plane, Globe } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
+import {
+  getAirportByIata,
+  resolveAirportCode,
+  searchLocalAirports,
+} from "@/lib/airports";
 
 interface LocationSearchProps {
   label: string;
@@ -59,20 +64,67 @@ export function LocationSearch({
     }
   }, [value]);
 
+  /* P0-2: quando o pai define um IATA (valores padrão da busca, troca
+     de origem/destino), exibe "Cidade (IATA)" em vez do código cru. */
+  useEffect(() => {
+    if (!value) return;
+    const code = resolveAirportCode(value);
+    if (!code) return;
+    const airport = getAirportByIata(code);
+    if (!airport) return;
+    const text = `${airport.city} (${airport.iata})`;
+    if (query !== text) {
+      selectedRef.current = true;
+      setQuery(text);
+      setDisplayText(text);
+    }
+  }, [value]);
+
+  /* P0-2: a rota /api/places/search depende do token Duffel e devolve
+     [] quando ele não está ativo (server/services/duffel.ts:
+     `if (!getActiveToken()) return []`) — foi por isso que o preview
+     nunca mostrou sugestão. O cache curado responde na hora; a API,
+     quando responde, vem primeiro e é mesclada sem duplicar IATA.
+     Se a API falhar ou vier vazia, fica só o cache — nunca lista vazia. */
   const searchPlaces = async (searchQuery: string) => {
+    const cached = searchLocalAirports(searchQuery);
+    setResults(cached);
+    if (cached.length > 0) setIsOpen(true);
     setIsLoading(true);
     try {
       const res = await fetch(`/api/places/search?query=${encodeURIComponent(searchQuery)}`);
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
-      setResults(data);
-      setIsOpen(true);
+      const apiResults: Place[] = Array.isArray(data) ? data : [];
+      if (apiResults.length > 0) {
+        const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
+        setResults([
+          ...apiResults,
+          ...cached.filter((p) => !seen.has((p.iataCode || "").toUpperCase())),
+        ]);
+        setIsOpen(true);
+      }
     } catch (error) {
       console.error("Failed to search places", error);
-      setResults([]); 
+      // Mantém o cache local: sem token Duffel a busca não morre.
     } finally {
       setIsLoading(false);
     }
+  };
+
+  /* P0-2: confirma o que foi digitado (IATA ou cidade sem ambiguidade)
+     ao sair do campo ou dar Enter — sem isso, digitar "EWR" sem clicar
+     na lista nunca chegava ao formulário e a busca falhava. */
+  const commitTypedValue = () => {
+    const resolved = resolveAirportCode(query);
+    if (!resolved) return;
+    const airport = getAirportByIata(resolved);
+    const text = airport ? `${airport.city} (${airport.iata})` : query;
+    selectedRef.current = true;
+    setQuery(text);
+    setDisplayText(text);
+    onChange(resolved);
+    setIsOpen(false);
   };
 
   const handleSelect = (place: Place) => {
@@ -132,12 +184,27 @@ export function LocationSearch({
           data-testid={`input-${label.toLowerCase()}`}
           value={displayText || query}
           onChange={(e) => {
+            const next = e.target.value;
             setDisplayText("");
-            setQuery(e.target.value);
-            if (e.target.value === "") {
+            setQuery(next);
+            /* P0-2: IATA digitado vale na hora ("EWR" → onChange("EWR"))
+               e o cache responde sem esperar o debounce da API. */
+            const resolved = resolveAirportCode(next);
+            if (resolved) onChange(resolved);
+            if (next === "") {
               onChange("");
               setIsOpen(false);
+            } else if (next.length >= 2) {
+              const cached = searchLocalAirports(next);
+              if (cached.length > 0) {
+                setResults(cached);
+                setIsOpen(true);
+              }
             }
+          }}
+          onBlur={commitTypedValue}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commitTypedValue();
           }}
           onFocus={() => {
             if (results.length > 0) setIsOpen(true);
