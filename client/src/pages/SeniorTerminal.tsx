@@ -67,6 +67,21 @@ const T: Record<Lang, Record<string, any>> = {
     selectGo: "Selecionar Ida", buyFlight: "🛒 Comprar este Voo",
     moreFlights: (n: number) => `Ver mais opções (Mais ${n} voos disponíveis)`,
     backOptions: "Voltar para opções anteriores",
+    confirmCheck: "Confira antes de continuar",
+    confirmYes: "Sim, continuar",
+    confirmNo: "Não, corrigir",
+    confirmOrigin: (city: string) => `Você vai sair de ${city}, certo?`,
+    confirmDest: (city: string) => `Você vai para ${city}, certo?`,
+    confirmDate: (date: string) => `Sua ida é dia ${date}, certo?`,
+    confirmDateLeg: (date: string, city: string) => `O trecho para ${city} é dia ${date}, certo?`,
+    confirmReturnDate: (date: string) => `Sua volta é dia ${date}, certo?`,
+    confirmPassengers: (total: number, a: number, c: number, i: number) => {
+      const parts: string[] = [];
+      if (a > 0) parts.push(`${a} ${a === 1 ? "adulto" : "adultos"}`);
+      if (c > 0) parts.push(`${c} ${c === 1 ? "criança" : "crianças"}`);
+      if (i > 0) parts.push(`${i} ${i === 1 ? "bebê" : "bebês"}`);
+      return `${total === 1 ? "É 1 viajante" : `São ${total} viajantes`}: ${parts.join(", ")}, certo?`;
+    },
     howMany: "Com quantas pessoas você vai viajar?",
     adults: "Viajantes Adultos",
     adultsDesc: "(Acima de 12 anos)",
@@ -166,6 +181,21 @@ const T: Record<Lang, Record<string, any>> = {
     selectGo: "Select Outbound", buyFlight: "🛒 Purchase this Flight",
     moreFlights: (n: number) => `More options (${n} available)`,
     backOptions: "Back",
+    confirmCheck: "Check before continuing",
+    confirmYes: "Yes, continue",
+    confirmNo: "No, change it",
+    confirmOrigin: (city: string) => `You are leaving from ${city}, right?`,
+    confirmDest: (city: string) => `You are traveling to ${city}, right?`,
+    confirmDate: (date: string) => `Your outbound flight is on ${date}, right?`,
+    confirmDateLeg: (date: string, city: string) => `The leg to ${city} is on ${date}, right?`,
+    confirmReturnDate: (date: string) => `Your return flight is on ${date}, right?`,
+    confirmPassengers: (total: number, a: number, c: number, i: number) => {
+      const parts: string[] = [];
+      if (a > 0) parts.push(`${a} ${a === 1 ? "adult" : "adults"}`);
+      if (c > 0) parts.push(`${c} ${c === 1 ? "child" : "children"}`);
+      if (i > 0) parts.push(`${i} ${i === 1 ? "infant" : "infants"}`);
+      return `${total === 1 ? "1 traveler" : `${total} travelers`}: ${parts.join(", ")}, right?`;
+    },
     cardData: "Secure Payment",
     howMany: "How many people are traveling?",
     adults: "Adult Travelers",
@@ -264,6 +294,21 @@ const T: Record<Lang, Record<string, any>> = {
     selectGo: "Seleccionar Ida", buyFlight: "🛒 Comprar este Vuelo",
     moreFlights: (n: number) => `Ver más (${n} disponibles)`,
     backOptions: "Volver",
+    confirmCheck: "Revise antes de continuar",
+    confirmYes: "Sí, continuar",
+    confirmNo: "No, corregir",
+    confirmOrigin: (city: string) => `¿Sale de ${city}, correcto?`,
+    confirmDest: (city: string) => `¿Viaja a ${city}, correcto?`,
+    confirmDate: (date: string) => `¿Su ida es el ${date}, correcto?`,
+    confirmDateLeg: (date: string, city: string) => `¿El tramo a ${city} es el ${date}, correcto?`,
+    confirmReturnDate: (date: string) => `¿Su vuelta es el ${date}, correcto?`,
+    confirmPassengers: (total: number, a: number, c: number, i: number) => {
+      const parts: string[] = [];
+      if (a > 0) parts.push(`${a} ${a === 1 ? "adulto" : "adultos"}`);
+      if (c > 0) parts.push(`${c} ${c === 1 ? "niño" : "niños"}`);
+      if (i > 0) parts.push(`${i} ${i === 1 ? "bebé" : "bebés"}`);
+      return `${total === 1 ? "Es 1 viajero" : `Son ${total} viajeros`}: ${parts.join(", ")}, ¿correcto?`;
+    },
     cardData: "Pago Seguro",
     howMany: "¿Con cuántas personas viajará?",
     adults: "Viajeros Adultos",
@@ -572,6 +617,14 @@ export default function SeniorTerminal() {
 
   const [confusionCounter, setConfusionCounter] = useState(0);
 
+  // Rodada 9 — Fase A item 4: confirmação falada antes de avançar. A Mia
+  // repete o que entendeu ("Você vai sair de Newark, dia 15 de dezembro,
+  // certo?") e o idoso confirma com Sim ou corrige com Não. Vale para
+  // origem, destino, datas (ida/volta) e viajantes, no fluxo por toque;
+  // o fluxo por voz já recebe a resposta falada da Mia e avança direto.
+  type ConfirmKind = "origin" | "destination" | "dates" | "return_date" | "passengers";
+  const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+
   // Monitorar blocos para comandos de voz do admin
   useEffect(() => {
     if (step === "greeting") return;
@@ -600,6 +653,48 @@ export default function SeniorTerminal() {
 
     return () => clearInterval(interval);
   }, [visitorId, step]);
+
+  const cityLabel = (q: string) => q.replace(/\s*\([A-Za-z]{3}\)\s*$/, "").trim() || q;
+  const confirmText = (kind: ConfirmKind): string => {
+    switch (kind) {
+      case "origin": return (t.confirmOrigin as any)(cityLabel(originQuery));
+      case "destination": return (t.confirmDest as any)(cityLabel(destQuery));
+      case "dates": return currentLeg > 1
+        ? (t.confirmDateLeg as any)(formatFlightDateOnly(travelDate, lang), cityLabel(destQuery))
+        : (t.confirmDate as any)(formatFlightDateOnly(travelDate, lang));
+      case "return_date": return (t.confirmReturnDate as any)(formatFlightDateOnly(returnDate, lang));
+      case "passengers": return (t.confirmPassengers as any)(adults + children + infants, adults, children, infants);
+    }
+  };
+  useEffect(() => {
+    if (confirmKind) speak(confirmText(confirmKind));
+  }, [confirmKind]);
+  const confirmYes = () => {
+    const kind = confirmKind;
+    setConfirmKind(null);
+    if (!kind) return;
+    if (kind === "origin") {
+      setStep("destination");
+      speak(tripType === "multi-city" ? (t.v_toLegCity as any)(cityLabel(originQuery)) : t.v_toCity as string);
+    } else if (kind === "destination") {
+      setStep("dates");
+      speak(currentLeg > 1 ? (t.v_askDateLeg as any)(cityLabel(destQuery)) : t.v_askDate as string);
+    } else if (kind === "dates") {
+      handleDateNext();
+    } else if (kind === "return_date") {
+      void handleSearchFlights();
+    } else if (kind === "passengers") {
+      setStep("ask_class");
+      speak(t.v_askClass as string);
+    }
+  };
+  const confirmNo = () => {
+    const kind = confirmKind;
+    setConfirmKind(null);
+    if (kind === "origin") { setOriginIata(""); setOriginQuery(""); }
+    else if (kind === "destination") { setDestIata(""); setDestQuery(""); }
+    // datas e viajantes: só fecha o painel, os valores ficam na tela p/ corrigir.
+  };
 
   const startVoiceRecognition = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -744,20 +839,16 @@ export default function SeniorTerminal() {
     setOriginIata(place.iataCode);
     setOriginQuery(`${place.cityName || place.name} (${place.iataCode})`);
     setOriginResults([]);
-    setTimeout(() => {
-      setStep("destination");
-      speak(tripType === "multi-city" ? (t.v_toLegCity as any)(place.cityName || place.name) : t.v_toCity as string);
-    }, 500);
+    // Rodada 9: não avança direto — pede confirmação falada primeiro.
+    setConfirmKind("origin");
   };
 
   const handleDestSelect = (place: any) => {
     setDestIata(place.iataCode);
     setDestQuery(`${place.cityName || place.name} (${place.iataCode})`);
     setDestResults([]);
-    setTimeout(() => {
-      setStep("dates");
-      speak(currentLeg > 1 ? (t.v_askDateLeg as any)(place.cityName || place.name) : t.v_askDate as string);
-    }, 500);
+    // Rodada 9: não avança direto — pede confirmação falada primeiro.
+    setConfirmKind("destination");
   };
 
   const handleDateNext = () => {
@@ -1134,10 +1225,7 @@ export default function SeniorTerminal() {
 
               <div className="flex justify-center mt-8">
                  <Button 
-                   onClick={() => {
-                     setStep("ask_class");
-                     speak(t.v_askClass as string);
-                   }}
+                   onClick={() => setConfirmKind("passengers")}
                    className="h-16 sm:h-20 px-12 sm:px-16 text-xl sm:text-2xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-xl"
                  >
                    {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
@@ -1194,7 +1282,7 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{currentLeg > 1 ? (t.dateN as any)(currentLeg) : t.dateIda as string}</h2>
              <SeniorDateInput value={travelDate} onChange={setTravelDate} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
-             <Button onClick={handleDateNext} disabled={!travelDate} className="h-16 px-12 text-xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-lg">
+             <Button onClick={() => { if (travelDate) setConfirmKind("dates"); }} disabled={!travelDate} className="h-16 px-12 text-xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
              </Button>
            </div>
@@ -1214,7 +1302,7 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{t.returnDate as string}</h2>
              <SeniorDateInput value={returnDate} onChange={setReturnDate} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
-             <Button onClick={() => { if (!returnDate) return; handleSearchFlights(); }} disabled={!returnDate} className="h-16 px-12 text-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-lg">
+             <Button onClick={() => { if (returnDate) setConfirmKind("return_date"); }} disabled={!returnDate} className="h-16 px-12 text-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
              </Button>
            </div>
@@ -1410,6 +1498,26 @@ export default function SeniorTerminal() {
           <span>{t.speakLabel as string} {t.speakAgent as string}</span>
         </Button>
       </div>
+
+      {/* Rodada 9 — Fase A item 4: confirmação falada antes de avançar.
+          A Mia lê a pergunta em voz alta (useEffect em confirmKind) e o
+          idoso toca Sim p/ continuar ou Não p/ corrigir. */}
+      {confirmKind && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/80 p-4">
+          <div className="w-full max-w-2xl rounded-[32px] border-4 border-blue-500 bg-slate-900 p-8 text-center shadow-2xl">
+            <p className="text-lg font-bold uppercase tracking-wider text-blue-400">{t.confirmCheck as string}</p>
+            <h2 className="mt-4 text-3xl sm:text-4xl font-bold text-white leading-tight">{confirmText(confirmKind)}</h2>
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Button onClick={confirmYes} className="h-20 text-2xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl shadow-xl">
+                {t.confirmYes as string}
+              </Button>
+              <Button onClick={confirmNo} className="h-20 text-2xl font-extrabold bg-slate-700 hover:bg-slate-600 text-white rounded-2xl border border-slate-600 shadow-xl">
+                {t.confirmNo as string}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
