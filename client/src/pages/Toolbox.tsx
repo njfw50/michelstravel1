@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
+import { useUsdBrlRate, useCityWeather } from "@/lib/live-data";
 import { SEO } from "@/components/SEO";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,22 +18,14 @@ import {
   CloudSun
 } from "lucide-react";
 
-interface CurrencyData {
-  amount: number;
-  base: string;
-  date: string;
-  rates: Record<string, number>;
-}
-
 export default function Toolbox() {
   const { t } = useI18n();
   const [usdAmount, setUsdAmount] = useState<string>("100");
   const [brlAmount, setBrlAmount] = useState<string>("");
 
-  const { data: rates, isLoading, refetch, isFetching } = useQuery<CurrencyData>({
-    queryKey: ["/api/external/currency"],
-    staleTime: 1000 * 60 * 60, // 1 hora
-  });
+  // Rodada 9: câmbio e clima vêm da fonte única (@/lib/live-data) —
+  // a mesma que a Home usa. Nada de taxa/clima fixo ou duplicado.
+  const { data: rates, isLoading, refetch, isFetching } = useUsdBrlRate();
 
   useEffect(() => {
     if (rates?.rates?.BRL && usdAmount) {
@@ -178,10 +170,8 @@ export default function Toolbox() {
 }
 
 function WeatherWidget({ city, label }: { city: string; label: string }) {
-  const { data, isLoading } = useQuery<{ temp: string; condition: string; humidity: string; feelsLike: string }>({
-    queryKey: [`/api/external/weather/${city}`],
-    staleTime: 1000 * 60 * 30, // 30 min
-  });
+  // Rodada 9: clima da fonte única (@/lib/live-data) — mesma da Home.
+  const { data, isLoading } = useCityWeather(city);
 
   return (
     <Card className="p-8 rounded-[40px] border-slate-100 bg-slate-900 text-white shadow-lg relative overflow-hidden group">

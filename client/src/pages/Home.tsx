@@ -51,6 +51,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import type { ContactLanguage } from "@/lib/contact";
+import { useUsdBrlRate, useCityWeather } from "@/lib/live-data";
 import {
   formatPackagePrice,
   formatPackageStartDate,
@@ -89,6 +90,42 @@ export default function Home() {
   const { data: catalogDeals = [], isLoading: dealsLoading } = useFeaturedDeals(language);
   const { data: settings } = usePublicSettings();
   const [, setLocation] = useLocation();
+
+  /* Rodada 9 (higiene): câmbio e clima da FONTE ÚNICA (@/lib/live-data),
+     a mesma do Toolbox — nunca número fixo/vencido (o "5.04 BRL" e o
+     "24°C" da produção). Sem dado ao vivo: "taxa a confirmar" / "clima
+     a confirmar", nunca um valor parado como se fosse atual. */
+  const { data: usdBrl, isLoading: rateLoading } = useUsdBrlRate();
+  const { data: gruWeather, isLoading: gruLoading } = useCityWeather("Sao Paulo");
+  const liveRate = usdBrl?.rates?.BRL;
+  const rateLine =
+    rateLoading
+      ? language === "en"
+        ? "Loading rate…"
+        : language === "es"
+          ? "Cargando cotización…"
+          : "Carregando cotação…"
+      : liveRate
+        ? `1 USD = ${liveRate.toFixed(4)} BRL${usdBrl?.date ? ` · Frankfurter, ${usdBrl.date}` : ""}`
+        : language === "en"
+          ? "Exchange rate to be confirmed"
+          : language === "es"
+            ? "Cotización a confirmar"
+            : "Taxa a confirmar";
+  const gruLine =
+    gruLoading
+      ? language === "en"
+        ? "Loading weather…"
+        : language === "es"
+          ? "Cargando clima…"
+          : "Carregando clima…"
+      : gruWeather?.temp
+        ? `São Paulo (GRU): ${gruWeather.temp}°C${gruWeather.condition ? ` · ${gruWeather.condition}` : ""}`
+        : language === "en"
+          ? "São Paulo (GRU): weather to be confirmed"
+          : language === "es"
+            ? "São Paulo (GRU): clima a confirmar"
+            : "São Paulo (GRU): clima a confirmar";
 
   /* Ordem das seções: vem do painel admin (site_settings). Os ids são
      os mesmos de antes — o redesign NÃO quebra o painel. */
@@ -390,6 +427,13 @@ export default function Home() {
                       <p className="mt-4 text-[15px] font-medium leading-relaxed text-[#3D4A6B]">
                         {t("home.toolbox.desc")}
                       </p>
+                      {/* Rodada 9: dados AO VIVO da fonte única — câmbio
+                          Frankfurter + clima de GRU. Sem dado: texto
+                          honesto ("a confirmar"), nunca número fixo. */}
+                      <div className="mt-5 space-y-1 rounded-2xl bg-[#FBF7EF] p-4 text-[13px] font-bold leading-relaxed text-[#3D4A6B]">
+                        <p>{rateLine}</p>
+                        <p>{gruLine}</p>
+                      </div>
                       <Button
                         onClick={() => setLocation("/toolbox")}
                         className="mt-8 h-14 rounded-2xl bg-[#0B1B3A] px-8 text-[12px] font-extrabold uppercase tracking-widest text-white transition-transform hover:scale-105 active:scale-95"
