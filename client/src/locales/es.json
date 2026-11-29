@@ -292,20 +292,6 @@
       "subtitle": "Busque tarifas, compare opciones y reserve con el soporte dedicado de Michels Travel siempre que lo necesite.",
       "button": "Buscar pasajes"
     },
-    "assistant": {
-      "label": "ASISTENTE VIRTUAL",
-      "title": "¿Necesita ayuda? Converse con Mia",
-      "desc": "Nuestra asistente virtual está lista para ayudar con búsquedas, equipaje, documentos y dudas sobre su reserva, antes de dirigirlo a un agente humano.",
-      "feature1": "Respuestas rápidas y precisas sobre sus vuelos y reservas",
-      "feature2": "Soporte completo para equipaje, documentos y visas",
-      "feature3": "Atención personalizada en Portugués, Inglés y Español",
-      "feature4": "Derivación inmediata a un agente humano cuando lo necesite",
-      "cta": "Comience a Conversar Ahora",
-      "chat_greeting": "¡Hola! Soy Mia, su asistente de viajes. ¿Cómo puedo ayudarle hoy?",
-      "chat_user": "Quiero viajar a Miami",
-      "chat_reply": "¡Encontré vuelos a partir de $680! ¿Desea que busque las mejores ofertas para usted?",
-      "chat_placeholder": "Escriba su mensaje aquí..."
-    },
     "search": {
       "badge": "Buscar vuelos en vivo",
       "title": "Viajar bien empieza aquí.",
@@ -372,20 +358,6 @@
       "verified_on": "Verificado el {date}",
       "stops_one": "1 parada",
       "stops_many": "{count} paradas"
-    },
-    "bot": {
-      "badge": "Mia dentro de la venta",
-      "title": "Su Consultora de Viajes Digital Inteligente.",
-      "desc": "¡Puede realizar búsquedas ilimitadas! Mia es nuestra robot lista para ayudarlo.",
-      "f1": "Cotización avanzada en cualquier idioma",
-      "f2": "Presentación asertiva de la ruta más segura y económica vía Chat",
-      "f3": "Redireccionamiento automático y transparente al flujo final seguro",
-      "f4": "Conexión con un agente humano instantáneamente",
-      "btn": "Hablar con Mia",
-      "msg1": "Quiero un vuelo con menos conexiones y apoyo en español.",
-      "msg2": "Puedo refinar la ruta, comparar opciones y mantener un humano disponible si lo necesita.",
-      "whatsapp_badge": "WhatsApp",
-      "whatsapp_desc": "Con solo un toque, hable en tiempo real con directores de Michels Travel."
     },
     "trust": {
       "f1": "Agencia registrada en New Jersey desde 2023",

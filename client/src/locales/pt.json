@@ -300,20 +300,6 @@
       "subtitle": "Pesquise tarifas, compare opções e reserve com o suporte dedicado da Michels Travel sempre que precisar.",
       "button": "Buscar passagens"
     },
-    "assistant": {
-      "label": "ASSISTENTE VIRTUAL",
-      "title": "Precisa de ajuda? Converse com a Mia",
-      "desc": "Nossa assistente virtual está pronta para ajudar com buscas, bagagem, documentos e dúvidas sobre sua reserva, antes de direcionar para um atendente humano.",
-      "feature1": "Respostas ágeis e precisas sobre seus voos e reservas",
-      "feature2": "Suporte completo para bagagens, documentos e vistos",
-      "feature3": "Atendimento personalizado em Português, Inglês e Espanhol",
-      "feature4": "Encaminhamento imediato para um atendente humano quando precisar",
-      "cta": "Comece a Conversar Agora",
-      "chat_greeting": "Olá! Sou a Mia, sua assistente de viagens. Como posso ajudar você hoje?",
-      "chat_user": "Quero viajar para Miami",
-      "chat_reply": "Encontrei voos a partir de $680! Deseja que eu busque as melhores ofertas para você?",
-      "chat_placeholder": "Digite sua mensagem aqui..."
-    },
     "search": {
       "badge": "Buscar voos ao vivo",
       "title": "Viajar bem começa aqui.",
@@ -380,20 +366,6 @@
       "verified_on": "Verificado em {date}",
       "stops_one": "1 parada",
       "stops_many": "{count} paradas"
-    },
-    "bot": {
-      "badge": "Mia dentro da venda",
-      "title": "Sua Consultora de Viagens Digital Inteligente.",
-      "desc": "Pode fazer pesquisas ilimitadas! A Mia é a nossa robô amigável criada com base nas políticas da empresa, preparada para identificar seus desejos e indicar a tarifa final que mais te favorece, e te transferir aos nossos agentes ao vivo quando solicitado.",
-      "f1": "Cotação avançadíssima em qualquer idioma",
-      "f2": "Apresentação assertiva da rota mais segura e econômica via Chat",
-      "f3": "Redirecionamento automático e transparente ao fluxo final seguro",
-      "f4": "Conexão com um atendente humano instantaneamente caso queira suporte pessoal",
-      "btn": "Falar com a Mia",
-      "msg1": "Quero um voo com menos conexoes e apoio em portugues.",
-      "msg2": "Posso refinar a rota, comparar opcoes e manter um humano disponivel se voce precisar.",
-      "whatsapp_badge": "WhatsApp",
-      "whatsapp_desc": "Com apenas um toque você conversa em tempo real com diretores da Michels Travel, unificando a segurança das agências do passado à praticidade premium do futuro."
     },
     "trust": {
       "f1": "Agência registrada em New Jersey desde 2023",

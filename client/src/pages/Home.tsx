@@ -277,9 +277,6 @@ export default function Home() {
                         <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-r from-[#E8B65D] to-[#E58B48] p-8 shadow-2xl md:p-10">
                           <div className="relative z-10 flex flex-col items-center justify-between gap-6 md:flex-row">
                             <div className="text-center md:text-left">
-                              <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#0B1B3A]/70">
-                                {t("home.bot.badge")}
-                              </p>
                               <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-[#0B1B3A] md:text-3xl">
                                 {settings.promotionalBanner}
                               </h3>
@@ -352,31 +349,9 @@ export default function Home() {
                     ))}
                   </div>
 
-                  <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-                    {/* Assistente Mia — chaves home.assistant.* já existentes */}
-                    <div className="rounded-[32px] bg-[#0B1B3A] p-8 text-white md:p-10">
-                      <span className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#E8B65D]">
-                        {t("home.assistant.label")}
-                      </span>
-                      <h3 className="font-display mt-4 text-2xl font-extrabold leading-tight tracking-tight md:text-3xl">
-                        {t("home.assistant.title")}
-                      </h3>
-                      <p className="mt-4 text-[15px] font-medium leading-relaxed text-slate-300">
-                        {t("home.assistant.desc")}
-                      </p>
-                      <Button
-                        onClick={() =>
-                          window.dispatchEvent(
-                            new CustomEvent("open-chatbot", { detail: { message: "" } }),
-                          )
-                        }
-                        className="mt-cta-coral mt-8 h-14 rounded-2xl px-8 text-[12px] font-extrabold uppercase tracking-widest"
-                      >
-                        <MessageCircle className="mr-2 h-5 w-5" />
-                        {t("home.assistant.cta")}
-                      </Button>
-                    </div>
-
+                  <div className="mt-6 grid grid-cols-1 gap-6">
+                    {/* Mia neutra (ordem do dono, 29/nov/2026): card da
+                        assistente removido — sem entrada na interface. */}
                     {/* Ferramentas — link honesto p/ /toolbox. SEM valores
                         fixos de clima/câmbio (Parte 3-E): nada aqui finge
                         ser dado ao vivo. */}
