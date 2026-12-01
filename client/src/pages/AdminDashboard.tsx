@@ -187,7 +187,7 @@ export default function AdminDashboard() {
           : activeTab === "crm"
             ? "Inteligência de Clientes & Financeiro"
             : activeTab === "kb"
-              ? "Central de Conhecimento (Treinar Mia)"
+              ? "Central de Conhecimento (Treinar IA)"
               : activeTab === "bookings"
                 ? "Controle de Viagens Premium"
               : activeTab === "ads"
@@ -395,7 +395,7 @@ export default function AdminDashboard() {
                       84.2%
                     </span>
                     <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
-                      <Activity className="h-3 w-3" /> Eficiência de Fechamento via Mia IA
+                      <Activity className="h-3 w-3" /> Eficiência de Fechamento via IA
                     </span>
                   </div>
                 </div>

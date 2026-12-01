@@ -27,7 +27,7 @@ export function AdminKnowledgeHub() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/knowledge-base"] });
-      toast({ title: "Treinado com Sucesso", description: "Mia agora conhece essa regra de negócio." });
+      toast({ title: "Treinado com Sucesso", description: "A IA agora conhece essa regra de negócio." });
       setIsAdding(false);
       setNewEntry({ category: "flights", question: "", answer: "", tags: "" });
     },
@@ -59,7 +59,7 @@ export function AdminKnowledgeHub() {
             </div>
             <h2 className="text-3xl font-bold tracking-tight text-white font-display">Agente IA Knowledge Hub</h2>
           </div>
-          <p className="text-slate-400 font-medium">Treine a Mia com regras de negócio, FAQs e lógicas personalizadas.</p>
+          <p className="text-slate-400 font-medium">Treine a IA com regras de negócio, FAQs e lógicas personalizadas.</p>
         </div>
         <Button 
           onClick={() => setIsAdding(!isAdding)} 
@@ -73,7 +73,7 @@ export function AdminKnowledgeHub() {
       {isAdding && (
         <Card className="bg-slate-900/60 backdrop-blur-2xl border-indigo-500/30 shadow-[0_0_40px_rgba(99,102,241,0.15)] rounded-3xl overflow-hidden animate-in zoom-in-95 duration-300">
           <CardHeader className="border-b border-indigo-500/20 bg-indigo-500/5 pb-8">
-            <CardTitle className="text-xl font-bold text-white tracking-tight">Manual de Instruções da Mia</CardTitle>
+            <CardTitle className="text-xl font-bold text-white tracking-tight">Manual de Instruções da IA</CardTitle>
             <CardDescription className="text-indigo-300/60">Quanto mais específico for o treino, melhor será o atendimento automático.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-6">

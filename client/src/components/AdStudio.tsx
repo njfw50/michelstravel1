@@ -49,7 +49,7 @@ export function AdStudio() {
     if (!selectedDealId) {
       toast({
         title: "Atenção",
-        description: "Selecione uma oferta primeiro para a Mia gerar a copy.",
+        description: "Selecione uma oferta primeiro para a IA gerar a copy.",
         variant: "destructive"
       });
       return;
@@ -73,13 +73,13 @@ export function AdStudio() {
       setAdText(data.copy);
       
       toast({
-        title: "Copywriter IA (Mia)",
+        title: "Copywriter IA",
         description: "Texto de alta conversão gerado com sucesso.",
       });
     } catch (error) {
       toast({
         title: "Erro na Geração",
-        description: "Não foi possível conectar com a Mia.",
+        description: "Não foi possível conectar com a IA.",
         variant: "destructive"
       });
     } finally {
