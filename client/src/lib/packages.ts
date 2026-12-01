@@ -108,6 +108,17 @@ export function formatPackageStartDate(pkg: TravelPackage, language: string): st
   );
 }
 
+/* Rodada 11 (defeito d): a volta do pacote ia em ISO cru ("2027-01-12")
+   p/ o card de oferta da home, enquanto a ida já vinha formatada —
+   o card mostrava "IDA: 10 jan 2027 / VOLTA: 2027-01-12". Espelho
+   de formatPackageStartDate p/ a data de fim. */
+export function formatPackageEndDate(pkg: TravelPackage, language: string): string {
+  const locale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(
+    new Date(`${pkg.dates.end}T12:00:00`),
+  );
+}
+
 export function formatVerifiedDate(pkg: TravelPackage, language: string): string {
   const locale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(

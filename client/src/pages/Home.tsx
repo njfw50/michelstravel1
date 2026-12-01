@@ -53,6 +53,7 @@ import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import type { ContactLanguage } from "@/lib/contact";
 import { useUsdBrlRate, useCityWeather } from "@/lib/live-data";
 import {
+  formatPackageEndDate,
   formatPackagePrice,
   formatPackageStartDate,
   getPackageImage,
@@ -157,7 +158,7 @@ export default function Home() {
       destination: pkg.destinationCode,
       destination_city: pkg.destination,
       departure_date: formatPackageStartDate(pkg, dealLang),
-      return_date: pkg.dates.end,
+      return_date: formatPackageEndDate(pkg, dealLang),
       price: fresh ? formatPackagePrice(pkg, dealLang) : t("packages.reconfirm"),
       priceSuffix: fresh ? t("packages.total_for_2") : null,
       price_value: fresh ? pkg.price.amount : null,
