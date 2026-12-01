@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
 import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
+import { searchLocalAirports } from "@/lib/airports";
 
 type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
 
@@ -444,10 +445,11 @@ function isRealDateParts(y: string, m: string, d: string): boolean {
   return dt.getFullYear() === yy && dt.getMonth() === mm - 1 && dt.getDate() === dd;
 }
 
-function SeniorDateInput({ value, onChange, labels }: {
+function SeniorDateInput({ value, onChange, labels, lang }: {
   value: string;
   onChange: (v: string) => void;
   labels: { day: string; month: string; year: string; calendarBtn: string; hint: string; invalid: string };
+  lang: Lang;
 }) {
   const [day, setDay] = useState("");
   const [month, setMonth] = useState("");
@@ -529,8 +531,12 @@ function SeniorDateInput({ value, onChange, labels }: {
         <Calendar className="h-7 w-7 text-blue-400" />
         {labels.calendarBtn}
       </button>
+      {/* Rodada 11 (defeito e): o calendário nativo abria em inglês —
+          o Chrome localiza o seletor pelo `lang` do input (o <html>
+          do app é en). Sem lang, o idoso via meses/dias em inglês. */}
       <input
         ref={nativeRef} type="date" value={value} tabIndex={-1} aria-hidden="true"
+        lang={lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "pt-BR"}
         onChange={(e) => {
           const v = e.target.value;
           lastEmitted.current = v;
@@ -827,13 +833,27 @@ export default function SeniorTerminal() {
   };
 
   useEffect(() => {
+    /* Rodada 11 (defeito c): o passo 2 não mostrava sugestão nenhuma —
+       a rota /api/places/search depende do token Duffel e devolve []
+       sem ele (preview). Mesmo padrão P0-2 do LocationSearch: o cache
+       curado responde na hora; a API, quando responde, vem primeiro e
+       é mesclada sem duplicar IATA. Sem token, fica só o cache. */
     const fetchPlaces = async (query: string, setter: any) => {
       if (query.length < 2) { setter([]); return; }
+      const cached = searchLocalAirports(query);
+      setter(cached);
       try {
         const res = await fetch(`/api/places/search?query=${encodeURIComponent(query)}`);
         const data = await res.json();
-        setter(data || []);
-      } catch (e) { setter([]); }
+        const apiResults: any[] = Array.isArray(data) ? data : [];
+        if (apiResults.length > 0) {
+          const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
+          setter([
+            ...apiResults,
+            ...cached.filter((p) => !seen.has((p.iataCode || "").toUpperCase())),
+          ]);
+        }
+      } catch (e) { /* Mantém o cache local: sem token Duffel a busca não morre. */ }
     };
     if (debouncedOrigin && !originIata) fetchPlaces(debouncedOrigin, setOriginResults);
   }, [debouncedOrigin, originIata]);
@@ -841,11 +861,20 @@ export default function SeniorTerminal() {
   useEffect(() => {
     const fetchPlaces = async (query: string, setter: any) => {
       if (query.length < 2) { setter([]); return; }
+      const cached = searchLocalAirports(query);
+      setter(cached);
       try {
         const res = await fetch(`/api/places/search?query=${encodeURIComponent(query)}`);
         const data = await res.json();
-        setter(data || []);
-      } catch (e) { setter([]); }
+        const apiResults: any[] = Array.isArray(data) ? data : [];
+        if (apiResults.length > 0) {
+          const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
+          setter([
+            ...apiResults,
+            ...cached.filter((p) => !seen.has((p.iataCode || "").toUpperCase())),
+          ]);
+        }
+      } catch (e) { /* Mantém o cache local: sem token Duffel a busca não morre. */ }
     };
     if (debouncedDest && !destIata) fetchPlaces(debouncedDest, setDestResults);
   }, [debouncedDest, destIata]);
@@ -1296,7 +1325,7 @@ export default function SeniorTerminal() {
          {step === "dates" && (
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{currentLeg > 1 ? (t.dateN as any)(currentLeg) : t.dateIda as string}</h2>
-             <SeniorDateInput value={travelDate} onChange={setTravelDate} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
+             <SeniorDateInput value={travelDate} onChange={setTravelDate} lang={lang} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
              <Button onClick={() => { if (travelDate) setConfirmKind("dates"); }} disabled={!travelDate} className="h-16 px-12 text-xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
              </Button>
@@ -1316,7 +1345,7 @@ export default function SeniorTerminal() {
          {step === "return_date" && (
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{t.returnDate as string}</h2>
-             <SeniorDateInput value={returnDate} onChange={setReturnDate} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
+             <SeniorDateInput value={returnDate} onChange={setReturnDate} lang={lang} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
              <Button onClick={() => { if (returnDate) setConfirmKind("return_date"); }} disabled={!returnDate} className="h-16 px-12 text-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
              </Button>
@@ -1485,8 +1514,13 @@ export default function SeniorTerminal() {
         </div>
       </footer>
 
-      {/* Rodada 9 — Fase A: "Falar com uma pessoa" fixo (verde, h-16) em
-          TODAS as telas do Terminal, acima do botão de microfone. */}
+      {/* Rodada 9 — Fase A: "Falar com uma pessoa" fixo (verde, h-16)
+          acima do botão de microfone. Rodada 11 (defeito f): fora do
+          hero — na saudação os dois botões cobriam o botão "Iniciar
+          Busca" (e o microfone é no-op ali: a voz retorna sem fazer
+          nada no step greeting). O WhatsApp segue no cabeçalho. */}
+      {step !== "greeting" && (
+        <>
       <div className="fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-[100] w-full max-w-sm px-4">
         <a
           href={whatsappHref}
@@ -1513,6 +1547,8 @@ export default function SeniorTerminal() {
           <span>{t.speakLabel as string} {t.speakAgent as string}</span>
         </Button>
       </div>
+        </>
+      )}
 
       {/* Rodada 9 — Fase A item 4: confirmação falada antes de avançar.
           A Mia lê a pergunta em voz alta (useEffect em confirmKind) e o
