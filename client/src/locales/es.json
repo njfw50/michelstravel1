@@ -667,17 +667,6 @@
     "login_required": "Inicio de Sesión Necesario",
     "login_required_desc": "Necesita estar logueado para acceder a esta página."
   },
-  "chatbot": {
-    "greeting": "¡Hola! Soy Mia, tu asistente Midnight. ¿Cómo posso iluminar tu viaje hoy?",
-    "status_online": "Online y Lista",
-    "placeholder": "Escribe tu mensaje...",
-    "book_now": "Reservar Ahora",
-    "talk_to_agent": "Hablar con Agente",
-    "smart_agent": "Agente Inteligente",
-    "secure_badge": "Sesión Blindada y Criptografada",
-    "error_message": "Ops, algo saiu mal en la conexión. Intenta de nuevo.",
-    "close": "Cerrar Chat"
-  },
   "confirm": {
     "agency_location": "Ironbound, Newark, NJ",
     "whatsapp_help_topic": "Ayuda después de la reserva",
@@ -887,9 +876,9 @@
     "experience_curator": "Curador de Experiencias",
     "next_stop": "Próxima Parada",
     "more_chronicles": "Ver más crónicas",
-    "mia_guide_prompt": "¿Quieres un itinerario personalizado?",
-    "mia_guide_desc": "Nuestro equipo arma un itinerario exclusivo para tu perfil de viajero — escríbenos por WhatsApp.",
-    "talk_to_mia": "Hablar por WhatsApp",
+    "guide_prompt": "¿Quieres un itinerario personalizado?",
+    "guide_desc": "Nuestro equipo arma un itinerario exclusivo para tu perfil de viajero — escríbenos por WhatsApp.",
+    "talk_whatsapp": "Hablar por WhatsApp",
     "hero_title": "Explora lo Inexplicable.",
     "advanced_filters": "Buscar en el blog",
     "pulse_note": "Clima en vivo y tarifa del tablero de vuelos — sin números inventados.",

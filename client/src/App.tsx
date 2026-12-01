@@ -146,9 +146,10 @@ function MainApp() {
       <Toaster />
       <LanguageSelector />
       <Router />
-      {/* Mia neutra (ordem do dono, 29/nov/2026): Chatbot desmontado —
-          arquivo client/src/components/Chatbot.tsx mantido intacto, sem
-          entrada na interface. */}
+      {/* Rodada 11 (1º/dez/2026): Chatbot (Mia) removido — arquivos
+          Chatbot.tsx, lib/chatbot.ts e ConciergePromo.tsx apagados,
+          seção chatbot.* retirada dos locales. Nada da Mia resta na
+          interface pública nem no admin. */}
       <SafeWrapper><CookieConsent /></SafeWrapper>
     </>
   );

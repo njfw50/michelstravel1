@@ -645,9 +645,9 @@
     "experience_curator": "Experience Curator",
     "next_stop": "Next Stop",
     "more_chronicles": "See more chronicles",
-    "mia_guide_prompt": "Want a personalized itinerary?",
-    "mia_guide_desc": "Our team builds an exclusive itinerary for your traveler profile — talk to us on WhatsApp.",
-    "talk_to_mia": "Chat on WhatsApp",
+    "guide_prompt": "Want a personalized itinerary?",
+    "guide_desc": "Our team builds an exclusive itinerary for your traveler profile — talk to us on WhatsApp.",
+    "talk_whatsapp": "Chat on WhatsApp",
     "hero_title": "Explore the Unexplainable.",
     "advanced_filters": "Search the blog",
     "pulse_note": "Live weather and flight-board fare — no invented numbers.",
@@ -834,17 +834,6 @@
     "security_title": "Account Security",
     "login_required": "Login Required",
     "login_required_desc": "You need to be logged in to access this page."
-  },
-  "chatbot": {
-    "greeting": "Hello! I am Mia, your Midnight assistant. How can I illuminate your journey today?",
-    "status_online": "Online & Ready",
-    "placeholder": "Type your message...",
-    "book_now": "Book Now",
-    "talk_to_agent": "Talk to an Agent",
-    "smart_agent": "Smart Agent",
-    "secure_badge": "Shielded & Encrypted Session",
-    "error_message": "Oops, something went wrong with the connection. Please try again.",
-    "close": "Close Chat"
   },
   "trips": {
     "title": "My Trips",

@@ -565,14 +565,14 @@ export default function BlogList() {
               >
                 <div className="absolute -right-16 -top-16 h-32 w-32 rounded-full bg-[#E8B65D]/20 blur-[50px] transition-transform duration-700 group-hover:scale-150" />
                 <Sparkles className="mb-6 h-10 w-10 text-[#E8B65D]" />
-                <h4 className="mb-4 text-left text-xl font-extrabold leading-tight text-white">{t("blog.mia_guide_prompt")}</h4>
-                <p className="mb-8 text-left text-sm font-medium leading-relaxed text-slate-300">{t("blog.mia_guide_desc")}</p>
+                <h4 className="mb-4 text-left text-xl font-extrabold leading-tight text-white">{t("blog.guide_prompt")}</h4>
+                <p className="mb-8 text-left text-sm font-medium leading-relaxed text-slate-300">{t("blog.guide_desc")}</p>
                 <Button
                   asChild
                   className="h-12 w-full rounded-[20px] bg-white font-extrabold uppercase tracking-widest text-[#0B1B3A] hover:bg-[#F5EDDD]"
                 >
                   <a href={guideWhatsAppHref} target="_blank" rel="noreferrer">
-                    {t("blog.talk_to_mia")}
+                    {t("blog.talk_whatsapp")}
                   </a>
                 </Button>
               </Card>

@@ -715,9 +715,9 @@
     "experience_curator": "Curador de Experiências",
     "next_stop": "Próxima Parada",
     "more_chronicles": "Ver mais crônicas",
-    "mia_guide_prompt": "Quer um roteiro personalizado?",
-    "mia_guide_desc": "Nossa equipe monta um roteiro exclusivo para o seu perfil de viajante — fale com a gente no WhatsApp.",
-    "talk_to_mia": "Falar no WhatsApp",
+    "guide_prompt": "Quer um roteiro personalizado?",
+    "guide_desc": "Nossa equipe monta um roteiro exclusivo para o seu perfil de viajante — fale com a gente no WhatsApp.",
+    "talk_whatsapp": "Falar no WhatsApp",
     "hero_title": "Explore o Inexplicável.",
     "advanced_filters": "Buscar no blog",
     "pulse_note": "Clima ao vivo e tarifa do quadro de voos — sem números inventados.",
@@ -1001,17 +1001,6 @@
     "security_title": "Segurança da Conta",
     "login_required": "Login Necessário",
     "login_required_desc": "Você precisa estar logado para acessar esta página."
-  },
-  "chatbot": {
-    "greeting": "Olá! Eu sou a Mia, sua assistente Midnight. Como posso iluminar sua jornada hoje?",
-    "status_online": "Online & Pronta",
-    "placeholder": "Digite sua mensagem...",
-    "book_now": "Reservar Agora",
-    "talk_to_agent": "Falar com Agente",
-    "smart_agent": "Agente Inteligente",
-    "secure_badge": "Sessão Blindada & Criptografada",
-    "error_message": "Ops, algo deu errado na conexão. Tente novamente.",
-    "close": "Fechar Chat"
   },
   "trips": {
     "title": "Minhas Viagens",
