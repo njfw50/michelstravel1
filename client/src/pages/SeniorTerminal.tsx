@@ -638,11 +638,12 @@ export default function SeniorTerminal() {
 
   const [confusionCounter, setConfusionCounter] = useState(0);
 
-  // Rodada 9 — Fase A item 4: confirmação falada antes de avançar. A Mia
-  // repete o que entendeu ("Você vai sair de Newark, dia 15 de dezembro,
-  // certo?") e o idoso confirma com Sim ou corrige com Não. Vale para
-  // origem, destino, datas (ida/volta) e viajantes, no fluxo por toque;
-  // o fluxo por voz já recebe a resposta falada da Mia e avança direto.
+  // Rodada 9 — Fase A item 4: confirmação falada antes de avançar. A voz
+  // do Terminal repete o que entendeu ("Você vai sair de Newark, dia 15 de
+  // dezembro, certo?") e o idoso confirma com Sim ou corrige com Não. Vale
+  // para origem, destino, datas (ida/volta) e viajantes, no fluxo por
+  // toque; o fluxo por voz já recebe a resposta falada da voz do Terminal
+  // e avança direto.
   type ConfirmKind = "origin" | "destination" | "dates" | "return_date" | "passengers";
   const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
 
@@ -735,7 +736,7 @@ export default function SeniorTerminal() {
 
     recognition.onstart = () => {
       setIsListening(true);
-      // Cala a Mia enquanto ouve (cancela fala + pausas pendentes).
+      // Cala a voz do Terminal enquanto ouve (cancela fala + pausas pendentes).
       stopNaturalSpeech();
     };
 
@@ -1551,8 +1552,8 @@ export default function SeniorTerminal() {
       )}
 
       {/* Rodada 9 — Fase A item 4: confirmação falada antes de avançar.
-          A Mia lê a pergunta em voz alta (useEffect em confirmKind) e o
-          idoso toca Sim p/ continuar ou Não p/ corrigir. */}
+          A voz do Terminal lê a pergunta em voz alta (useEffect em
+          confirmKind) e o idoso toca Sim p/ continuar ou Não p/ corrigir. */}
       {confirmKind && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/80 p-4">
           <div className="w-full max-w-2xl rounded-[32px] border-4 border-blue-500 bg-slate-900 p-8 text-center shadow-2xl">

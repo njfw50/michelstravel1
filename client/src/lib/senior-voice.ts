@@ -1,4 +1,4 @@
-/* Voz natural da Mia — Terminal Senior (Rodada 6, 26/nov).
+/* Voz natural do Terminal Senior (Rodada 6, 26/nov).
  *
  * Pipeline real: só Web Speech API do navegador
  * (window.speechSynthesis + SpeechSynthesisUtterance). Não há TTS

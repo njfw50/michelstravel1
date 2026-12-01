@@ -74,7 +74,7 @@ export class SeniorIntegrityManager {
     // SECURITY NUANCE: Cannot proceed to payment without voice review confirmation in Senior Mode
     if (to === 'payment' || (from === 'details' && to === 'review')) {
       if (!this.state.voiceConfirmed) {
-        this.onWarning("Security block: A quick review with Mia is required before proceeding to ensure all details match your documents.");
+        this.onWarning("Security block: A quick voice review is required before proceeding to ensure all details match your documents.");
         return false;
       }
     }
@@ -94,7 +94,7 @@ export class SeniorIntegrityManager {
     this.recordInteraction();
     
     if (this.state.cognitionStressLevel >= SENIOR_FLOW_GUIDELINES.STRESS_THRESHOLD) {
-      this.onWarning(`We noticed some difficulty with the information. Mia is ready to help you fill these fields correctly.`);
+      this.onWarning(`We noticed some difficulty with the information. Our team is ready to help you fill these fields correctly.`);
     }
   }
 

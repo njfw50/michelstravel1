@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { speakNaturally, stopNaturalSpeech, type VoiceLang } from "@/lib/senior-voice";
 
-/* Guia de voz (Booking / EasyBooking) — usa o mesmo motor da Mia do
+/* Guia de voz (Booking / EasyBooking) — usa o mesmo motor de voz do
    Terminal Senior (Rodada 6): melhor voz do idioma, rate/pitch por
    idioma (Gemini) e frases com pausas. Antes: rate 0.90 / pitch 1.05
    fixos, sem escolha de voz, frase inteira de uma vez. */
