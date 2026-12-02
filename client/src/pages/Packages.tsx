@@ -38,7 +38,7 @@ export default function Packages() {
           plana. Rodada 6: o bleed (-mt-20) da rodada 5 está SUPERADO
           — a barra do topo voltou a ser escura e opaca, então o herói
           começa abaixo dela (padding 24/24 no celular). */}
-      <section className="relative overflow-hidden bg-[#0B1B3A] pb-6 pt-6 md:pb-24 md:pt-20">
+      <section className="relative overflow-hidden bg-[#0B1B3A] pb-6 pt-5 md:pb-12 md:pt-10">
         <div className="absolute inset-0">
           <img
             src="/images/hero-jet-sunset.jpg"
@@ -58,7 +58,7 @@ export default function Packages() {
             <PackageIcon className="h-4 w-4" />
             {t("packages.badge")}
           </span>
-          <h1 className="font-display mt-6 max-w-3xl text-[2rem] font-extrabold leading-[1.1] tracking-tight text-white md:text-7xl md:leading-[0.95]">
+          <h1 className="font-display mt-4 max-w-3xl text-[1.75rem] font-extrabold leading-[1.1] tracking-tight text-white md:text-5xl md:leading-[1.05]">
             {t("packages.title")}
           </h1>
           <p className="mt-4 max-w-2xl text-sm font-medium leading-snug text-white mt-hero-subtitle md:mt-6 md:text-xl md:leading-relaxed">
@@ -80,7 +80,7 @@ export default function Packages() {
             ))}
           </div>
         ) : (
-          <div className="rounded-[32px] border border-dashed border-[#101E42]/15 bg-white/60 py-24 text-center">
+          <div className="rounded-2xl md:rounded-[26px] border border-dashed border-[#101E42]/15 bg-white/60 py-12 text-center">
             <p className="text-[12px] font-extrabold uppercase tracking-widest text-[#6B7594]">
               {t("packages.empty")}
             </p>

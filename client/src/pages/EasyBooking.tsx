@@ -527,7 +527,7 @@ export default function EasyBooking() {
       <SEO title={copy.seo_title} description={copy.seo_desc} path="/senior" />
 
 
-      <section className="relative overflow-hidden border-b border-slate-200">
+      <section className="relative overflow-hidden border-b border-slate-200 py-6 md:py-10">
         <div className="absolute inset-0 opacity-60">
           <div className="absolute -top-24 left-12 h-56 w-56 rounded-full bg-blue-200/60 blur-3xl" />
           <div className="absolute top-32 right-10 h-72 w-72 rounded-full bg-emerald-100/70 blur-3xl" />
@@ -540,7 +540,7 @@ export default function EasyBooking() {
                 <HeartHandshake className="h-4 w-4" />
                 {copy.badge}
               </span>
-              <h1 className="mt-5 text-[2.5rem] sm:text-5xl md:text-6xl font-display font-extrabold tracking-tight text-slate-950 leading-[0.95]">
+              <h1 className="mt-3 text-2xl sm:text-4xl md:text-5xl font-display font-extrabold tracking-tight text-slate-950 leading-[1.08]">
                 {copy.title}
               </h1>
               <p className="mt-4 max-w-3xl text-base sm:text-lg md:text-2xl leading-relaxed text-slate-600">
@@ -579,7 +579,7 @@ export default function EasyBooking() {
 
       <AppLaunchPromo mode="senior" source="senior-page" />
 
-      <section className="py-10 md:py-14">
+      <section className="py-8 md:py-10">
         <div className="container mx-auto px-4 md:px-6">
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_380px] gap-6 md:gap-8 items-start">
             <Card id="senior-planner" className="rounded-[24px] md:rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_80px_-30px_rgba(15,23,42,0.28)]">

@@ -289,8 +289,8 @@ function TierOptionCard({
     pick.priceDelta > 0 ? `+${formatPrice(pick.priceDelta)} ${copy.vsCheapest}` : null;
 
   return (
-    <Card className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-2xl">
-      <div className="p-6 md:p-8 space-y-6">
+    <Card className="relative overflow-hidden rounded-2xl md:rounded-[26px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-xl">
+      <div className="p-4 md:p-5 space-y-3.5">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="inline-flex shrink-0 items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.18em] text-white bg-blue-600 px-3.5 py-1.5 rounded-full leading-none shadow-xl">
@@ -302,7 +302,7 @@ function TierOptionCard({
             </div>
           </div>
           <div>
-            <p className="text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
+            <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none">
               {formatPrice(offer.price)}
             </p>
             {deltaLabel && (
@@ -594,7 +594,7 @@ export default function SearchResults() {
         </div>
       </div>
 
-      <div className="relative z-10 container mx-auto max-w-7xl px-4 py-8 md:py-10">
+      <div className="relative z-10 container mx-auto max-w-7xl px-4 py-4 md:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           {/* Filters Sidebar */}
@@ -669,7 +669,7 @@ export default function SearchResults() {
                     </span>
                   )}
                 </div>
-                <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter leading-none">
+                <h1 className="text-2xl md:text-4xl font-black text-white tracking-tighter leading-tight">
                   {filteredAndSortedFlights.length} {filteredAndSortedFlights.length === 1 ? t("results.option") : t("results.options")} {t("results.found")}
                 </h1>
               </div>
@@ -834,7 +834,7 @@ export default function SearchResults() {
                         <div className="w-full md:w-[280px] bg-white/5 backdrop-blur-md border-t md:border-t-0 md:border-l border-white/5 p-8 md:p-10 flex flex-col justify-center items-center md:items-end gap-6 shadow-inner">
                           <div className="text-center md:text-right">
                              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Outbound from</p>
-                             <p className="text-5xl font-black text-white tracking-tighter leading-none mt-2">{formatPrice(o.lowestPrice)}</p>
+                             <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none mt-1.5">{formatPrice(o.lowestPrice)}</p>
                           </div>
                           <Button className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-600/30 transition-all hover:scale-105 active:scale-95">
                             SELECT OUTBOUND <ArrowRight className="ml-3 h-4 w-4" />
