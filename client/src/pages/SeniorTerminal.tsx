@@ -491,7 +491,7 @@ function SeniorDateInput({ value, onChange, labels, lang }: {
     }
   };
 
-  const fieldCls = "h-14 sm:h-16 text-lg sm:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white font-bold focus:border-blue-400";
+  const fieldCls = "h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white font-bold focus:border-blue-400";
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-4">
@@ -1342,7 +1342,7 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-4">{currentLeg > 1 ? (t.fromCityN as any)(currentLeg) : t.fromCity as string}</h2>
              <div className="relative">
-                <Input value={originQuery} onChange={(e) => { setOriginQuery(e.target.value); setOriginIata(""); }} placeholder={t.originPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-blue-400" />
+                <Input value={originQuery} onChange={(e) => { setOriginQuery(e.target.value); setOriginIata(""); }} placeholder={t.originPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-blue-400" />
                 {originResults.length > 0 && !originIata && (
                   <div className="absolute top-full left-0 right-0 mt-4 bg-slate-800 border-4 border-slate-600 rounded-[32px] overflow-hidden z-[100] shadow-2xl max-h-[50vh] overflow-y-auto">
                     {originResults.map((place) => (
@@ -1364,7 +1364,7 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-4">{currentLeg > 1 ? (t.toCityN as any)(currentLeg) : t.toCity as string}</h2>
              <div className="relative">
-               <Input value={destQuery} onChange={(e) => { setDestQuery(e.target.value); setDestIata(""); }} placeholder={t.destPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-emerald-400" />
+               <Input value={destQuery} onChange={(e) => { setDestQuery(e.target.value); setDestIata(""); }} placeholder={t.destPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-emerald-400" />
                {destResults.length > 0 && !destIata && (
                  <div className="absolute top-full left-0 right-0 mt-4 bg-slate-800 border-4 border-slate-600 rounded-[32px] overflow-hidden z-[100] shadow-2xl max-h-[50vh] overflow-y-auto">
                    {destResults.map((place) => (

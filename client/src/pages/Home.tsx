@@ -228,7 +228,7 @@ export default function Home() {
             // (full-width), então o herói começa ABAIXO dela como
             // antes (padding 24/24 no celular, como na rodada 3).
             return (
-              <section key="hero" className="relative overflow-hidden bg-[#0B1B3A] pb-4 pt-3 md:pb-12 md:pt-8">
+              <section key="hero" className="relative overflow-hidden bg-[#0B1B3A] pb-2.5 pt-2 md:pb-12 md:pt-8">
                 {/* Foto quente em tela cheia (asa ao pôr do sol) + scrim
                     navy: a marca fria sobre a foto quente — a logo fica
                     no header, canto superior direito, intacta. */}
@@ -251,7 +251,7 @@ export default function Home() {
                       initial={{ opacity: 0, y: -20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3, ease: "easeOut" }}
-                      className="mb-6 md:mb-8"
+                      className="mb-2.5 md:mb-8"
                     >
                       {/* Rodada 3 (26/nov): no celular o selo longo
                           quebrava em 2 linhas dentro da pílula — versão
@@ -295,7 +295,7 @@ export default function Home() {
                       initial={{ opacity: 0, y: 40 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.05, duration: 0.3, ease: "easeOut" }}
-                      className="mt-8 w-full md:mt-10"
+                      className="mt-3.5 w-full md:mt-10"
                     >
                       <FlightSearchForm className="hover:shadow-blue-500/5 transition-shadow duration-700" />
                     </motion.div>

@@ -230,9 +230,9 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       {/* Glossy Overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none rounded-[inherit]" />
 
-      <div className={cn(isCompact ? "p-3" : "p-3.5 md:p-6")}>
+      <div className={cn(isCompact ? "p-3" : "p-3 md:p-6")}>
         {!isCompact && (
-          <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="mb-3 md:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-6">
             <Tabs value={tripType} onValueChange={setTripType} className="w-full md:w-auto -mx-2 md:mx-0">
               <TabsList className="flex h-12 md:h-14 w-full md:w-auto gap-1 overflow-x-auto items-center rounded-xl md:rounded-2xl bg-white/5 p-1 border border-white/5 scrollbar-hide">
                 {["round-trip", "one-way", "multi-city"].map((type) => (
@@ -256,7 +256,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           </div>
         )}
 
-        <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-4" : "space-y-8")}>
+        <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-4" : "space-y-3 md:space-y-8")}>
           {tripType !== "multi-city" ? (
              <div className={cn(
               "grid gap-2.5 md:gap-3.5 items-end",
@@ -463,13 +463,13 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           )}
 
           {/* Passengers & Search Button Row */}
-          <div className="grid grid-cols-1 md:grid-cols-11 gap-6 items-end pt-8 border-t border-white/5">
+          <div className="grid grid-cols-1 md:grid-cols-11 gap-2.5 md:gap-6 items-end pt-3 md:pt-8 border-t border-white/5">
              {/* Passenger / Class Picker */}
              <div className="md:col-span-7">
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.pax_class")}</label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button type="button" className="h-16 w-full px-6 rounded-2xl bg-slate-950/40 border border-white/10 text-white flex items-center gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
+                    <button type="button" className="h-12 md:h-16 w-full px-3.5 md:px-6 rounded-xl md:rounded-2xl bg-slate-950/40 border border-white/10 text-white flex items-center gap-3 md:gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
                       <div className="flex items-center gap-3">
                          <Users className="h-5 w-5 text-blue-400" />
                          <span className="text-xs font-black uppercase tracking-widest">{totalPassengers} {t("search.pax")}</span>
@@ -525,7 +525,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
 	                  disabled={isSubmitting}
 	                  className={cn(
 	                    "w-full bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.3em] shadow-2xl shadow-blue-600/20 transition-all hover:scale-[1.02] active:scale-95",
-	                    isCompact ? "h-14 md:h-14 rounded-2xl text-[10px]" : "h-16 md:h-20 rounded-[20px] md:rounded-[28px] text-xs"
+	                    isCompact ? "h-14 md:h-14 rounded-2xl text-[10px]" : "h-12 md:h-20 rounded-xl md:rounded-[28px] text-xs"
 	                  )}
 	                >
 	                  <Search className="h-5 w-5 mr-3" />
