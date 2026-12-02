@@ -20,12 +20,12 @@ export default function About() {
             "@context": "https://schema.org",
             "@type": "AboutPage",
             "name": "Sobre Nós | Michels Travel",
-            "url": "https://www.michelstravel.agency/about",
+            "url": "https://www.michelstravel.com/about",
             "description": "Página institucional da Michels Travel com informações sobre atendimento, operação e proposta de valor.",
             "mainEntity": {
               "@type": "TravelAgency",
               "name": "Michels Travel",
-              "url": "https://www.michelstravel.agency",
+              "url": "https://www.michelstravel.com",
               "telephone": "+1-862-350-1161",
               "email": "contact@michelstravel.agency",
               "address": {
@@ -39,8 +39,8 @@ export default function About() {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.michelstravel.agency/" },
-              { "@type": "ListItem", "position": 2, "name": "Sobre Nós", "item": "https://www.michelstravel.agency/about" }
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.michelstravel.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Sobre Nós", "item": "https://www.michelstravel.com/about" }
             ]
           }
         ]}

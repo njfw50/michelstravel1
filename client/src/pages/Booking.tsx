@@ -36,11 +36,6 @@ import {
   buildWhatsAppHref,
   buildWhatsAppMessage,
 } from "@/lib/contact";
-import {
-  CHATBOT_PREFILL_BOOKING_EVENT,
-  openChatbotAssistant,
-  type ChatbotBookingPrefillPayload,
-} from "@/lib/chatbot";
 import { useVoiceGuide } from "@/hooks/use-voice-guide";
 import { Switch } from "@/components/ui/switch";
 import { Headphones } from "lucide-react";
@@ -945,7 +940,7 @@ export default function Booking() {
     title: t("booking.easy_mode.title"),
     description: t("booking.easy_mode.description", { phone: AGENCY_WHATSAPP_DISPLAY }),
     call: t("booking.easy_mode.call", { phone: AGENCY_WHATSAPP_DISPLAY }),
-    assistant: t("booking.easy_mode.assistant"),
+    // Rodada 9: "assistant" (Mia) removido — a ajuda é o WhatsApp (call).
     back: t("booking.easy_mode.back"),
   };
   const whatsAppHref = buildWhatsAppHref(
@@ -970,11 +965,13 @@ export default function Booking() {
         ].filter((x): x is string => x !== null),
     }),
   );
-  const openAssistantRef = useRef<() => void>(() => {});
-
+  /* Rodada 9 (higiene): o gatilho da Mia saiu da reserva. A ajuda
+     antes do pagamento agora abre o WhatsApp pré-preenchido
+     (whatsAppHref, com origem/destino/data/preço) — a mesma rota de
+     escalonamento humano usada no resto da página. */
   const openAssistant = useCallback(() => {
-    openAssistantRef.current();
-  }, []);
+    if (typeof window !== "undefined") window.open(whatsAppHref, "_blank", "noreferrer");
+  }, [whatsAppHref]);
 
   const integrityManager = useMemo(() => {
     if (!isEasyMode) return null;
@@ -994,31 +991,8 @@ export default function Booking() {
     });
   }, [isEasyMode, toast, speak, t, openAssistant]);
 
-  // Actual logic for assistant runner
-  useEffect(() => {
-    openAssistantRef.current = () => {
-      const tripSummary = [
-        flight?.originCode ? `${flight.originCode}` : null,
-        flight?.destinationCode ? `${flight.destinationCode}` : null,
-        flight?.departureTime ? format(parseISO(flight.departureTime), "yyyy-MM-dd HH:mm") : null,
-      ]
-        .filter(Boolean)
-        .join(" - ");
-
-      const starter =
-        language === "en"
-          ? `Mia, help me review this booking calmly before payment: ${tripSummary}.`
-          : language === "es"
-            ? `Mia, ayúdeme a revisar esta reserva con calma antes del pago: ${tripSummary}.`
-            : `Mia, me ajude a revisar esta reserva com calma antes do pagamento: ${tripSummary}.`;
-
-      if (integrityManager) {
-        integrityManager.setVoiceConfirmed(true);
-      }
-      openChatbotAssistant({ message: starter, autoSend: true });
-    };
-  }, [flight, language, integrityManager]);
-
+  // Rodada 9: sem gatilho da Mia aqui — a revisão pré-pagamento é
+  // feita no WhatsApp (openAssistant abre o link pré-preenchido).
   useEffect(() => {
     return () => {
       integrityManager?.destroy();
@@ -1073,74 +1047,9 @@ export default function Booking() {
     name: "passengers",
   });
 
-  useEffect(() => {
-    const handleChatbotPrefill = (event: Event) => {
-      const payload = (event as CustomEvent<ChatbotBookingPrefillPayload>).detail;
-      if (!payload) return;
-
-      if (payload.contactEmail) {
-        form.setValue("contactEmail", payload.contactEmail, {
-          shouldDirty: true,
-          shouldTouch: true,
-        });
-      }
-
-      if (payload.contactPhone) {
-        form.setValue("contactPhone", payload.contactPhone, {
-          shouldDirty: true,
-          shouldTouch: true,
-        });
-      }
-
-      const passengersFilled = Math.min(payload.passengers?.length || 0, fields.length);
-      for (let index = 0; index < passengersFilled; index += 1) {
-        const passenger = payload.passengers[index];
-        const updates = {
-          title: passenger.title,
-          givenName: passenger.givenName,
-          familyName: passenger.familyName,
-          bornOn: passenger.bornOn,
-          gender: passenger.gender,
-          email: passenger.email,
-          phoneNumber: passenger.phoneNumber,
-          documentType: passenger.documentType,
-          documentNumber: passenger.documentNumber,
-          documentExpiryDate: passenger.documentExpiryDate,
-          documentIssuingCountry: passenger.documentIssuingCountry,
-          nationality: passenger.nationality,
-        } satisfies Record<string, string | undefined>;
-
-        for (const [field, value] of Object.entries(updates)) {
-          if (!value) continue;
-          form.setValue(`passengers.${index}.${field}` as any, value as any, {
-            shouldDirty: true,
-            shouldTouch: true,
-          });
-        }
-      }
-
-      toast({
-        title: t("booking.passenger_details") || "Passenger details",
-        description:
-          passengersFilled > 0
-            ? language === "en"
-              ? `Mia filled ${passengersFilled} passenger field${passengersFilled === 1 ? "" : "s"}. Please review the details before payment.`
-              : language === "es"
-                ? `Mia completó ${passengersFilled} pasajero${passengersFilled === 1 ? "" : "s"}. Revise los datos antes del pago.`
-                : `Mia preencheu ${passengersFilled} passageiro${passengersFilled === 1 ? "" : "s"}. Revise os dados antes do pagamento.`
-            : language === "en"
-              ? "Mia updated the contact details. Please review everything before payment."
-              : language === "es"
-                ? "Mia actualizó los datos de contacto. Revise todo antes del pago."
-                : "Mia atualizou os dados de contato. Revise tudo antes do pagamento.",
-      });
-    };
-
-    window.addEventListener(CHATBOT_PREFILL_BOOKING_EVENT, handleChatbotPrefill as EventListener);
-    return () => {
-      window.removeEventListener(CHATBOT_PREFILL_BOOKING_EVENT, handleChatbotPrefill as EventListener);
-    };
-  }, [fields.length, form, language, t, toast]);
+  // Rodada 9: o listener de prefill da Mia foi removido — a reserva
+  // não é mais preenchida pelo chatbot. Os dados do passageiro são
+  // digitados no formulário e revisados com a equipe no WhatsApp.
 
   const baggageExtras = baggageSelections.reduce((sum, s) => sum + (s.price || 0) * (s.quantity || 0), 0);
   const grandTotal = (flight?.price || 0) + baggageExtras;
@@ -1294,10 +1203,10 @@ export default function Booking() {
         if (!integrityManager.validateTransition('details', 'review')) {
           setProcessingStep(null);
           speak(language === "en" 
-            ? "Let's review everything with Mia before paying, just to be safe." 
+            ? "Let's review everything on WhatsApp with our team before paying, just to be safe." 
             : language === "es" 
-            ? "Revisemos todo con Mia antes de pagar, para estar seguros." 
-            : "Vamos revisar tudo com a Mia antes de pagar, para sua segurança.");
+            ? "Revisemos todo por WhatsApp con nuestro equipo antes de pagar, para estar seguros." 
+            : "Vamos revisar tudo no WhatsApp com a nossa equipe antes de pagar, para sua segurança.");
           openAssistant();
           return;
         }
@@ -1499,10 +1408,8 @@ export default function Booking() {
                     {easyModeCopy.call}
                   </a>
                 </Button>
-                <Button variant="outline" onClick={openAssistant} className="h-12 rounded-2xl border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold px-6 backdrop-blur-sm" data-testid="button-easy-mode-chat-booking">
-                  <MessageCircle className="mr-2 h-4 w-4" />
-                  {easyModeCopy.assistant}
-                </Button>
+                {/* Rodada 9: o botão da Mia saiu — a ajuda antes do
+                    pagamento é o WhatsApp pré-preenchido acima. */}
                 <Button variant="ghost" onClick={() => setLocation("/senior")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
                   {easyModeCopy.back}
                 </Button>
@@ -1715,6 +1622,21 @@ export default function Booking() {
                           </div>
                         )}
                       </div>
+                      {/* Rodada 9: "cancelamento grátis em 24h" ao lado de
+                          "reembolso não permitido" parecia contradição.
+                          O cancelamento em 24h é a regra do DOT dos EUA
+                          (vale nas primeiras 24h após a reserva, quando
+                          feita com 7+ dias de antecedência); depois
+                          disso, ESTA tarifa não é reembolsável. */}
+                      {flight.conditions.refundBeforeDeparture && !flight.conditions.refundBeforeDeparture.allowed && (
+                        <p className="border-t border-white/5 pt-3 text-[11px] font-medium leading-relaxed text-slate-400">
+                          {language === "en"
+                            ? "Free cancellation within 24 hours is the U.S. Department of Transportation (DOT) rule: you can cancel free of charge within the first 24 hours after booking (when booked 7 or more days before departure). After that window, this fare itself is non-refundable."
+                            : language === "es"
+                              ? "La cancelación gratuita en 24 horas es la regla del Departamento de Transporte de EE. UU. (DOT): puede cancelar sin costo dentro de las primeras 24 horas después de la reserva (cuando se reserva con 7 o más días de antelación). Después de ese plazo, esta tarifa no admite reembolso."
+                              : "O cancelamento gratuito em 24 horas é a regra do Departamento de Transportes dos EUA (DOT): você pode cancelar sem custo nas primeiras 24 horas após a reserva (quando feita com 7 ou mais dias de antecedência). Depois desse prazo, esta tarifa não permite reembolso."}
+                        </p>
+                      )}
                       <p className="text-[10px] text-amber-500/60 font-black uppercase tracking-widest text-center pt-2">
                         {t("booking.conditions_disclaimer") || "By proceeding, you accept these fare conditions."}
                       </p>

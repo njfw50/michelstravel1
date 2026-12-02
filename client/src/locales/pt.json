@@ -91,7 +91,7 @@
     "senior_assistant": "Falar com assistente",
     "senior_call": "Chamar no WhatsApp",
     "senior_back": "Voltar",
-    "senior_badge": "Consultoria Premium",
+    "senior_badge": "Sênior",
     "option": "opção",
     "found": "encontradas",
     "transparency_title": "Transparência Michels",
@@ -100,7 +100,8 @@
   },
   "nav": {
     "flights": "Voos",
-    "blog": "Outras Informações",
+    "blog": "Blog",
+    "senior": "Sênior",
     "admin": "Dashboard",
     "logout": "Sair",
     "signin": "Entrar",
@@ -108,7 +109,13 @@
     "profile": "Perfil",
     "messages": "Mensagens",
     "help": "Ajuda",
-    "sub_brand": "Opção eficiente"
+    "sub_brand": "Opção eficiente",
+    "packages": "Pacotes",
+    "mobile_flights": "Voos",
+    "mobile_trips": "Viagens",
+    "mobile_messages": "Chat",
+    "mobile_profile": "Perfil",
+    "menu": "Menu"
   },
   "login": {
     "title": "Crie Sua Conta ou Faça Seu Login",
@@ -175,7 +182,11 @@
     "elite_travel": "Gestão de Viagens Elite",
     "regional_support": "Suporte Regional Ativo",
     "whatsapp_support": "Suporte via WhatsApp",
-    "secure_email": "E-mail Seguro"
+    "secure_email": "E-mail Seguro",
+    "registered": "Agência registrada em New Jersey desde 2023",
+    "registered_short": "Registrada em NJ desde 2023",
+    "how_you_buy": "Como você compra",
+    "follow_more": "Instagram e Facebook — em breve aqui"
   },
   "home": {
     "board": {
@@ -202,7 +213,8 @@
       "whatsapp_topic": "Consulta de Passagem Premium",
       "whatsapp_details": "Cheguei pelo novo Hero VIP",
       "badge": "Curadoria de Viagens & Concierge Exclusivo",
-      "title": "A Arte de Viajar Bem: Excelência, Conforto e Suporte Exclusivo",
+      "badge_short": "Curadoria de viagens",
+      "title": "Viajar bem começa aqui.",
       "desc": "Descubra um novo padrão de consultoria. Oferecemos curadoria inteligente e suporte concierge para viajantes exigentes. Cuidamos de cada detalhe para que você apenas aproveite o destino.",
       "btn_explore": "Explorar Destinos",
       "btn_consulting": "Consultoria Privada",
@@ -230,7 +242,8 @@
       "exchange": "Taxa de Câmbio",
       "status": "Status de Voo",
       "monitoring": "Monitoramento ao Vivo",
-      "access": "Acessar Painel"
+      "access": "Acessar Painel",
+      "desc": "Clima, câmbio, status de voo e outras ferramentas úteis para planejar — tudo num só lugar."
     },
     "intel": {
       "badge": "Insights ao Vivo",
@@ -288,23 +301,9 @@
       "subtitle": "Pesquise tarifas, compare opções e reserve com o suporte dedicado da Michels Travel sempre que precisar.",
       "button": "Buscar passagens"
     },
-    "assistant": {
-      "label": "ASSISTENTE VIRTUAL",
-      "title": "Precisa de ajuda? Converse com a Mia",
-      "desc": "Nossa assistente virtual está pronta para ajudar com buscas, bagagem, documentos e dúvidas sobre sua reserva, antes de direcionar para um atendente humano.",
-      "feature1": "Respostas ágeis e precisas sobre seus voos e reservas",
-      "feature2": "Suporte completo para bagagens, documentos e vistos",
-      "feature3": "Atendimento personalizado em Português, Inglês e Espanhol",
-      "feature4": "Encaminhamento imediato para um atendente humano quando precisar",
-      "cta": "Comece a Conversar Agora",
-      "chat_greeting": "Olá! Sou a Mia, sua assistente de viagens. Como posso ajudar você hoje?",
-      "chat_user": "Quero viajar para Miami",
-      "chat_reply": "Encontrei voos a partir de $680! Deseja que eu busque as melhores ofertas para você?",
-      "chat_placeholder": "Digite sua mensagem aqui..."
-    },
     "search": {
       "badge": "Buscar voos ao vivo",
-      "title": "Para onde deseja viajar?",
+      "title": "Viajar bem começa aqui.",
       "desc": "Encontre e reserve seu voo agora mesmo. Comparação inteligente em tempo real para os melhores preços do mercado.",
       "tag": "Disponibilidade validada antes do pagamento"
     },
@@ -363,21 +362,18 @@
       "desc": "Explore os destinos mais incríveis por preços que cabem no bolso da sua família. Selecionamos passagens aéreas e rotas estratégicas focando na perfeita aliança entre excelência, baixo preço de cotação e exclusividade antes de subirem de preço.",
       "btn_guide": "Ver guia de viagem",
       "from": "A partir de",
-      "btn_open": "Abrir tarifa"
+      "btn_open": "Abrir tarifa",
+      "provenance": "Ofertas da nossa curadoria: o preço de cada cartão foi verificado na data indicada. Tarifas mudam — reconfirmamos tudo antes de emitir.",
+      "verified_on": "Verificado em {date}",
+      "stops_one": "1 parada",
+      "stops_many": "{count} paradas",
+      "days": "{count} dias"
     },
-    "bot": {
-      "badge": "Mia dentro da venda",
-      "title": "Sua Consultora de Viagens Digital Inteligente.",
-      "desc": "Pode fazer pesquisas ilimitadas! A Mia é a nossa robô amigável criada com base nas políticas da empresa, preparada para identificar seus desejos e indicar a tarifa final que mais te favorece, e te transferir aos nossos agentes ao vivo quando solicitado.",
-      "f1": "Cotação avançadíssima em qualquer idioma",
-      "f2": "Apresentação assertiva da rota mais segura e econômica via Chat",
-      "f3": "Redirecionamento automático e transparente ao fluxo final seguro",
-      "f4": "Conexão com um atendente humano instantaneamente caso queira suporte pessoal",
-      "btn": "Falar com a Mia",
-      "msg1": "Quero um voo com menos conexoes e apoio em portugues.",
-      "msg2": "Posso refinar a rota, comparar opcoes e manter um humano disponivel se voce precisar.",
-      "whatsapp_badge": "WhatsApp",
-      "whatsapp_desc": "Com apenas um toque você conversa em tempo real com diretores da Michels Travel, unificando a segurança das agências do passado à praticidade premium do futuro."
+    "trust": {
+      "f1": "Agência registrada em New Jersey desde 2023",
+      "f2": "Atendimento em português, inglês e espanhol",
+      "f3": "Preços verificados na fonte antes de publicar",
+      "f4": "Suporte humano no WhatsApp, do início ao embarque"
     }
   },
   "search": {
@@ -391,7 +387,9 @@
     "midnight_search": "Busca Inteligente",
     "city_placeholder": "Cidade ou Aeroporto",
     "departure": "Data de Ida",
+    "departure_short": "Ida",
     "return": "Data de Volta",
+    "return_short": "Volta",
     "date_placeholder": "Selecione a data",
     "optional": "Opcional",
     "passengers_class": "Passageiros & Classe",
@@ -415,7 +413,8 @@
     "departure_date": "Data de Partida",
     "multi_city_add": "+ Adicionar Trecho",
     "validation_error": "Erro na Busca",
-    "fill_all_fields": "Por favor, preencha todos os campos do trecho"
+    "fill_all_fields": "Por favor, preencha todos os campos do trecho",
+    "return_before_departure": "A volta não pode ser antes da ida. Escolha outra data."
   },
   "class": {
     "economy": "Classe Econômica",
@@ -550,7 +549,7 @@
       "title": "Reserva Simplificada",
       "description": "Modo assistido para máxima facilidade",
       "badge": "Modo Fácil",
-      "assistant": "Assistente Mia",
+      "assistant": "Assistente de reserva",
       "call": "Ligar via WhatsApp",
       "back": "Voltar"
     },
@@ -717,9 +716,16 @@
     "experience_curator": "Curador de Experiências",
     "next_stop": "Próxima Parada",
     "more_chronicles": "Ver mais crônicas",
-    "mia_guide_prompt": "Quer um guia AI personalizado?",
-    "mia_guide_desc": "Nossa IA Mia pode desenhar um roteiro exclusivo baseado no seu perfil viajante agora mesmo.",
-    "talk_to_mia": "Falar com Mia"
+    "guide_prompt": "Quer um roteiro personalizado?",
+    "guide_desc": "Nossa equipe monta um roteiro exclusivo para o seu perfil de viajante — fale com a gente no WhatsApp.",
+    "talk_whatsapp": "Falar no WhatsApp",
+    "hero_title": "Explore o Inexplicável.",
+    "advanced_filters": "Buscar no blog",
+    "pulse_note": "Clima ao vivo e tarifa do quadro de voos — sem números inventados.",
+    "seo_title": "Guia de Viagens de Elite",
+    "seo_desc": "Explore o mundo com curadoria de especialistas. Dicas exclusivas, destinos secretos e roteiros premium.",
+    "best_fare": "Melhor Tarifa",
+    "liked": "Gostou?"
   },
   "checkout": {
     "success_title": "Pagamento Confirmado!",
@@ -755,7 +761,7 @@
     "baggage_notice": "A franquia de bagagem varia. Revise as políticas da companhia para evitar taxas.",
     "id_notice": "Leve documento oficial com foto. Viagens internacionais exigem passaporte válido por 6 meses.",
     "arrival_notice": "Chegue 2h antes para voos domésticos e 3h para internacionais.",
-    "agency_title": "Precisa de Ajuda?",
+    "agency_title": "Michel's Travel",
     "registered": "Registrada em New Jersey, EUA",
     "view_receipt": "Ver Recibo",
     "print": "Imprimir Confirmação",
@@ -865,7 +871,7 @@
     "story_title": "Nossa História",
     "story_p1": "A Michels Travel nasceu de uma necessidade real. Em 2018, Michel, um brasileiro que se mudou com a família para New Jersey, percebeu como era difícil encontrar passagens aéreas. Sites confusos, preços que mudavam a cada clique, taxas escondidas e a insegurança de pagar mais do que devia.",
     "story_p2": "Michel começou ajudando amigos e vizinhos a encontrar os melhores preços para o Brasil, Portugal e outros destinos. Passava horas garimpando tarifas, acompanhando promoções e negociando com companhias aéreas. Logo, o telefone não parava de tocar. As pessoas confiavam porque ele tratava cada viagem como se fosse a sua.",
-    "story_p3": "Assim nasceu a Michels Travel, registrada oficialmente em New Jersey, com o compromisso de fazer aquilo que Michel sempre fez: encontrar o melhor voo, pelo melhor preço, sem complicações. Hoje, com tecnologia de ponta para atender ainda mais pessoas.",
+    "story_p3": "Assim nasceu a Michels Travel, fundada em 2018 e registrada oficialmente em New Jersey em 2023, com o compromisso de fazer aquilo que Michel sempre fez: encontrar o melhor voo, pelo melhor preço, sem complicações. Hoje, com tecnologia de ponta para atender ainda mais pessoas.",
     "mission_title": "Nossa Missão",
     "mission_p1": "Acreditamos que viajar não deve ser um privilégio de quem entende sites complicados ou tem tempo sobrando para pesquisar. Todos merecem acesso a passagens justas, claras e contar com alguém confiável durante a jornada.",
     "mission_p2": "Por isso, criamos uma plataforma que conecta você às maiores companhias aéreas do mundo, mostra preços reais e transparentes, e permite reservar seu voo em minutos, com total segurança.",
@@ -938,11 +944,11 @@
     "faq_edit_profile_q": "Como editar meu perfil?",
     "faq_edit_profile_a": "Após o login, acesse 'Meu Perfil' para atualizar suas informações e preferências pessoais de forma prática.",
     "faq_contact_q": "Como contato o suporte?",
-    "faq_contact_a": "Fale conosco via mensagens internas, chat com nossa assistente virtual Mia, e-mail ou telefone. Estamos prontos para ajudar!",
+    "faq_contact_a": "Fale conosco pelo WhatsApp, e-mail ou telefone. Estamos prontos para ajudar!",
     "faq_response_time_q": "Qual o tempo de resposta do suporte?",
-    "faq_response_time_a": "Respondemos em até 24 horas. Para casos urgentes, utilize o chat com Mia, disponível 24 horas por dia, 7 dias por semana.",
+    "faq_response_time_a": "Respondemos em até 24 horas em dias úteis. Para casos urgentes, fale com a gente no WhatsApp.",
     "faq_live_help_q": "Posso falar com um atendente ao vivo?",
-    "faq_live_help_a": "Claro! Peça atendimento ao vivo pelo chat com Mia e um especialista estará pronto para ajudar você em tempo real."
+    "faq_live_help_a": "Claro! Chame a nossa equipe no WhatsApp e um especialista vai atender você."
   },
   "messenger": {
     "title": "Mensagens",
@@ -996,17 +1002,6 @@
     "security_title": "Segurança da Conta",
     "login_required": "Login Necessário",
     "login_required_desc": "Você precisa estar logado para acessar esta página."
-  },
-  "chatbot": {
-    "greeting": "Olá! Eu sou a Mia, sua assistente Midnight. Como posso iluminar sua jornada hoje?",
-    "status_online": "Online & Pronta",
-    "placeholder": "Digite sua mensagem...",
-    "book_now": "Reservar Agora",
-    "talk_to_agent": "Falar com Agente",
-    "smart_agent": "Agente Inteligente",
-    "secure_badge": "Sessão Blindada & Criptografada",
-    "error_message": "Ops, algo deu errado na conexão. Tente novamente.",
-    "close": "Fechar Chat"
   },
   "trips": {
     "title": "Minhas Viagens",
@@ -1072,5 +1067,42 @@
     "reason_characters": "Identificamos caracteres que podem não ser aceitos pelos sistemas das companhias aéreas.",
     "reason_spacing": "Ajustamos o espaçamento para seguir o padrão internacional de aviação.",
     "reason_case": "Corrigimos as letras maiúsculas para garantir a leitura correta no check-in."
+  },
+  "packages": {
+    "badge": "Pacotes voo + hotel",
+    "title": "Pacotes prontos para viajar",
+    "subtitle": "Voo e hotel juntos, com preço fechado para 2 pessoas — verificado no TAAP na data indicada em cada cartão. Sem surpresa na hora de pagar.",
+    "seo_title": "Pacotes de viagem — Michels Travel",
+    "seo_desc": "Pacotes voo + hotel com preço fechado para 2 pessoas, verificados no Expedia TAAP. Porto, Lisboa, Terra Santa, Orlando e mais.",
+    "provenance_line": "Preços verificados no Expedia TAAP — a data de cada verificação está no cartão do pacote.",
+    "back_home": "Voltar para a página inicial",
+    "empty": "Nenhum pacote disponível no momento — fale com a gente no WhatsApp.",
+    "footer_note": "Os valores são o total para 2 pessoas, com voos e hotel incluídos, conforme verificado no TAAP. Taxas e condições são reconfirmadas antes da emissão — o valor final é sempre confirmado com você antes de qualquer pagamento.",
+    "nights": "noites",
+    "hotel": "Hotel incluído",
+    "includes_flights": "Passagens aéreas ida e volta para {count} pessoas",
+    "includes_hotel": "Hotel incluído — {nights} noites",
+    "total_for_2": "Total para 2 pessoas",
+    "verified_on": "Preço verificado em {date}",
+    "reconfirm": "Preço a reconfirmar",
+    "reconfirm_desc": "Última verificação: {date}. O preço pode ter mudado — peça a reconfirmação no WhatsApp antes de decidir.",
+    "cta_buy": "Quero comprar",
+    "cta_reconfirm": "Pedir reconfirmação",
+    "note": "Nada é cobrado por aqui — você fala com a gente no WhatsApp e confirma tudo antes de pagar."
+  },
+  "security": {
+    "badge": "Compra segura",
+    "title": "Como você compra com segurança",
+    "desc": "Sem letra miúda e sem promessa que não se pode provar. Isto é o que é verdade sobre comprar com a Michel's Travel:",
+    "i1": "Agência registrada em New Jersey desde 2023.",
+    "i2": "Operação com a Cruise Brothers, agência credenciada IATA.",
+    "i3": "Emissão pela Expedia (TAAP) e direto com a companhia aérea.",
+    "i4": "Código da reserva (localizador) conferível no site da companhia.",
+    "i5": "Pagamento no cartão com recibo.",
+    "i6": "Avaliações reais de clientes no Google.",
+    "note": "Não usamos selos de governo nem certificados que não existem. Se tiver qualquer dúvida sobre a sua compra, fale com um humano — não com um robô.",
+    "cta": "Falar com um humano no WhatsApp",
+    "whatsapp_topic": "Dúvida sobre segurança da compra",
+    "whatsapp_details": "Cheguei pela página de segurança do site."
   }
 }

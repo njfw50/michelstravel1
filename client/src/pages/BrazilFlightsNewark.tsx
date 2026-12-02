@@ -163,7 +163,7 @@ export default function BrazilFlightsNewark() {
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: "Passagens para o Brasil saindo de Newark | Michels Travel",
-      url: "https://www.michelstravel.agency/passagens-para-o-brasil-saindo-de-newark",
+      url: "https://www.michelstravel.com/passagens-para-o-brasil-saindo-de-newark",
       description:
         "Página dedicada a brasileiros em Newark que buscam passagens para o Brasil, atendimento em português e ofertas dinâmicas de voos saindo de Newark.",
     },
@@ -180,7 +180,7 @@ export default function BrazilFlightsNewark() {
       provider: {
         "@type": "TravelAgency",
         name: "Michels Travel",
-        url: "https://www.michelstravel.agency",
+        url: "https://www.michelstravel.com",
         telephone: AGENCY_PHONE_TEL,
         email: "contact@michelstravel.agency",
         availableLanguage: ["Portuguese", "English", "Spanish"],
@@ -206,13 +206,13 @@ export default function BrazilFlightsNewark() {
           "@type": "ListItem",
           position: 1,
           name: "Home",
-          item: "https://www.michelstravel.agency/",
+          item: "https://www.michelstravel.com/",
         },
         {
           "@type": "ListItem",
           position: 2,
           name: "Passagens para o Brasil saindo de Newark",
-          item: "https://www.michelstravel.agency/passagens-para-o-brasil-saindo-de-newark",
+          item: "https://www.michelstravel.com/passagens-para-o-brasil-saindo-de-newark",
         },
       ],
     },
@@ -229,7 +229,7 @@ export default function BrazilFlightsNewark() {
         name: `${deal.origin_city || deal.origin} para ${deal.destination_city || deal.destination}`,
         priceCurrency: deal.currency,
         price: deal.price_value ?? deal.price,
-        url: `https://www.michelstravel.agency/search?${toSearchParams(deal)}`,
+        url: `https://www.michelstravel.com/search?${toSearchParams(deal)}`,
       })),
     });
   }

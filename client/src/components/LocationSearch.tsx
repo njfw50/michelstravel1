@@ -3,6 +3,11 @@ import { MapPin, Loader2, Plane, Globe } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
+import {
+  getAirportByIata,
+  resolveAirportCode,
+  searchLocalAirports,
+} from "@/lib/airports";
 
 interface LocationSearchProps {
   label: string;
@@ -40,6 +45,7 @@ export function LocationSearch({
   const debouncedQuery = useDebounce(query, 500);
   const [results, setResults] = useState<Place[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef(false);
@@ -58,20 +64,67 @@ export function LocationSearch({
     }
   }, [value]);
 
+  /* P0-2: quando o pai define um IATA (valores padrão da busca, troca
+     de origem/destino), exibe "Cidade (IATA)" em vez do código cru. */
+  useEffect(() => {
+    if (!value) return;
+    const code = resolveAirportCode(value);
+    if (!code) return;
+    const airport = getAirportByIata(code);
+    if (!airport) return;
+    const text = `${airport.city} (${airport.iata})`;
+    if (query !== text) {
+      selectedRef.current = true;
+      setQuery(text);
+      setDisplayText(text);
+    }
+  }, [value]);
+
+  /* P0-2: a rota /api/places/search depende do token Duffel e devolve
+     [] quando ele não está ativo (server/services/duffel.ts:
+     `if (!getActiveToken()) return []`) — foi por isso que o preview
+     nunca mostrou sugestão. O cache curado responde na hora; a API,
+     quando responde, vem primeiro e é mesclada sem duplicar IATA.
+     Se a API falhar ou vier vazia, fica só o cache — nunca lista vazia. */
   const searchPlaces = async (searchQuery: string) => {
+    const cached = searchLocalAirports(searchQuery);
+    setResults(cached);
+    if (cached.length > 0) setIsOpen(true);
     setIsLoading(true);
     try {
       const res = await fetch(`/api/places/search?query=${encodeURIComponent(searchQuery)}`);
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
-      setResults(data);
-      setIsOpen(true);
+      const apiResults: Place[] = Array.isArray(data) ? data : [];
+      if (apiResults.length > 0) {
+        const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
+        setResults([
+          ...apiResults,
+          ...cached.filter((p) => !seen.has((p.iataCode || "").toUpperCase())),
+        ]);
+        setIsOpen(true);
+      }
     } catch (error) {
       console.error("Failed to search places", error);
-      setResults([]); 
+      // Mantém o cache local: sem token Duffel a busca não morre.
     } finally {
       setIsLoading(false);
     }
+  };
+
+  /* P0-2: confirma o que foi digitado (IATA ou cidade sem ambiguidade)
+     ao sair do campo ou dar Enter — sem isso, digitar "EWR" sem clicar
+     na lista nunca chegava ao formulário e a busca falhava. */
+  const commitTypedValue = () => {
+    const resolved = resolveAirportCode(query);
+    if (!resolved) return;
+    const airport = getAirportByIata(resolved);
+    const text = airport ? `${airport.city} (${airport.iata})` : query;
+    selectedRef.current = true;
+    setQuery(text);
+    setDisplayText(text);
+    onChange(resolved);
+    setIsOpen(false);
   };
 
   const handleSelect = (place: Place) => {
@@ -82,6 +135,14 @@ export function LocationSearch({
     onChange(place.iataCode);
     setIsOpen(false);
   };
+
+  /* Autocomplete (Parte 3-B): abre para CIMA quando não há espaço
+     abaixo na viewport — nunca corta a lista fora da tela. */
+  useEffect(() => {
+    if (!isOpen) return;
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (rect) setOpenUp(window.innerHeight - rect.bottom < 340);
+  }, [isOpen, results.length]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -98,7 +159,7 @@ export function LocationSearch({
       {label && (
         <label className={cn(
           "font-black block mb-2 pl-1 uppercase tracking-[0.25em] text-[10px]",
-          dark ? "text-slate-500" : "text-slate-400"
+          dark ? "text-slate-300" : "text-slate-400"
         )}>{label}</label>
       )}
       
@@ -117,18 +178,33 @@ export function LocationSearch({
           placeholder={placeholder || "Cidade ou Aeroporto"} 
           className={cn(
             "border-none shadow-none focus-visible:ring-0 p-0 h-full w-full bg-transparent appearance-none",
-            dark ? "text-white placeholder:text-slate-800" : "text-slate-900 placeholder:text-slate-400",
+            dark ? "text-white placeholder:text-slate-400" : "text-slate-900 placeholder:text-slate-400",
             isLarge ? "text-sm md:text-lg font-black" : "text-[10px] md:text-sm font-bold",
           )}
           data-testid={`input-${label.toLowerCase()}`}
           value={displayText || query}
           onChange={(e) => {
+            const next = e.target.value;
             setDisplayText("");
-            setQuery(e.target.value);
-            if (e.target.value === "") {
+            setQuery(next);
+            /* P0-2: IATA digitado vale na hora ("EWR" → onChange("EWR"))
+               e o cache responde sem esperar o debounce da API. */
+            const resolved = resolveAirportCode(next);
+            if (resolved) onChange(resolved);
+            if (next === "") {
               onChange("");
               setIsOpen(false);
+            } else if (next.length >= 2) {
+              const cached = searchLocalAirports(next);
+              if (cached.length > 0) {
+                setResults(cached);
+                setIsOpen(true);
+              }
             }
+          }}
+          onBlur={commitTypedValue}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commitTypedValue();
           }}
           onFocus={() => {
             if (results.length > 0) setIsOpen(true);
@@ -139,7 +215,9 @@ export function LocationSearch({
 
       {isOpen && results.length > 0 && (
         <div className={cn(
-          "absolute top-full left-0 right-0 mt-3 z-[200] max-h-80 overflow-y-auto rounded-3xl p-3 border border-white/10 shadow-2xl backdrop-blur-3xl",
+          openUp
+            ? "absolute bottom-full left-0 right-0 mb-3 z-[200] max-h-80 overflow-y-auto rounded-3xl p-3 border border-white/10 shadow-2xl backdrop-blur-3xl"
+            : "absolute top-full left-0 right-0 mt-3 z-[200] max-h-80 overflow-y-auto rounded-3xl p-3 border border-white/10 shadow-2xl backdrop-blur-3xl",
           dark ? "bg-slate-950/95 shadow-black/80" : "bg-white/95 border-slate-100 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.15)]"
         )}>
           <div className="space-y-1.5">

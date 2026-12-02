@@ -44,6 +44,7 @@ export interface PublicFeaturedDeal {
   cabin_class: string;
   stops: number;
   duration: string;
+  duration_days: number | null;
   headline: string;
   description: string;
   imageUrl?: string | null;
@@ -96,6 +97,8 @@ export function useFlightSearch(params: FlightSearchQuery) {
 
       return data;
     },
+    retry: 2, // Container frio (Parte 3-C): tenta de novo sozinho antes de mostrar erro.
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 8000),
     enabled: isEnabled,
   });
 }

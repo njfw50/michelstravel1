@@ -18,9 +18,7 @@ import {
   ShieldCheck,
   UserRound,
   Sparkles,
-  Github
 } from "lucide-react";
-import { SiGithub } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { useLocation } from "wouter";
@@ -37,13 +35,9 @@ interface LoginDialogProps {
 }
 
 function getAuthErrorMessage(authError: string | null | undefined, t: (key: string) => string) {
+  // Rodada 9: os casos de erro do GitHub saíram junto com o botão —
+  // login de agência não oferece GitHub. Erro desconhecido cai no genérico.
   switch (authError) {
-    case "github_email_required":
-      return t("login.github_email_required") || "Your GitHub account must have a verified primary email to continue.";
-    case "github_not_configured":
-      return t("login.github_not_configured") || "GitHub sign-in is not configured yet.";
-    case "github_oauth_failed":
-      return t("login.github_oauth_failed") || "GitHub sign-in failed. Please try again.";
     default:
       return authError ? t("login.generic_error") || "We could not complete sign-in. Please try again." : null;
   }
@@ -82,11 +76,6 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
       resetState();
     }
     onOpenChange(newOpen);
-  };
-
-  const handleGitHubLogin = () => {
-    setIsLoading(true);
-    window.location.href = "/api/auth/github";
   };
 
   const handleEmailStepChange = (nextStep: LoginStep) => {
@@ -211,31 +200,10 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                   </div>
                 )}
 
+                {/* Rodada 9: "Continue with GitHub" removido — resto de
+                    desenvolvedor numa agência de viagens. Entrada por
+                    e-mail (o Google nunca foi ligado neste diálogo). */}
                 <div className="space-y-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-16 w-full gap-4 border-white/10 bg-white/5 text-white font-black uppercase tracking-[0.2em] text-[10px] transition-all hover:bg-white/10 hover:border-blue-500/50 rounded-2xl group"
-                    onClick={handleGitHubLogin}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <SiGithub className="h-5 w-5 group-hover:scale-110 transition-transform" />
-                    )}
-                    {t("login.continue_github")}
-                  </Button>
-
-                  <div className="relative py-4">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t border-white/5" />
-                    </div>
-                    <div className="relative flex justify-center">
-                      <span className="bg-slate-950 px-4 text-[9px] font-black uppercase tracking-[0.5em] text-slate-700">{t("login.or")}</span>
-                    </div>
-                  </div>
-
                   <Button
                     type="button"
                     className="h-16 w-full gap-4 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl shadow-2xl shadow-blue-600/20 transition-all hover:-translate-y-1"

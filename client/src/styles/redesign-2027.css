@@ -1,0 +1,274 @@
+/* ────────────────────────────────────────────────────────────────────
+   MICHEL'S TRAVEL — REDESIGN 2027 · design tokens + utilitários
+   Branch: redesign-2027 · ATA MT-DESIGN-2027-001 · Diretriz de Execução
+   Visual 2027 (Delimitação de Característica) · Código Canônico:
+   Cân. I (autoridade/auditoria) · V (Livro da Vida) · XIV (segurança) ·
+   XV (experiência) · XVI (integridade do texto) · XVIII (soberania
+   cognitiva) · XIX (integridade das referências) · XXII (procedência)
+   · XXIII (contenção do erro / fail-closed).
+
+   IDEIA (a surpresa, dentro do Código): o site vira uma REVISTA DE
+   BORDO — papel champagne quente (#FBF7EF) com tinta azul-marinho
+   profunda, preço como herói, foto quente em tela cheia no hero e o
+   logo 3D frio intacto no canto superior direito. A marca é fria, a
+   fotografia tende ao quente; o contraste valoriza a identidade.
+   Nada aqui inventa dado comercial: todo número visível tem fonte.
+   ──────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Paleta 2027 — Diretriz de Execução Visual (foto quente) */
+  --mt-gold: #e8b65d;
+  --mt-ember: #e58b48;
+  --mt-coral: #fa5f52;
+  --mt-coral-deep: #e2483d;
+  --mt-bronze: #c59265;
+  --mt-champagne: #e9d7b7;
+
+  /* Marca fria — azul profundo do logo 3D oficial */
+  --mt-navy-950: #060d24;
+  --mt-navy-900: #0b1b3a;
+  --mt-navy-800: #12244d;
+  --mt-royal: #3d4eab;
+
+  /* Papel editorial (fundo claro) e tinta */
+  --mt-paper: #fbf7ef;
+  --mt-paper-2: #f5eddd;
+  --mt-ink: #101e42;
+  --mt-ink-soft: #3d4a6b;
+  --mt-ink-mute: #6b7594;
+}
+
+/* Fonte display — Outfit já carregada em index.css. (O tailwind.config
+   também ganha fontFamily.display; esta classe cobre o caso de o
+   config não ter sido aplicado.) */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Logo oficial: quadrado integral, sem arredondar, sem card, sem borda.
+   LOGO_LOCK — nunca recolorir, recortar ou filtrar. */
+.mt-logo {
+  display: block;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  object-fit: contain;
+}
+
+/* Rótulo pequeno dourado — "eyebrow" editorial (mín. 11px p/ selos,
+   12px p/ navegação — Parte 2, Fase B item 7). */
+.mt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.6875rem; /* 11px — mínimo p/ selos */
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.mt-eyebrow--gold {
+  color: var(--mt-gold);
+}
+
+.mt-eyebrow--navy {
+  color: var(--mt-royal);
+}
+
+/* Traço dourado editorial sob títulos de seção. */
+.mt-gold-rule {
+  width: 3.5rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--mt-gold), var(--mt-ember));
+}
+
+/* Scrim do hero: escurece a base (onde cai o texto branco) e protege
+   o canto superior direito (onde vai o logo) contra escurecimento
+   excessivo — vinheta assimétrica, cf. Diretriz §3.6.
+   Rodada 2 (QA 26/nov): zona intermediária reforçada (0.55→0.8 aos
+   40%) — o subtítulo caía sobre o céu claro da foto e não lia.
+   Rodada 3 (re-QA item 4): 40% 0.8→0.85 e 65% 0.5→0.6 — o céu claro
+   ainda vencia o scrim na altura do subtítulo. */
+.mt-hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(6, 13, 36, 0.42) 0%, rgba(6, 13, 36, 0) 26%),
+    linear-gradient(0deg, rgba(6, 13, 36, 0.94) 0%, rgba(6, 13, 36, 0.85) 40%, rgba(6, 13, 36, 0.6) 62%, rgba(6, 13, 36, 0) 88%);
+}
+
+/* Subtítulo do herói (Home, /pacotes, /blog) — Rodada 3 (re-QA item 4):
+   a sombra única `[text-shadow:0_2px_16px_rgba(6,13,36,0.9)]` EXISTIA
+   no CSS compilado, mas um blur de 16px sozinho é difuso demais sobre
+   o céu claro: o QA lia "sem sombra efetiva". Sombra em 3 camadas —
+   núcleo fechado de 1px (borda nítida na letra), halo de 10px e brilho
+   de 24px — em classe real (não propriedade arbitrária do Tailwind),
+   para a regra existir garantida no CSS compilado. */
+.mt-hero-subtitle {
+  text-shadow:
+    0 1px 3px rgba(6, 13, 36, 0.95),
+    0 2px 10px rgba(6, 13, 36, 0.9),
+    0 6px 24px rgba(6, 13, 36, 0.75);
+}
+
+/* Scrim inferior p/ texto branco sobre foto (cards de destino). O
+   bloco de texto fica TOTALMENTE dentro da zona escura, com folga. */
+.mt-photo-scrim {
+  background: linear-gradient(0deg, rgba(6, 13, 36, 0.88) 0%, rgba(6, 13, 36, 0.45) 55%, rgba(6, 13, 36, 0) 100%);
+}
+
+/* Cartão editorial claro sobre papel. */
+.mt-card {
+  background: #ffffff;
+  border: 1px solid rgba(16, 30, 66, 0.08);
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.08);
+}
+
+/* Preço herói: número grande, tinta navy, com a moeda em coral.
+   Hierarquia MT-VISUAL-001: destino → preço → condição → datas → CTA. */
+.mt-price {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--mt-ink);
+  line-height: 1;
+}
+
+/* Selo de procedência — a data de verificação de cada preço, sempre
+   visível. Cân. XXII (procedência) + XIX (integridade das refs.). */
+.mt-provenance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mt-ink-mute);
+}
+
+.mt-provenance--stale {
+  color: var(--mt-coral-deep);
+}
+
+/* CTA coral — branco sobre coral 3,08:1 só vale p/ texto grande;
+   aqui o texto é grande (≥16px, bold) e o botão tem altura ≥56px. */
+.mt-cta-coral {
+  background: var(--mt-coral);
+  color: #ffffff;
+  box-shadow: 0 16px 36px rgba(250, 95, 82, 0.35);
+}
+
+.mt-cta-coral:hover {
+  background: var(--mt-coral-deep);
+}
+
+/* CTA WhatsApp — verde escuro p/ contraste com texto branco. */
+.mt-cta-whatsapp {
+  background: #128c4a;
+  color: #ffffff;
+  box-shadow: 0 16px 36px rgba(18, 140, 74, 0.3);
+}
+
+.mt-cta-whatsapp:hover {
+  background: #0e7a3f;
+}
+
+/* Escala de 8px (checklist item 15): respiros e gaps em múltiplos
+   de 8px. As classes utilitárias abaixo são os espaçamentos de seção. */
+.mt-section {
+  padding-top: 5rem; /* 80px */
+  padding-bottom: 5rem;
+}
+
+@media (min-width: 768px) {
+  .mt-section {
+    padding-top: 7rem; /* 112px */
+    padding-bottom: 7rem;
+  }
+}
+
+/* Correção QA 26/nov — cascata do cartão: o shadcn Card injeta
+   `bg-card` (navy escuro, --card do tema antigo) e a utility vence
+   `.mt-card` (mesma especificidade, utilities depois no CSS). Sem
+   isso o cartão editorial nascia navy e o preço navy sumia nele.
+   Seletor duplo vence sem !important. Vale para todo cartão que
+   pede branco explicitamente (bg-white + bg-card). */
+.mt-card.bg-card,
+.bg-white.bg-card {
+  background-color: #ffffff;
+}
+
+/* Âncoras e rolagem: o header fixo comia o topo das seções. */
+html {
+  scroll-padding-top: 8rem;
+}
+
+section[id] {
+  scroll-margin-top: 8rem;
+}
+
+/* Bolha da Mia no celular (Rodada 3, 26/nov): a bolha fixa cobria a
+   aba "MÚLTIPLOS DESTINOS" da busca no topo da página (print do
+   dono) — posição fixa sempre cobre algum controle ali. No celular
+   ela só aparece após 300px de rolagem (classe aplicada pelo
+   Chatbot.tsx, gatilho scrollY > 300, recomendação do Gemini); no
+   desktop aparece sempre. Regra em CSS puro (não depende da
+   variante max-md: do Tailwind). */
+@media (max-width: 767px) {
+  .mt-fab-hidden-mobile {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(1rem);
+  }
+}
+
+/* Bolha da Mia escondida por obstrução (Rodada 6, 26/nov, re-QA 5
+   defeito 2): quando o rodapé ou o cartão [data-mia-cta] está
+   visível, a bolha some para nunca cobrir botões ou texto. Vale em
+   TODOS os viewports (a versão -mobile acima só vale <768px e
+   continua cuidando dos limiares de rolagem). */
+.mt-fab-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(1rem);
+}
+
+/* Barra do topo — Rodada 6 (26/nov, ordem do dono 20:45): escura e
+   opaca desde o scroll 0, FULL-WIDTH (edge to edge) e cantos
+   quadrados, no celular E no computador. Cor #0B1B3A (navy profundo
+   da marca — mesma família do slate-900 #0F172A da pílula original,
+   azulado para o quadrado azul-marinho do logo #00144C se fundir com
+   a barra). O topo transparente, a faixa creme ao rolar
+   (.mt-header-scrolled), o halo creme (.mt-logo-halo) e a linha
+   dourada das rodadas 4–5 foram REMOVIDOS — a especificação nova os
+   supera. A barra inferior NÃO muda. A recomendação de cor do Gemini
+   NÃO foi obtida nesta rodada (API 503 / timeout em 4 tentativas);
+   a cor foi decidida a partir das medições do re-QA 5 ao vivo
+   (barra #3E4352 no scroll 0, #262D3F ao rolar, logo #00144C) —
+   ver ata da rodada 6. */
+
+/* Transição suave entre os passos do Terminal Senior (Rodada 6,
+   ordem do dono 20:45 — "transições suaves"): fade + subida de 8px
+   em 350ms, sem troca brusca de tela. Substitui o slide lateral de
+   500ms (animate-in slide-in-from-right), que sacudia a tela a cada
+   pergunta. Aplica-se ao contêiner de cada um dos 13 passos. */
+@keyframes mt-senior-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mt-senior-step {
+  animation: mt-senior-step-in 350ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-senior-step {
+    animation-duration: 1ms;
+  }
+}

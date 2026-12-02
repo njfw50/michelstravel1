@@ -27,11 +27,9 @@ import {
   Clock,
   Shield,
   Globe,
-  Bot,
   Sparkles,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { openChatbotAssistant } from "@/lib/chatbot";
 
 function FAQItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
@@ -148,31 +146,33 @@ export default function HelpCenter() {
     ? categories.find((c) => c.id === activeCategory)
     : null;
 
-  const chatbotCopy =
+  /* Mia neutra (ordem do dono, 29/nov/2026): card da Mia substituído
+     por atendimento humano no WhatsApp. */
+  const helpDeskCopy =
     language === "en"
       ? {
-        eyebrow: "AI travel desk",
-        title: "Chat with Mia inside Help",
+        eyebrow: "Human support on WhatsApp",
+        title: "Talk to our team on WhatsApp",
         description:
-          "Use Mia here to search flights, check a booking, or ask for guided help before payment.",
-        primaryCta: "Open Mia",
+          "Ask about flights, bookings, or payment — a real specialist from Michels Travel will help you.",
+        primaryCta: "Open WhatsApp",
         secondaryCta: "Check my booking",
       }
       : language === "es"
         ? {
-          eyebrow: "Asistente de viajes con IA",
-          title: "Hable con Mia dentro de Ayuda",
+          eyebrow: "Atención humana por WhatsApp",
+          title: "Hable con nuestro equipo por WhatsApp",
           description:
-            "Use Mia aquí para buscar vuelos, consultar una reserva o recibir ayuda guiada antes del pago.",
-          primaryCta: "Abrir Mia",
+            "Pregunte por vuelos, reservas o pagos — un especialista de Michels Travel le ayudará.",
+          primaryCta: "Abrir WhatsApp",
           secondaryCta: "Consultar mi reserva",
         }
         : {
-          eyebrow: "Assistente de viagem com IA",
-          title: "Fale com a Mia dentro da Ajuda",
+          eyebrow: "Atendimento humano no WhatsApp",
+          title: "Fale com a nossa equipe no WhatsApp",
           description:
-            "Use a Mia aqui para buscar voos, consultar uma reserva ou receber ajuda guiada antes do pagamento.",
-          primaryCta: "Abrir Mia",
+            "Tire dúvidas sobre voos, reservas ou pagamento — um especialista da Michels Travel vai ajudar você.",
+          primaryCta: "Abrir WhatsApp",
           secondaryCta: "Consultar minha reserva",
         };
 
@@ -215,44 +215,39 @@ export default function HelpCenter() {
               <div className="max-w-xl">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>{chatbotCopy.eyebrow}</span>
+                  <span>{helpDeskCopy.eyebrow}</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-                    <Bot className="h-5 w-5" />
+                    <MessageSquare className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-semibold text-white">{chatbotCopy.title}</h2>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-300">{chatbotCopy.description}</p>
+                    <h2 className="text-lg font-semibold text-white">{helpDeskCopy.title}</h2>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-300">{helpDeskCopy.description}</p>
                   </div>
                 </div>
               </div>
               <div className="flex w-full flex-col gap-2 sm:w-auto">
                 <Button
+                  asChild
                   className="bg-blue-600 hover:bg-blue-700"
-                  onClick={() => openChatbotAssistant()}
-                  data-testid="button-help-open-chatbot"
+                  data-testid="button-help-open-whatsapp"
                 >
-                  <Bot className="mr-2 h-4 w-4" />
-                  {chatbotCopy.primaryCta}
+                  <a href={whatsAppHref} target="_blank" rel="noreferrer">
+                    <MessageSquare className="mr-2 h-4 w-4" />
+                    {helpDeskCopy.primaryCta}
+                  </a>
                 </Button>
                 <Button
+                  asChild
                   variant="outline"
                   className="border-slate-700 text-white hover:bg-white/5"
-                  onClick={() =>
-                    openChatbotAssistant({
-                      message:
-                        language === "en"
-                          ? "I want to check my booking. My reference starts with MT-."
-                          : language === "es"
-                            ? "Quiero consultar mi reserva. Mi referencia empieza con MT-."
-                            : "Quero consultar minha reserva. Minha referência começa com MT-.",
-                    })
-                  }
-                  data-testid="button-help-booking-chatbot"
+                  data-testid="button-help-check-booking"
                 >
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  {chatbotCopy.secondaryCta}
+                  <Link href="/my-trips">
+                    <MessageSquare className="mr-2 h-4 w-4" />
+                    {helpDeskCopy.secondaryCta}
+                  </Link>
                 </Button>
               </div>
             </div>

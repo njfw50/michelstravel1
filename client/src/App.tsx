@@ -13,7 +13,6 @@ import { useLanguageIntegrity } from "./lib/language-integrity";
 import { ShieldCheck } from "lucide-react";
 import { HelmetProvider } from "react-helmet-async";
 import NotFound from "@/pages/not-found";
-import { Chatbot } from "@/components/Chatbot";
 
 class SafeWrapper extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
@@ -30,6 +29,8 @@ import Booking from "@/pages/Booking";
 import AdminDashboard from "@/pages/AdminDashboard";
 import BlogList from "@/pages/BlogList";
 import BlogPost from "@/pages/BlogPost";
+import Packages from "@/pages/Packages";
+import Security from "@/pages/Security";
 import About from "@/pages/About";
 import IronboundNewark from "@/pages/IronboundNewark";
 import BrazilFlightsNewark from "@/pages/BrazilFlightsNewark";
@@ -97,6 +98,8 @@ function Router() {
 
       <Route path="/blog" component={() => <Layout><BlogList /></Layout>} />
       <Route path="/blog/:slug" component={() => <Layout><BlogPost /></Layout>} />
+      <Route path="/pacotes" component={() => <Layout><Packages /></Layout>} />
+      <Route path="/seguranca" component={() => <Layout><Security /></Layout>} />
       
       <Route path="/my-trips" component={() => <Layout><MyTrips /></Layout>} />
       <Route path="/eticket/:reference" component={ETicket} />
@@ -143,7 +146,10 @@ function MainApp() {
       <Toaster />
       <LanguageSelector />
       <Router />
-      <SafeWrapper><Chatbot /></SafeWrapper>
+      {/* Rodada 11 (1º/dez/2026): Chatbot (Mia) removido — arquivos
+          Chatbot.tsx, lib/chatbot.ts e ConciergePromo.tsx apagados,
+          seção chatbot.* retirada dos locales. Nada da Mia resta na
+          interface pública nem no admin. */}
       <SafeWrapper><CookieConsent /></SafeWrapper>
     </>
   );
