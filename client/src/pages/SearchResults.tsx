@@ -291,21 +291,23 @@ function TierOptionCard({
   return (
     <Card className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-2xl">
       <div className="p-6 md:p-8 space-y-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="inline-flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.18em] text-white bg-blue-600 px-3.5 py-1.5 rounded-full leading-none shadow-xl">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.18em] text-white bg-blue-600 px-3.5 py-1.5 rounded-full leading-none shadow-xl">
               {copy.names[pick.key]}
             </span>
-            <p className="mt-4 text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
+            <div className="ml-auto text-right">
+              <p className="text-sm font-black text-white leading-tight">{offer.airline}</p>
+              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500">{offer.flightNumber}</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
               {formatPrice(offer.price)}
             </p>
             {deltaLabel && (
               <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-amber-400">{deltaLabel}</p>
             )}
-          </div>
-          <div className="text-right shrink-0">
-            <p className="text-sm font-black text-white leading-tight">{offer.airline}</p>
-            <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500">{offer.flightNumber}</p>
           </div>
         </div>
 
