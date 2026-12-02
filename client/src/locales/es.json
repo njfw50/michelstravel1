@@ -358,7 +358,8 @@
       "provenance": "Ofertas de nuestra curaduría: la tarifa de cada tarjeta fue verificada en la fecha indicada. Las tarifas cambian — reconfirmamos todo antes de emitir.",
       "verified_on": "Verificado el {date}",
       "stops_one": "1 parada",
-      "stops_many": "{count} paradas"
+      "stops_many": "{count} paradas",
+      "days": "{count} días"
     },
     "trust": {
       "f1": "Agencia registrada en New Jersey desde 2023",

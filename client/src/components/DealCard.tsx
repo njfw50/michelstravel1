@@ -41,6 +41,9 @@ interface DealCardProps {
     imageUrl?: string;
     stops?: number;
     duration?: string;
+    /* Fase 0 (A13): nº de dias entre ida e volta (null = só ida ou
+       sem datas). O card formata no idioma com home.deals.days. */
+    duration_days?: number | null;
     createdAt?: string;
     /* Opcionais do fallback de pacotes (home): sufixo do preço
        (pacote = total p/ 2, nunca "por pessoa"; null = sem sufixo,
@@ -98,6 +101,13 @@ export function DealCard({ deal }: DealCardProps) {
         : deal.stops === 1
           ? t("home.deals.stops_one")
           : t("home.deals.stops_many", { count: deal.stops });
+
+  /* Fase 0 (A13): duração em dias, no idioma do card; sem dias e
+     sem texto guardado, a linha some (nunca "Varia"). */
+  const durationLabel =
+    deal.duration_days != null
+      ? t("home.deals.days", { count: deal.duration_days })
+      : deal.duration || null;
 
   const verifiedDate = deal.createdAt
     ? new Intl.DateTimeFormat(language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR", {
@@ -195,7 +205,7 @@ export function DealCard({ deal }: DealCardProps) {
                 <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
                   <Plane className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
                   <span>{stopsLabel}</span>
-                  {deal.duration && <span className="text-[#6B7594]">· {deal.duration}</span>}
+                  {durationLabel && <span className="text-[#6B7594]">· {durationLabel}</span>}
                 </div>
               )}
               {deal.airline && (

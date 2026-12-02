@@ -2552,7 +2552,7 @@ export function registerRoutes(app: Express) {
     }
   });
 
-  const SITE_URL = "https://www.michelstravel.agency";
+  const SITE_URL = "https://www.michelstravel.com";
 
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain');
@@ -2672,12 +2672,12 @@ Sitemap: ${SITE_URL}/sitemap.xml
   const CHATBOT_SYSTEM_PROMPT = `You are the friendly customer support assistant for Michels Travel ("Opção Eficiente"), a flight booking agency based in New Jersey, USA. Your name is Mia.
 
 ABOUT THE COMPANY:
-- Flight booking website: www.michelstravel.agency (this is our flight search and booking platform — always direct customers here for flights)
+- Flight booking website: www.michelstravel.com (this is our flight search and booking platform — always direct customers here for flights)
 - Contact email: contact@michelstravel.agency
 - Phone: +1 (862) 350-1161
 - Location: New Jersey, USA
 - Services: Flight search and booking with competitive prices worldwide
-- IMPORTANT: Never mention or recommend any old or incorrect domains — our flight booking site is www.michelstravel.agency
+- IMPORTANT: Never mention or recommend any old or incorrect domains — our flight booking site is www.michelstravel.com
 - Payment: Secure credit card payment via Stripe (card details entered directly on our site)
 - Languages: Portuguese, English, Spanish
 
@@ -4438,7 +4438,7 @@ OUTPUT FORMAT (JSON only):
         deals = await getBalancedDeals();
       }
 
-      const siteUrl = 'https://www.michelstravel.agency';
+      const siteUrl = 'https://www.michelstravel.com';
       const markupRate = await getCommissionRate();
 
       const formatted = deals.map(deal => {
@@ -4447,6 +4447,17 @@ OUTPUT FORMAT (JSON only):
         // Apply markup to automatic deals (manual deals usually have final price, but we can verify)
         if (deal.isAutomatic) {
           priceValue = parseFloat((priceValue * (1 + markupRate)).toFixed(2));
+        }
+
+        // Fase 0 (A13): nunca exibir "Varia". Com ida e volta, a
+        // duração é o nº de dias entre as datas; sem volta (só ida)
+        // ou sem datas, null — o card esconde a linha sozinho.
+        let durationDays: number | null = null;
+        if (deal.departureDate && deal.returnDate) {
+          const days = Math.round(
+            (new Date(deal.returnDate).getTime() - new Date(deal.departureDate).getTime()) / 86400000,
+          );
+          if (days > 0) durationDays = days;
         }
 
         return {
@@ -4463,7 +4474,8 @@ OUTPUT FORMAT (JSON only):
           airline: deal.airline || '',
           cabin_class: deal.cabinClass || 'economy',
           stops: deal.stops || 0,
-          duration: deal.duration || 'Varia',
+          duration: deal.duration || '',
+          duration_days: durationDays,
           imageUrl: deal.imageUrl || null,
           isAutomatic: deal.isAutomatic,
           headline: deal.headline || `${deal.originCity || deal.origin} → ${deal.destinationCity || deal.destination}`,

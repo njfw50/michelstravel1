@@ -145,7 +145,7 @@ if (isGitHubAuthConfigured()) {
         clientSecret: process.env.GITHUB_CLIENT_SECRET!,
         callbackURL: process.env.GITHUB_CALLBACK_URL!,
         scope: ["user:email"],
-        userAgent: "www.michelstravel.agency",
+        userAgent: "www.michelstravel.com",
         allRawEmails: true,
       },
       async (

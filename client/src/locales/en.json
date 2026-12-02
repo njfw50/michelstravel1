@@ -358,7 +358,8 @@
       "provenance": "Deals from our curation: each card's fare was verified on the date shown. Fares change — we reconfirm everything before issuing.",
       "verified_on": "Verified on {date}",
       "stops_one": "1 stop",
-      "stops_many": "{count} stops"
+      "stops_many": "{count} stops",
+      "days": "{count} days"
     },
     "trust": {
       "f1": "Travel agency registered in New Jersey since 2023",

@@ -44,6 +44,7 @@ export interface PublicFeaturedDeal {
   cabin_class: string;
   stops: number;
   duration: string;
+  duration_days: number | null;
   headline: string;
   description: string;
   imageUrl?: string | null;
