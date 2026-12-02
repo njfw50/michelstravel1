@@ -4473,7 +4473,7 @@ OUTPUT FORMAT (JSON only):
           currency: deal.currency || 'USD',
           airline: deal.airline || '',
           cabin_class: deal.cabinClass || 'economy',
-          stops: deal.stops || 0,
+          stops: deal.stops ?? null,
           duration: deal.duration || '',
           duration_days: durationDays,
           imageUrl: deal.imageUrl || null,

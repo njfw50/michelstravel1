@@ -170,6 +170,60 @@ export function resolveAirportCode(raw: string | undefined | null): string | nul
   return null;
 }
 
+const SPOKEN_IATA_HOMOPHONES: Record<string, string> = {
+  "were ewe": "EWR",
+  "ewe r": "EWR",
+  "ew r": "EWR",
+  "e w r": "EWR",
+  "you are": "EWR",
+  "newark": "EWR",
+  "j f k": "JFK",
+  "jeff k": "JFK",
+  "l g a": "LGA",
+  "g r u": "GRU",
+  "g i g": "GIG",
+  "m c o": "MCO",
+  "m i a": "MIA",
+  "l i s": "LIS",
+  "c d g": "CDG",
+};
+
+/** Resolve alternativas de reconhecimento de voz (ex.: "were ewe", "e w r",
+    "Newark") para um aeroporto do cache curado. */
+export function resolveSpokenAirport(transcripts: string[]): PlaceSuggestion | null {
+  for (const raw of transcripts) {
+    if (!raw) continue;
+    const cleaned = normalizeSearchText(raw).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (!cleaned) continue;
+
+    // 1. Dicionário de homófonos de soletração IATA
+    const homophoneIata = SPOKEN_IATA_HOMOPHONES[cleaned];
+    if (homophoneIata) {
+      const hit = CURATED_AIRPORTS.find((a) => a.iata === homophoneIata);
+      if (hit) return toPlace(hit);
+    }
+
+    // 2. Letras soletradas separadas por espaço ("e w r" -> "EWR")
+    const collapsed = cleaned.replace(/\s+/g, "");
+    if (/^[a-z]{3}$/.test(collapsed) && isKnownIata(collapsed)) {
+      const hit = CURATED_AIRPORTS.find((a) => a.iata === collapsed.toUpperCase());
+      if (hit) return toPlace(hit);
+    }
+
+    // 3. Resolução exata por código ou nome de cidade
+    const directCode = resolveAirportCode(cleaned);
+    if (directCode) {
+      const hit = CURATED_AIRPORTS.find((a) => a.iata === directCode);
+      if (hit) return toPlace(hit);
+    }
+
+    // 4. Match único de alta confiança no cache local
+    const matches = searchLocalAirports(cleaned, 2);
+    if (matches.length === 1) return matches[0];
+  }
+  return null;
+}
+
 /** O que o formulário de busca aceita como aeroporto: o IATA resolvido
     do texto digitado, ou o próprio texto quando já são 3 letras (a API
     de tarifas valida o restante). Null = não resolvível — o cliente

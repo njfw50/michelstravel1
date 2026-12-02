@@ -87,6 +87,8 @@ export async function runDealsAutomation() {
             price: cheapest.price.toString() as any,
             currency: cheapest.currency,
             airline: cheapest.airline,
+            stops: typeof cheapest.stops === "number" ? cheapest.stops : null,
+            duration: cheapest.duration || null,
             imageUrl: route.image,
             isAutomatic: true,
             isActive: true,

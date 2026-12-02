@@ -156,30 +156,30 @@ export function DealCard({ deal }: DealCardProps) {
         {/* Content Section - Flexible but balanced */}
         <div className="flex flex-1 flex-col justify-between p-5">
           <div>
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex flex-col">
-                <span className="mb-1 text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+            <div className="mb-4 min-w-0">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
                   {t("home.board.col_price")}
                 </span>
-                <div className="flex items-baseline gap-1.5">
-                  {isFlightDeal && (
-                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
-                      {fromLabel}
-                    </span>
-                  )}
-                  <span className="mt-price text-[28px]">{deal.price}</span>
-                  {deal.priceSuffix !== null && (
-                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
-                      {deal.priceSuffix ?? t("home.board.per_person")}
-                    </span>
-                  )}
-                </div>
+                {isOneWay && (
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-[#3D4EAB]/25 bg-[#3D4EAB]/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3D4EAB]">
+                    {oneWayLabel}
+                  </span>
+                )}
               </div>
-              {isOneWay && (
-                <span className="shrink-0 rounded-full border border-[#3D4EAB]/25 bg-[#3D4EAB]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[#3D4EAB]">
-                  {oneWayLabel}
-                </span>
-              )}
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                {isFlightDeal && (
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+                    {fromLabel}
+                  </span>
+                )}
+                <span className="mt-price text-[26px] leading-none">{deal.price}</span>
+                {deal.priceSuffix !== null && (
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+                    {deal.priceSuffix ?? t("home.board.per_person")}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2 border-t border-[#101E42]/10 pt-3">

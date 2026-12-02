@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
 import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
-import { searchLocalAirports } from "@/lib/airports";
+import { searchLocalAirports, resolveSpokenAirport } from "@/lib/airports";
 
 type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
 
@@ -732,7 +732,24 @@ export default function SeniorTerminal() {
     const recognition = new SpeechRecognition();
     recognition.lang = langVoice[lang];
     recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    recognition.maxAlternatives = 5;
+
+    const notifyVoiceRetry = (heard?: string) => {
+      const msg =
+        lang === "pt"
+          ? heard
+            ? `Ouvi "${heard}", mas não identifiquei o aeroporto. Fale o nome da cidade (ex.: Newark) ou toque na lista abaixo.`
+            : "Não consegui ouvir com clareza. Tente novamente ou digite no campo."
+          : lang === "es"
+            ? heard
+              ? `Escuché "${heard}", pero no identifiqué el aeropuerto. Diga el nombre de la ciudad o elija de la lista.`
+              : "No pude escuchar con claridad. Intente de nuevo o escriba en el campo."
+            : heard
+              ? `I heard "${heard}", but couldn't match an airport. Say the city name (e.g., Newark) or tap a suggestion below.`
+              : "I couldn't hear clearly. Please try again or type in the box.";
+      toast({ title: (t.voiceNotSupported as string) || "Voice", description: msg });
+      speak(msg);
+    };
 
     recognition.onstart = () => {
       setIsListening(true);
@@ -741,9 +758,26 @@ export default function SeniorTerminal() {
     };
 
     recognition.onresult = async (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      console.log("Reconhecido:", transcript);
+      const resultList = event.results?.[0];
+      const alternatives: string[] = resultList
+        ? Array.from({ length: resultList.length }, (_, idx) => resultList[idx]?.transcript || "").filter(Boolean)
+        : [];
+      const transcript = alternatives[0] || "";
+      console.log("Reconhecido:", alternatives);
       
+      if (step === "ask_origin" || step === "destination") {
+        const resolvedPlace = resolveSpokenAirport(alternatives);
+        if (resolvedPlace) {
+          setConfusionCounter(0);
+          if (step === "ask_origin") {
+            handleOriginSelect(resolvedPlace);
+          } else {
+            handleDestSelect(resolvedPlace);
+          }
+          return;
+        }
+      }
+
       let matched = false;
 
       if (step === "ask_class") {
@@ -817,18 +851,43 @@ export default function SeniorTerminal() {
               }
             } else {
               if (data.response) speak(data.response);
-              if (step === "ask_origin") setOriginQuery(transcript);
-              if (step === "destination") setDestQuery(transcript);
+              if (step === "ask_origin") {
+                const retryPlace = resolveSpokenAirport([transcript]);
+                if (retryPlace) handleOriginSelect(retryPlace);
+                else setOriginQuery(transcript);
+              }
+              if (step === "destination") {
+                const retryPlace = resolveSpokenAirport([transcript]);
+                if (retryPlace) handleDestSelect(retryPlace);
+                else setDestQuery(transcript);
+              }
               if (step === "collect_details") setFirstName(transcript);
             }
           } else {
             setConfusionCounter(prev => prev + 1);
+            if (step === "ask_origin" || step === "destination") {
+              setOriginQuery(step === "ask_origin" ? transcript : originQuery);
+              if (step === "destination") setDestQuery(transcript);
+              notifyVoiceRetry(transcript);
+            }
           }
-        } catch (e) { console.error(e); }
+        } catch (e) {
+          console.error(e);
+          notifyVoiceRetry(transcript);
+        }
       }
     };
 
-    recognition.onerror = () => setIsListening(false);
+    recognition.onnomatch = () => {
+      setIsListening(false);
+      notifyVoiceRetry();
+    };
+    recognition.onerror = (event: any) => {
+      setIsListening(false);
+      if (event?.error !== "aborted") {
+        notifyVoiceRetry();
+      }
+    };
     recognition.onend = () => setIsListening(false);
     recognition.start();
   };

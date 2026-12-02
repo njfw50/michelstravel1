@@ -448,7 +448,7 @@ export default function Home() {
                     </Button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
                     {dealsLoading ? (
                       Array.from({ length: 4 }).map((_, i) => (
                         <div key={i} className="h-[430px] animate-pulse rounded-[32px] bg-white/5" />

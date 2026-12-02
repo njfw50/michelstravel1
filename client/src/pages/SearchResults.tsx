@@ -291,9 +291,9 @@ function TierOptionCard({
   return (
     <Card className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-2xl">
       <div className="p-6 md:p-8 space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white bg-blue-600 px-4 py-2 rounded-full shadow-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="inline-flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.18em] text-white bg-blue-600 px-3.5 py-1.5 rounded-full leading-none shadow-xl">
               {copy.names[pick.key]}
             </span>
             <p className="mt-4 text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
@@ -657,7 +657,7 @@ export default function SearchResults() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-[9px] font-black uppercase tracking-[0.4em] text-blue-400 px-4 py-2 bg-blue-500/10 border border-blue-500/20 rounded-full shadow-xl shadow-blue-500/5">
+                  <span className="inline-flex items-center whitespace-nowrap text-[9px] font-black uppercase tracking-[0.25em] text-blue-400 px-3.5 py-1.5 bg-blue-500/10 border border-blue-500/20 rounded-full leading-none shadow-xl shadow-blue-500/5">
                     {t("results.senior_badge")}
                   </span>
                   {flights && flights.length > 0 && (
@@ -756,9 +756,9 @@ export default function SearchResults() {
 
                 {/* P0-1: funil de 3 opções — a apresentação única de venda. */}
                 {tiers.length > 0 && (
-                  <section className="mb-8 space-y-6">
-                    <div>
-                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+                  <section className="mb-8 space-y-6 scroll-mt-[108px] md:scroll-mt-[124px]">
+                    <div className="pt-1">
+                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
                         {TIER_COPY[tierLangValue].sectionTitle}
                       </h2>
                       <p className="mt-2 text-sm font-medium text-slate-400">
