@@ -12,9 +12,13 @@ import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
 import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
-import { searchLocalAirports, resolveSpokenAirport } from "@/lib/airports";
+import {
+  searchLocalAirports,
+  resolveSpokenAirports,
+  PlaceSuggestion,
+} from "@/lib/airports";
 
-type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
+type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "search_error" | "offer" | "collect_details" | "checkout";
 
 type Leg = { originQuery: string; originIata: string; destQuery: string; destIata: string; travelDate: string };
 
@@ -119,7 +123,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_searching: "Nossa inteligência está procurando os melhores voos para você. Aguarde um momento.",
     v_foundFlights: "Encontramos excelentes voos. Escolha o seu preferido.",
     v_foundRT: "Encontramos excelentes opções. Primeiro, escolha o voo de ida.",
-    v_noFlights: "Desculpe, não encontrei voos para esta rota. Vamos tentar novamente?",
+    v_noFlights: "Não encontrei voos disponíveis para essa data e rota. Quer tentar outra data ou aeroporto?",
+    v_providerError: "Não consegui consultar as tarifas agora. Tente de novo em instantes ou fale com a gente no WhatsApp (862) 350-1161.",
+    v_invalidQuery: "Preciso confirmar o aeroporto exato de saída e chegada antes de buscar os voos.",
+    retrySearchBtn: "Tentar buscar novamente",
     v_selectReturn: "Excelente. Agora escolha o seu voo de volta.",
     v_payment: "Conectando ao sistema de pagamento seguro.",
     v_cardReady: "Pronto. Agora insira os dados do cartão para concluir.",
@@ -237,7 +244,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_searching: "Searching the best flights for you now. Please wait.",
     v_foundFlights: "Found great options. Choose your favorite.",
     v_foundRT: "Great options. Choose your outbound flight first.",
-    v_noFlights: "No flights found. Try again?",
+    v_noFlights: "I didn't find any available flights for that route and date. Would you like to try another date or airport?",
+    v_providerError: "I couldn't check flight fares right now. Please try again in a moment or message us on WhatsApp at (862) 350-1161.",
+    v_invalidQuery: "I need to confirm the exact departure and arrival airport before searching for flights.",
+    retrySearchBtn: "Try searching again",
     v_selectReturn: "Excellent. Choose your return flight.",
     v_payment: "Connecting to secure payment.",
     v_cardReady: "Enter card details to finish.",
@@ -355,7 +365,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_searching: "Buscando los mejores vuelos. Espere.",
     v_foundFlights: "Encontramos vuelos excelentes.",
     v_foundRT: "Elija primero su vuelo de ida.",
-    v_noFlights: "No hay vuelos. ¿Intentar de nuevo?",
+    v_noFlights: "No encontré vuelos disponibles para esa ruta y fecha. ¿Quieres probar con otra fecha o aeropuerto?",
+    v_providerError: "No pude consultar las tarifas en este momento. Inténtalo de nuevo en unos instantes o escríbenos por WhatsApp al (862) 350-1161.",
+    v_invalidQuery: "Necesito confirmar el aeropuerto exacto de salida y llegada antes de buscar los vuelos.",
+    retrySearchBtn: "Intentar buscar de nuevo",
     v_selectReturn: "Elija su vuelo de regreso.",
     v_payment: "Conectando al sistema seguro.",
     v_cardReady: "Ingrese datos de tarjeta.",
@@ -397,18 +410,21 @@ const STEP_LABELS: Record<Lang, Record<FlowStep, string>> = {
     greeting: "Início", ask_origin: "Origem", destination: "Destino", dates: "Datas",
     ask_passengers: "Viajantes", ask_class: "Classe", ask_return_intention: "Volta",
     return_date: "Data da volta", ask_multi_intention: "Outra cidade", searching: "Buscando",
+    search_error: "Erro na busca",
     offer: "Escolha o voo", collect_details: "Seus dados", checkout: "Pagamento",
   },
   en: {
     greeting: "Start", ask_origin: "Origin", destination: "Destination", dates: "Dates",
     ask_passengers: "Travelers", ask_class: "Class", ask_return_intention: "Return",
     return_date: "Return date", ask_multi_intention: "Another city", searching: "Searching",
+    search_error: "Search error",
     offer: "Choose your flight", collect_details: "Your details", checkout: "Payment",
   },
   es: {
     greeting: "Inicio", ask_origin: "Origen", destination: "Destino", dates: "Fechas",
     ask_passengers: "Viajeros", ask_class: "Clase", ask_return_intention: "Vuelta",
     return_date: "Fecha de vuelta", ask_multi_intention: "Otra ciudad", searching: "Buscando",
+    search_error: "Error de búsqueda",
     offer: "Elija su vuelo", collect_details: "Sus datos", checkout: "Pago",
   },
 };
@@ -424,6 +440,7 @@ const PREV_STEP: Record<FlowStep, FlowStep | null> = {
   return_date: "ask_return_intention",
   ask_multi_intention: "ask_return_intention",
   searching: null,
+  search_error: "ask_origin",
   offer: "ask_multi_intention",
   collect_details: "offer",
   checkout: "collect_details",
@@ -590,6 +607,7 @@ export default function SeniorTerminal() {
   const [offerPage, setOfferPage] = useState(0);
   const [selectedOutboundSlice, setSelectedOutboundSlice] = useState<any>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchErrorMsg, setSearchErrorMsg] = useState<string | null>(null);
   const [bookingData, setBookingData] = useState<{ clientSecret: string; bookingId: number; referenceCode: string; amount: number; currency: string } | null>(null);
 
   const [, setLocation] = useLocation();
@@ -646,6 +664,131 @@ export default function SeniorTerminal() {
   // e avança direto.
   type ConfirmKind = "origin" | "destination" | "dates" | "return_date" | "passengers";
   const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+
+  const [disambiguateState, setDisambiguateState] = useState<{
+    targetStep: "ask_origin" | "destination";
+    cityLabel: string;
+    options: PlaceSuggestion[];
+    recommendedOption: PlaceSuggestion | null;
+    silenceCount: number;
+  } | null>(null);
+
+  /** Short tap label: "São Paulo/Guarulhos International" -> "Guarulhos"; "LaGuardia" -> "LaGuardia". */
+  const shortAirportLabel = (place: PlaceSuggestion): string => {
+    const afterSlash = (place.name || "").split("/").pop() || place.name;
+    return afterSlash.replace(/ International$/i, "").trim() || place.name;
+  };
+
+  const isInternationalLeg = (
+    targetStep: "ask_origin" | "destination",
+    options: PlaceSuggestion[],
+  ): PlaceSuggestion | null => {
+    const pairedIata = targetStep === "destination" ? originIata : destIata;
+    if (!pairedIata) return null;
+    // Detect cross-border pair (e.g. US origin EWR + Brazilian destination São Paulo -> GRU)
+    const optionCountries = new Set(options.map((o) => (o.countryName || "").toLowerCase()));
+    const pairedLocal = searchLocalAirports(pairedIata, 1)[0];
+    if (
+      pairedLocal &&
+      pairedLocal.countryName &&
+      !optionCountries.has(pairedLocal.countryName.toLowerCase())
+    ) {
+      // International hub heuristic: GRU for São Paulo, JFK for New York, LHR for London
+      const intlHubPriority = ["GRU", "JFK", "LHR", "CDG", "GIG", "EZE"];
+      const hub = options.find((o) => intlHubPriority.includes(o.iataCode.toUpperCase()));
+      return hub || options[0];
+    }
+    return null;
+  };
+
+  const enterDisambiguation = (
+    targetStep: "ask_origin" | "destination",
+    cityLabel: string,
+    options: PlaceSuggestion[],
+  ) => {
+    const recommended = isInternationalLeg(targetStep, options);
+    setDisambiguateState({
+      targetStep,
+      cityLabel,
+      options,
+      recommendedOption: recommended,
+      silenceCount: 0,
+    });
+
+    if (recommended) {
+      const prompt =
+        lang === "pt"
+          ? `Para voos internacionais, o aeroporto é ${shortAirportLabel(recommended)} (${recommended.iataCode}). Tudo bem seguir com ${recommended.iataCode}?`
+          : lang === "es"
+            ? `Para vuelos internacionales, el aeropuerto es ${shortAirportLabel(recommended)} (${recommended.iataCode}). ¿Seguimos con ${recommended.iataCode}?`
+            : `For international flights, the airport is ${shortAirportLabel(recommended)} (${recommended.iataCode}). Is it okay to continue with ${recommended.iataCode}?`;
+      speak(prompt);
+    } else {
+      const listText = options.map((o) => `${shortAirportLabel(o)} (${o.iataCode})`).join(", ");
+      const prompt =
+        lang === "pt"
+          ? `${cityLabel} tem mais de um aeroporto principal: ${listText}. Qual você prefere?`
+          : lang === "es"
+            ? `${cityLabel} tiene más de un aeropuerto principal: ${listText}. ¿Cuál prefieres?`
+            : `${cityLabel} has multiple main airports: ${listText}. Which one do you prefer?`;
+      speak(prompt);
+    }
+  };
+
+  const matchDisambiguationChoice = (
+    transcripts: string[],
+    current: NonNullable<typeof disambiguateState>,
+  ): PlaceSuggestion | null => {
+    for (const raw of transcripts) {
+      const norm = raw.toLowerCase().trim();
+      if (!norm) continue;
+      if (
+        current.recommendedOption &&
+        /\b(sim|yes|si|sí|ok|pode|tudo bem|confirm)\b/.test(norm)
+      ) {
+        return current.recommendedOption;
+      }
+      if (
+        current.recommendedOption &&
+        current.options.length === 2 &&
+        /\b(nao|não|no|outro|other)\b/.test(norm)
+      ) {
+        return (
+          current.options.find((o) => o.iataCode !== current.recommendedOption!.iataCode) ||
+          null
+        );
+      }
+      // Only tokens UNIQUE to one option may match. The Gem's version matched
+      // any name token, so "paulo" and "international" (shared by GRU and CGH)
+      // silently picked the first option (GRU) when the user repeated "São Paulo".
+      const optionTokens = current.options.map((o) =>
+        new Set(
+          o.name
+            .toLowerCase()
+            .split(/[\s/()-]+/)
+            .filter((w) => w.length >= 4),
+        ),
+      );
+      const tokenOwners = new Map<string, number>();
+      for (const set of optionTokens) {
+        for (const tok of set) tokenOwners.set(tok, (tokenOwners.get(tok) || 0) + 1);
+      }
+      for (let oi = 0; oi < current.options.length; oi++) {
+        const opt = current.options[oi];
+        const iata = opt.iataCode.toLowerCase();
+        const uniqueTokens = [...optionTokens[oi]].filter((tok) => tokenOwners.get(tok) === 1);
+        if (
+          norm.includes(iata) ||
+          norm.replace(/\s+/g, "").includes(iata) ||
+          (iata === "gru" && norm.includes("cumbica")) ||
+          uniqueTokens.some((tok) => norm.includes(tok))
+        ) {
+          return opt;
+        }
+      }
+    }
+    return null;
+  };
 
   // Monitorar blocos para comandos de voz do admin
   useEffect(() => {
@@ -765,15 +908,51 @@ export default function SeniorTerminal() {
       const transcript = alternatives[0] || "";
       console.log("Reconhecido:", alternatives);
       
+      if (disambiguateState) {
+        const chosen = matchDisambiguationChoice(alternatives, disambiguateState);
+        if (chosen) {
+          const target = disambiguateState.targetStep;
+          setDisambiguateState(null);
+          setConfusionCounter(0);
+          if (target === "ask_origin") {
+            handleOriginSelect(chosen);
+          } else {
+            handleDestSelect(chosen);
+          }
+          return;
+        }
+        const nextSilence = disambiguateState.silenceCount + 1;
+        setDisambiguateState({ ...disambiguateState, silenceCount: nextSilence });
+        if (nextSilence === 1) {
+          const optNames = disambiguateState.options
+            .map((o) => `${shortAirportLabel(o)} (${o.iataCode})`)
+            .join(" ou ");
+          const reprompt =
+            lang === "pt"
+              ? `Não ouvi sua resposta. Toque em ${optNames} na tela, ou diga o nome do aeroporto.`
+              : lang === "es"
+                ? `No escuché su respuesta. Toque ${optNames} en la pantalla, o diga el nombre del aeropuerto.`
+                : `I didn't hear your choice. Tap ${optNames} on screen, or say the airport name.`;
+          speak(reprompt);
+        }
+        // On 2nd non-answer: keep tap buttons pinned on screen with microphone paused (no endless loop)
+        return;
+      }
+
       if (step === "ask_origin" || step === "destination") {
-        const resolvedPlace = resolveSpokenAirport(alternatives);
-        if (resolvedPlace) {
+        const spokenResult = resolveSpokenAirports(alternatives);
+        if (spokenResult.kind === "single") {
           setConfusionCounter(0);
           if (step === "ask_origin") {
-            handleOriginSelect(resolvedPlace);
+            handleOriginSelect(spokenResult.place);
           } else {
-            handleDestSelect(resolvedPlace);
+            handleDestSelect(spokenResult.place);
           }
+          return;
+        }
+        if (spokenResult.kind === "ambiguous") {
+          setConfusionCounter(0);
+          enterDisambiguation(step, spokenResult.cityLabel, spokenResult.options);
           return;
         }
       }
@@ -851,15 +1030,18 @@ export default function SeniorTerminal() {
               }
             } else {
               if (data.response) speak(data.response);
-              if (step === "ask_origin") {
-                const retryPlace = resolveSpokenAirport([transcript]);
-                if (retryPlace) handleOriginSelect(retryPlace);
-                else setOriginQuery(transcript);
-              }
-              if (step === "destination") {
-                const retryPlace = resolveSpokenAirport([transcript]);
-                if (retryPlace) handleDestSelect(retryPlace);
-                else setDestQuery(transcript);
+              if (step === "ask_origin" || step === "destination") {
+                const retryResult = resolveSpokenAirports([transcript]);
+                if (retryResult.kind === "single") {
+                  if (step === "ask_origin") handleOriginSelect(retryResult.place);
+                  else handleDestSelect(retryResult.place);
+                } else if (retryResult.kind === "ambiguous") {
+                  enterDisambiguation(step, retryResult.cityLabel, retryResult.options);
+                } else {
+                  // Never advance or leave raw city text without IATA; keep user on airport step
+                  if (step === "ask_origin") setOriginQuery(transcript);
+                  else setDestQuery(transcript);
+                }
               }
               if (step === "collect_details") setFirstName(transcript);
             }
@@ -905,7 +1087,11 @@ export default function SeniorTerminal() {
       try {
         const res = await fetch(`/api/places/search?query=${encodeURIComponent(query)}`);
         const data = await res.json();
-        const apiResults: any[] = Array.isArray(data) ? data : [];
+        const apiResults: any[] = Array.isArray(data)
+          ? data
+          : data?.status === "ok" && Array.isArray(data.places)
+            ? data.places
+            : [];
         if (apiResults.length > 0) {
           const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
           setter([
@@ -926,7 +1112,11 @@ export default function SeniorTerminal() {
       try {
         const res = await fetch(`/api/places/search?query=${encodeURIComponent(query)}`);
         const data = await res.json();
-        const apiResults: any[] = Array.isArray(data) ? data : [];
+        const apiResults: any[] = Array.isArray(data)
+          ? data
+          : data?.status === "ok" && Array.isArray(data.places)
+            ? data.places
+            : [];
         if (apiResults.length > 0) {
           const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
           setter([
@@ -962,6 +1152,15 @@ export default function SeniorTerminal() {
   };
 
   const handleSearchFlights = async () => {
+    if (!originIata || !destIata) {
+      const msg = t.v_invalidQuery as string;
+      toast({ title: t.toastOops as string, description: msg, variant: "destructive" });
+      speak(msg);
+      setStep(!originIata ? "ask_origin" : "destination");
+      return;
+    }
+
+    setSearchErrorMsg(null);
     setStep("searching");
     setIsSearching(true);
     speak(t.v_searching as string);
@@ -976,18 +1175,52 @@ export default function SeniorTerminal() {
         if (tripType === "round-trip" && returnDate) { url += `&returnDate=${returnDate}`; }
       }
       const res = await fetch(url);
-      const flights = await res.json();
-      if (flights && flights.length > 0) {
+      const payload = await res.json();
+
+      if (payload?.status === "invalid_query") {
+        const msg = t.v_invalidQuery as string;
+        toast({ title: t.toastOops as string, description: msg, variant: "destructive" });
+        speak(msg);
+        setStep(payload.field === "destination" ? "destination" : "ask_origin");
+        return;
+      }
+
+      if (!res.ok || payload?.status === "provider_error") {
+        const errMsg = t.v_providerError as string;
+        setSearchErrorMsg(errMsg);
+        toast({ title: t.toastOops as string, description: errMsg, variant: "destructive" });
+        speak(errMsg);
+        setStep("search_error");
+        return;
+      }
+
+      const flights = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.offers)
+          ? payload.offers
+          : [];
+
+      if (flights.length > 0) {
         setFetchedFlights(flights.sort((a: any, b: any) => parseFloat(a.price) - parseFloat(b.price)));
         setOfferPage(0);
         setSelectedOutboundSlice(null);
         setStep("offer");
         speak(tripType === "round-trip" ? t.v_foundRT as string : t.v_foundFlights as string);
       } else {
-        toast({ title: t.toastOops as string, description: t.v_noFlights as string, variant: "destructive" });
-        setStep("greeting"); speak(t.v_noFlights as string);
+        const noOffersMsg = t.v_noFlights as string;
+        toast({ title: t.toastOops as string, description: noOffersMsg, variant: "destructive" });
+        setStep("ask_origin");
+        speak(noOffersMsg);
       }
-    } catch (e) { setStep("greeting"); } finally { setIsSearching(false); }
+    } catch (e) {
+      const errMsg = t.v_providerError as string;
+      setSearchErrorMsg(errMsg);
+      toast({ title: t.toastOops as string, description: errMsg, variant: "destructive" });
+      speak(errMsg);
+      setStep("search_error");
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   const createBooking = async (flight: any) => {
@@ -1024,7 +1257,9 @@ export default function SeniorTerminal() {
   // Voltar primeiro desfaz a escolha da ida (volta à lista de ida);
   // depois volta à pergunta anterior (data da volta p/ ida-e-volta,
   // "outra cidade?" p/ só ida). Durante a busca não há Voltar.
-  const stepNumber = STEP_ORDER.indexOf(step) + 1;
+  // The error screen is the searching step in an error state, not a 14th
+  // step — keep its number on the searching position instead of 0.
+  const stepNumber = (step === "search_error" ? STEP_ORDER.indexOf("searching") : STEP_ORDER.indexOf(step)) + 1;
   const stepPromptText = (s: FlowStep): string => {
     switch (s) {
       case "greeting": return t.v_welcome as string;
@@ -1037,6 +1272,7 @@ export default function SeniorTerminal() {
       case "return_date": return t.v_yesReturn as string;
       case "ask_multi_intention": return t.v_askMulti as string;
       case "searching": return t.v_searching as string;
+      case "search_error": return t.v_providerError as string;
       case "offer": return t.v_foundFlights as string;
       case "collect_details": return t.v_askName as string;
       case "checkout": return t.v_cardReady as string;
@@ -1382,6 +1618,49 @@ export default function SeniorTerminal() {
            </div>
          )}
 
+         {disambiguateState && step === disambiguateState.targetStep && (
+           <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
+             <h2 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
+               {disambiguateState.cityLabel} {lang === "pt" ? "tem mais de um aeroporto. Qual você prefere?" : lang === "es" ? "tiene más de un aeropuerto. ¿Cuál prefieres?" : "has more than one airport. Which one do you prefer?"}
+             </h2>
+             <div className="grid grid-cols-1 gap-4">
+               {disambiguateState.options.map((opt) => {
+                 const isRecommended = disambiguateState.recommendedOption?.iataCode === opt.iataCode;
+                 const label = disambiguateState.recommendedOption
+                   ? isRecommended
+                     ? `${lang === "pt" ? "Sim, " : lang === "es" ? "Sí, " : "Yes, "}${shortAirportLabel(opt)} (${opt.iataCode})`
+                     : disambiguateState.options.length === 2
+                       ? `${lang === "pt" ? "Não, " : lang === "es" ? "No, " : "No, "}${shortAirportLabel(opt)} (${opt.iataCode})`
+                       : `${shortAirportLabel(opt)} (${opt.iataCode})`
+                   : `${shortAirportLabel(opt)} (${opt.iataCode})`;
+                 return (
+                   <Button
+                     key={opt.id}
+                     onClick={() => {
+                       const target = disambiguateState.targetStep;
+                       setDisambiguateState(null);
+                       setConfusionCounter(0);
+                       if (target === "ask_origin") handleOriginSelect(opt);
+                       else handleDestSelect(opt);
+                     }}
+                     className={`min-h-[56px] h-auto py-4 px-6 text-xl sm:text-2xl font-extrabold rounded-2xl shadow-xl ${isRecommended ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-600"}`}
+                   >
+                     {label}
+                   </Button>
+                 );
+               })}
+             </div>
+             {disambiguateState.silenceCount >= 2 && (
+               <p className="text-lg sm:text-2xl text-slate-400">
+                 {lang === "pt" ? "Prefere falar com uma pessoa? " : lang === "es" ? "¿Prefieres hablar con una persona? " : "Prefer to talk to a person? "}
+                 <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 hover:text-emerald-300 underline">
+                   {AGENCY_WHATSAPP_DISPLAY}
+                 </a>
+               </p>
+             )}
+           </div>
+         )}
+
          {step === "dates" && (
            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{currentLeg > 1 ? (t.dateN as any)(currentLeg) : t.dateIda as string}</h2>
@@ -1429,6 +1708,20 @@ export default function SeniorTerminal() {
              </div>
              <h2 className="text-3xl sm:text-4xl font-bold text-white">{t.searching as string}</h2>
              <p className="text-lg sm:text-2xl text-slate-400">{t.searchDesc as string}</p>
+           </div>
+         )}
+
+         {step === "search_error" && (
+           <div className="w-full max-w-2xl text-center space-y-8 mt-senior-step">
+             <h2 className="text-3xl sm:text-4xl font-bold text-white leading-tight">{searchErrorMsg || (t.v_providerError as string)}</h2>
+             <Button onClick={handleSearchFlights} className="min-h-[56px] h-auto py-4 px-10 text-2xl font-extrabold bg-blue-600 hover:bg-blue-500 text-white rounded-2xl shadow-xl">
+               {t.retrySearchBtn as string}
+             </Button>
+             <p className="text-lg sm:text-2xl text-slate-400">
+               <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 hover:text-emerald-300 underline">
+                 {AGENCY_WHATSAPP_DISPLAY}
+               </a>
+             </p>
            </div>
          )}
 

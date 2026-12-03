@@ -1141,8 +1141,9 @@ export default function Booking() {
 
               const altRes = await fetch(`/api/flights/search?${qs.toString()}`);
               const altData = await altRes.json();
-              if (Array.isArray(altData) && altData.length > 0) {
-                const best = altData[0];
+              const altOffers = Array.isArray(altData) ? altData : altData?.offers || [];
+              if (altOffers.length > 0) {
+                const best = altOffers[0];
                 setFlight(best);
                 setFlightLoading(false);
                 setFlightError(null);

@@ -102,7 +102,7 @@ export function LocationSearch({
       const res = await fetch(`/api/places/search?query=${encodeURIComponent(searchQuery)}`);
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
-      const apiResults: Place[] = Array.isArray(data) ? data : [];
+      const apiResults: Place[] = Array.isArray(data) ? data : data?.status === "ok" && Array.isArray(data.places) ? data.places : [];
       if (apiResults.length > 0) {
         const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
         setResults([

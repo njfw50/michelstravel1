@@ -78,6 +78,76 @@ export function setTestModeCache(value: boolean) {
   _currentTestMode = value;
 }
 
+export type DuffelProviderErrorCode =
+  | "missing_api_token"
+  | "invalid_access_token"
+  | "validation_error"
+  | "rate_limit_exceeded"
+  | "http_5xx"
+  | "network_error";
+
+export type FlightSearchResult =
+  | {
+      status: "ok";
+      offers: FlightOffer[];
+      offerRequestId: string;
+      liveMode: boolean;
+    }
+  | {
+      status: "no_offers";
+      offers: [];
+      offerRequestId: string;
+      liveMode: boolean;
+    }
+  | {
+      status: "invalid_query";
+      offers: [];
+      offerRequestId: null;
+      liveMode: boolean;
+      code: string;
+      field?: string;
+      message: string;
+    }
+  | {
+      status: "provider_error";
+      offers: [];
+      offerRequestId: null;
+      liveMode: boolean;
+      code: DuffelProviderErrorCode;
+      retryable: boolean;
+      requestId?: string;
+      message: string;
+    };
+
+export type PlaceSearchResult =
+  | {
+      status: "ok";
+      places: any[];
+      liveMode: boolean;
+    }
+  | {
+      status: "no_offers";
+      places: [];
+      liveMode: boolean;
+    }
+  | {
+      status: "invalid_query";
+      places: [];
+      liveMode: boolean;
+      code: string;
+      field?: string;
+      message: string;
+    }
+  | {
+      status: "provider_error";
+      places: [];
+      liveMode: boolean;
+      code: DuffelProviderErrorCode;
+      retryable: boolean;
+      requestId?: string;
+      message: string;
+    };
+
 export function getActiveToken(): string {
   if (_currentTestMode) {
     return getTestToken();
@@ -90,7 +160,61 @@ export function getActiveToken(): string {
 
 function getActiveDuffelClient(): Duffel {
   const token = getActiveToken();
-  return new Duffel({ token: token || "mock_token" });
+  if (!token) throw new Error("Duffel token is not configured.");
+  return new Duffel({ token });
+}
+
+function classifyDuffelError(error: any): {
+  code: DuffelProviderErrorCode;
+  retryable: boolean;
+  requestId?: string;
+  message: string;
+} {
+  const status: number | undefined =
+    error?.meta?.status ?? error?.status ?? error?.response?.status;
+  const requestId: string | undefined =
+    error?.meta?.request_id ??
+    error?.headers?.["x-request-id"] ??
+    error?.response?.headers?.get?.("x-request-id");
+
+  if (status === 401 || status === 403) {
+    return {
+      code: "invalid_access_token",
+      retryable: false,
+      requestId,
+      message: "Flight provider authentication failed.",
+    };
+  }
+  if (status === 422) {
+    return {
+      code: "validation_error",
+      retryable: false,
+      requestId,
+      message: "Invalid flight search parameters rejected by provider.",
+    };
+  }
+  if (status === 429) {
+    return {
+      code: "rate_limit_exceeded",
+      retryable: true,
+      requestId,
+      message: "Flight provider rate limit exceeded. Please retry shortly.",
+    };
+  }
+  if (typeof status === "number" && status >= 500 && status <= 599) {
+    return {
+      code: "http_5xx",
+      retryable: status === 503 || status === 504 || status === 502 || status === 500,
+      requestId,
+      message: "Flight provider temporarily unavailable.",
+    };
+  }
+  return {
+    code: "network_error",
+    retryable: true,
+    requestId,
+    message: "Network or timeout error while contacting flight provider.",
+  };
 }
 
 const headers = () => ({
@@ -454,13 +578,49 @@ export async function catalogAvailableOffers(
   return buildFlightCatalogOrder([...validatedOffers, ...trustedTail]).slice(0, limit);
 }
 
-export async function searchFlights(params: FlightSearchParams): Promise<FlightOffer[]> {
-  try {
-    const token = getActiveToken();
-    if (!token) {
-      console.warn("No Duffel token available");
-      return []; 
-    }
+export async function searchFlights(params: FlightSearchParams): Promise<FlightSearchResult> {
+  const liveMode = !_currentTestMode;
+  const origin = (params.origin || "").trim().toUpperCase();
+  const destination = (params.destination || "").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(origin)) {
+    return {
+      status: "invalid_query",
+      offers: [],
+      offerRequestId: null,
+      liveMode,
+      code: "invalid_iata",
+      field: "origin",
+      message: "Origin must be a valid 3-letter IATA airport code.",
+    };
+  }
+  if (!/^[A-Z]{3}$/.test(destination)) {
+    return {
+      status: "invalid_query",
+      offers: [],
+      offerRequestId: null,
+      liveMode,
+      code: "invalid_iata",
+      field: "destination",
+      message: "Destination must be a valid 3-letter IATA airport code.",
+    };
+  }
+
+  const token = getActiveToken();
+  if (!token) {
+    console.warn("No Duffel token available");
+    return {
+      status: "provider_error",
+      offers: [],
+      offerRequestId: null,
+      liveMode,
+      code: "missing_api_token",
+      retryable: false,
+      message: "Flight search provider token is not configured.",
+    };
+  }
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
 
     console.log(`Searching Duffel (${_currentTestMode ? 'TEST' : 'LIVE'} mode) with params:`, params);
 
@@ -633,31 +793,65 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightO
       }
     }
 
-    return Array.from(deduped.values());
-  } catch (error) {
-    console.error("Duffel API Error:", error);
-    return [];
+      const finalOffers = Array.from(deduped.values());
+      const reqId = (offerRequest as any)?.data?.id || "";
+      if (finalOffers.length === 0) {
+        return {
+          status: "no_offers",
+          offers: [],
+          offerRequestId: reqId,
+          liveMode,
+        };
+      }
+      return {
+        status: "ok",
+        offers: finalOffers,
+        offerRequestId: reqId,
+        liveMode,
+      };
+    } catch (error) {
+      const classified = classifyDuffelError(error);
+      console.error(`Duffel API Error (attempt ${attempt + 1}):`, classified.code, classified.requestId || "");
+      if (classified.retryable && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+      return {
+        status: "provider_error",
+        offers: [],
+        offerRequestId: null,
+        liveMode,
+        code: classified.code,
+        retryable: classified.retryable,
+        requestId: classified.requestId,
+        message: classified.message,
+      };
+    }
   }
+
+  return {
+    status: "provider_error",
+    offers: [],
+    offerRequestId: null,
+    liveMode,
+    code: "network_error",
+    retryable: true,
+    message: "Flight search provider failed after retry.",
+  };
+}
+
+/** Internal callers that still want a plain FlightOffer[] (featured/promo,
+    assistant flow, live-session search, deals automation). Non-ok results
+    unwrap to [] — same fail-silent behavior as before P0. */
+export async function searchFlightOffers(params: FlightSearchParams): Promise<FlightOffer[]> {
+  const result = await searchFlights(params);
+  return result.status === "ok" ? result.offers : [];
 }
 
 export async function getFlight(id: string): Promise<FlightOffer | null> {
   try {
     const token = getActiveToken();
-    if (!token) {
-      return {
-        id: id,
-        airline: "Mock Airline",
-        flightNumber: "MK123",
-        departureTime: new Date().toISOString(),
-        arrivalTime: new Date(Date.now() + 3600000 * 4).toISOString(),
-        duration: "PT4H",
-        price: 450,
-        currency: "USD",
-        stops: 0,
-        expiresAt: null,
-        logoUrl: null,
-      };
-    }
+    if (!token) return null;
 
     const duffel = getActiveDuffelClient();
     const offer = await duffel.offers.get(id, { return_available_services: true });
@@ -792,42 +986,95 @@ export async function getFlight(id: string): Promise<FlightOffer | null> {
   }
 }
 
-export async function searchPlaces(query: string) {
+export async function searchPlaces(query: string): Promise<PlaceSearchResult> {
+  const liveMode = !_currentTestMode;
+  const trimmed = (query || "").trim();
+  if (!trimmed) {
+    return {
+      status: "invalid_query",
+      places: [],
+      liveMode,
+      code: "empty_query",
+      field: "query",
+      message: "Search query is required.",
+    };
+  }
+  const token = getActiveToken();
+  if (!token) {
+    return {
+      status: "provider_error",
+      places: [],
+      liveMode,
+      code: "missing_api_token",
+      retryable: false,
+      message: "Places provider token is not configured.",
+    };
+  }
   try {
-    if (!getActiveToken()) return [];
-
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = trimmed.toLowerCase();
     const cached = placeSuggestionsCache.get(normalizedQuery);
     if (cached && Date.now() - cached.timestamp < PLACE_SUGGESTIONS_TTL) {
-      return cached.results;
+      return cached.results.length > 0
+        ? { status: "ok", places: cached.results, liveMode }
+        : { status: "no_offers", places: [], liveMode };
     }
 
     const response = await fetch(
-      `https://api.duffel.com/places/suggestions?query=${encodeURIComponent(query)}`,
+      `https://api.duffel.com/places/suggestions?query=${encodeURIComponent(trimmed)}`,
       { headers: headers() }
     );
 
+    const requestId = response.headers.get("x-request-id") || undefined;
     if (!response.ok) {
-        console.error(`Duffel Places API error: ${response.status} ${response.statusText}`);
-        const body = await response.text();
-        console.error("Duffel Response Body:", body);
-        return [];
+      console.error(`Duffel Places API error: ${response.status} ${response.statusText}`);
+      const body = await response.text();
+      console.error("Duffel Response Body:", body);
+      const classified = classifyDuffelError({ status: response.status, requestId });
+      return {
+        status: "provider_error",
+        places: [],
+        liveMode,
+        code: classified.code,
+        retryable: classified.retryable,
+        requestId,
+        message: classified.message,
+      };
     }
 
     const data = await response.json();
-    const results = data.data.map((place: any) => ({
+    const results = (Array.isArray(data?.data) ? data.data : []).map((place: any) => ({
       id: place.id,
       name: place.name,
       iataCode: place.iata_code,
       cityName: place.city_name,
       countryName: place.country_name,
-      type: place.type 
+      type: place.type,
     }));
     placeSuggestionsCache.set(normalizedQuery, { timestamp: Date.now(), results });
-    return results;
+    if (results.length === 0) {
+      return {
+        status: "no_offers",
+        places: [],
+        liveMode,
+      };
+    }
+    return {
+      status: "ok",
+      places: results,
+      liveMode,
+    };
   } catch (error) {
-    console.error("Duffel searchPlaces Error:", error);
-    return [];
+    const classified = classifyDuffelError(error);
+    console.error("Duffel searchPlaces Error:", classified.code);
+    return {
+      status: "provider_error",
+      places: [],
+      liveMode,
+      code: classified.code,
+      retryable: classified.retryable,
+      requestId: classified.requestId,
+      message: classified.message,
+    };
   }
 }
 

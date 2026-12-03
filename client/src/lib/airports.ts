@@ -224,6 +224,59 @@ export function resolveSpokenAirport(transcripts: string[]): PlaceSuggestion | n
   return null;
 }
 
+/** Returns all curated airports matching an ambiguous multi-airport city
+    (e.g., "São Paulo" -> [GRU, CGH], "New York" -> [JFK, LGA],
+    "London" -> [LHR, LGW]) without guessing silently. */
+export function findAmbiguousAirports(transcripts: string[]): PlaceSuggestion[] {
+  for (const raw of transcripts) {
+    if (!raw) continue;
+    const cleaned = normalizeSearchText(raw)
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleaned.length < 2) continue;
+
+    // Exact city or alias match across CURATED_AIRPORTS
+    const cityMatches = CURATED_AIRPORTS.filter(
+      (a) =>
+        normalizeSearchText(a.city) === cleaned ||
+        (a.aliases || []).some((al) => normalizeSearchText(al) === cleaned),
+    );
+    const uniqueByIata = new Map<string, CuratedAirport>();
+    for (const a of cityMatches) {
+      if (!uniqueByIata.has(a.iata)) uniqueByIata.set(a.iata, a);
+    }
+    if (uniqueByIata.size >= 2) {
+      return Array.from(uniqueByIata.values()).map(toPlace);
+    }
+
+    // Broad local search fallback when multiple airports share the same city
+    const broad = searchLocalAirports(cleaned, 6);
+    if (broad.length >= 2) {
+      const cities = new Set(broad.map((b) => normalizeSearchText(b.cityName || b.name)));
+      if (cities.size === 1) return broad;
+    }
+  }
+  return [];
+}
+
+/** Unified voice resolver: returns either a single resolved airport,
+    an ambiguous multi-airport list for user disambiguation, or none. */
+export function resolveSpokenAirports(transcripts: string[]):
+  | { kind: "single"; place: PlaceSuggestion }
+  | { kind: "ambiguous"; cityLabel: string; options: PlaceSuggestion[] }
+  | { kind: "none" } {
+  const single = resolveSpokenAirport(transcripts);
+  if (single) return { kind: "single", place: single };
+
+  const ambiguous = findAmbiguousAirports(transcripts);
+  if (ambiguous.length >= 2) {
+    const cityLabel = ambiguous[0].cityName || ambiguous[0].name;
+    return { kind: "ambiguous", cityLabel, options: ambiguous };
+  }
+  return { kind: "none" };
+}
+
 /** O que o formulário de busca aceita como aeroporto: o IATA resolvido
     do texto digitado, ou o próprio texto quando já são 3 letras (a API
     de tarifas valida o restante). Null = não resolvível — o cliente

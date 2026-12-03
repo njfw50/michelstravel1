@@ -1372,7 +1372,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                       const res = await fetch(`/api/flights/search?${qs.toString()}`);
                       if (!res.ok) throw new Error(`HTTP ${res.status}`);
                       const json = await res.json();
-                      const offers: DealSearchOffer[] = (json || []).slice(0, 8).map((f: any) => ({
+                      const offers: DealSearchOffer[] = (Array.isArray(json) ? json : json?.offers || []).slice(0, 8).map((f: any) => ({
                         id: f.id,
                         airline: f.airline || f.owner?.name,
                         price: f.price,

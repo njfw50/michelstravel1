@@ -1,7 +1,7 @@
 import { db } from "../db";
 import { featuredDeals } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
-import { searchFlights } from "./duffel";
+import { searchFlightOffers } from "./duffel";
 import { addDays, format } from "date-fns";
 
 const POPULAR_ROUTES = [
@@ -66,7 +66,7 @@ export async function runDealsAutomation() {
         
         // Search for a flight ~30 days from now
         const searchDate = format(addDays(new Date(), 30), "yyyy-MM-dd");
-        const offers = await searchFlights({
+        const offers = await searchFlightOffers({
           origin: route.origin,
           destination: route.destination,
           date: searchDate,

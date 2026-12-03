@@ -22,7 +22,7 @@ function generateReferenceCode(): string {
   }
   return `MT-${code}`;
 }
-import { searchFlights, getFlight, searchPlaces, getAirlines, getAirports, getAircraft, initializeReferenceData, isTestMode, activeTokenIsTest, hasLiveToken, hasTestToken, setTestModeCache, clearReferenceDataCache, loadTestModeSetting, ensureTestModeLoaded, refreshOffer, catalogAvailableOffers } from "./services/duffel";
+import { searchFlights, searchFlightOffers, getFlight, searchPlaces, getAirlines, getAirports, getAircraft, initializeReferenceData, isTestMode, activeTokenIsTest, hasLiveToken, hasTestToken, setTestModeCache, clearReferenceDataCache, loadTestModeSetting, ensureTestModeLoaded, refreshOffer, catalogAvailableOffers } from "./services/duffel";
 import { sendBookingConfirmationEmail, sendChatEscalationEmail } from "./services/emailService";
 import {
   buildAgentLookupSummary,
@@ -122,14 +122,34 @@ export function registerRoutes(app: Express) {
     try {
         await ensureTestModeLoaded();
         const { query } = req.query;
-        if (!query || typeof query !== 'string') {
-            return res.json([]);
+        if (!query || typeof query !== 'string' || !query.trim()) {
+            return res.status(400).json({
+              status: "invalid_query",
+              places: [],
+              liveMode: !isTestMode(),
+              code: "empty_query",
+              field: "query",
+              message: "Query parameter is required.",
+            });
         }
-        const places = await searchPlaces(query);
-        res.json(places);
+        const result = await searchPlaces(query);
+        if (result.status === "invalid_query") {
+            return res.status(400).json(result);
+        }
+        if (result.status === "provider_error") {
+            return res.status(result.retryable ? 503 : 502).json(result);
+        }
+        return res.status(200).json(result);
     } catch (error) {
         console.error('Places search error:', error);
-        res.status(500).json({ error: 'Failed to search places' });
+        return res.status(502).json({
+          status: "provider_error",
+          places: [],
+          liveMode: !isTestMode(),
+          code: "network_error",
+          retryable: true,
+          message: "Failed to search places.",
+        });
     }
   });
   // Search Flights
@@ -160,14 +180,15 @@ export function registerRoutes(app: Express) {
         }
       }
 
-      // Call Duffel Service (never throw to client)
-      let flights: any[] = [];
-      try {
-        flights = await searchFlights(searchParams);
-      } catch (err) {
-        console.error("Flight search provider failed, returning empty list:", err);
-        flights = [];
+      // Call Duffel Service with typed result envelope
+      const searchResult = await searchFlights(searchParams);
+      if (searchResult.status === "invalid_query") {
+        return res.status(400).json(searchResult);
       }
+      if (searchResult.status === "provider_error") {
+        return res.status(searchResult.retryable ? 503 : 502).json(searchResult);
+      }
+      const flights: any[] = searchResult.offers;
 
       // Log search for SEO/Analytics
       if (origin && destination && date) {
@@ -189,10 +210,23 @@ export function registerRoutes(app: Express) {
         console.warn("applyMarkup failed, returning raw flights:", err);
       }
 
-      res.json(responseFlights);
+      return res.status(200).json({
+        status: responseFlights.length > 0 ? "ok" : "no_offers",
+        offers: responseFlights,
+        offerRequestId: searchResult.offerRequestId,
+        liveMode: searchResult.liveMode,
+      });
     } catch (error) {
-      console.error('Flight search error (graceful fallback to empty list):', error);
-      res.json([]);
+      console.error('Flight search error:', error);
+      return res.status(502).json({
+        status: "provider_error",
+        offers: [],
+        offerRequestId: null,
+        liveMode: !isTestMode(),
+        code: "network_error",
+        retryable: true,
+        message: "Unexpected error while searching flights.",
+      });
     }
   });
 
@@ -339,7 +373,7 @@ export function registerRoutes(app: Express) {
 
       const searchPromises = routes.map(async (route) => {
         try {
-          const offers = await searchFlights({
+          const offers = await searchFlightOffers({
             origin: route.origin,
             destination: route.destination,
             date: date,
@@ -3056,7 +3090,7 @@ FORM FILLING RULES:
         return false;
       }
 
-      const flights = await searchFlights({
+      const flights = await searchFlightOffers({
         origin,
         destination,
         date,
@@ -4026,7 +4060,7 @@ OUTPUT FORMAT (JSON only):
             destination: legs[0].destination,
             date: legs[0].date,
           };
-          const flights = await searchFlights(searchParams);
+          const flights = await searchFlightOffers(searchParams);
           const catalogedFlights = await catalogAvailableOffers(flights, { limit: 6 });
           const rate = await getCommissionRate();
           const markedUpFlights = applyMarkupToFlights(catalogedFlights, rate);
@@ -4040,7 +4074,7 @@ OUTPUT FORMAT (JSON only):
         return res.status(400).json({ error: "origin, destination, date required" });
       }
 
-      const flights = await searchFlights(params);
+      const flights = await searchFlightOffers(params);
       const catalogedFlights = await catalogAvailableOffers(flights, { limit: 50 });
       const rate = await getCommissionRate();
       const markedUpFlights = applyMarkupToFlights(catalogedFlights, rate);
