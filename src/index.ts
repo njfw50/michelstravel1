@@ -21,6 +21,7 @@ export interface Env {
   // `wrangler types` generates in worker-configuration.d.ts.
   NODE_ENV: "production";
   PORT: "5000";
+  APP_URL: string;
   // Worker secrets (Fase 2) — names only; values live in Cloudflare.
   ADMIN_PASSWORD: string;
   AI_INTEGRATIONS_OPENAI_API_KEY: string;
@@ -58,6 +59,7 @@ export class MichelsTravelContainer extends Container<Env> {
   envVars: Record<string, string> = {
     NODE_ENV: "production",
     PORT: "5000",
+    APP_URL: this.env.APP_URL,
     ADMIN_PASSWORD: this.env.ADMIN_PASSWORD,
     AI_INTEGRATIONS_OPENAI_API_KEY: this.env.AI_INTEGRATIONS_OPENAI_API_KEY,
     AI_INTEGRATIONS_OPENAI_BASE_URL: this.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
