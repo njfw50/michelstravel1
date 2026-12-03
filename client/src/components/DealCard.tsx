@@ -119,9 +119,9 @@ export function DealCard({ deal }: DealCardProps) {
 
   return (
     <motion.div whileHover={{ y: -8 }} className="h-full">
-      <Card className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-[#101E42]/10 bg-white shadow-[0_16px_40px_-12px_rgba(15,23,42,0.15)] transition-all duration-500 hover:shadow-[0_32px_64px_-16px_rgba(15,23,42,0.25)]">
+      <Card className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#101E42]/10 bg-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.14)] transition-all duration-500 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.22)]">
         {/* Image Section - Fixed Aspect Ratio */}
-        <div className="relative aspect-[16/10] overflow-hidden">
+        <div className="relative aspect-[21/9] sm:aspect-[16/9] overflow-hidden">
           <img
             src={deal.imageUrl || FALLBACK_IMAGE}
             alt={deal.destination_city}
@@ -135,7 +135,7 @@ export function DealCard({ deal }: DealCardProps) {
           <div className="mt-photo-scrim absolute inset-0" />
 
           <div className="absolute left-4 top-4">
-            <Badge className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white backdrop-blur-md">
+            <Badge className="rounded-full border border-white/20 bg-slate-950/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-sm backdrop-blur-md">
               {t("home.deals.badge")}
             </Badge>
           </div>
@@ -154,32 +154,34 @@ export function DealCard({ deal }: DealCardProps) {
         </div>
 
         {/* Content Section - Flexible but balanced */}
-        <div className="flex flex-1 flex-col justify-between p-5">
+        <div className="flex flex-1 flex-col justify-between p-4">
           <div>
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex flex-col">
-                <span className="mb-1 text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+            <div className="mb-4 min-w-0">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
                   {t("home.board.col_price")}
                 </span>
-                <div className="flex items-baseline gap-1.5">
-                  {isFlightDeal && (
-                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
-                      {fromLabel}
-                    </span>
-                  )}
-                  <span className="mt-price text-[28px]">{deal.price}</span>
-                  {deal.priceSuffix !== null && (
-                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
-                      {deal.priceSuffix ?? t("home.board.per_person")}
-                    </span>
-                  )}
-                </div>
+                {isOneWay && (
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-[#3D4EAB]/25 bg-[#3D4EAB]/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3D4EAB]">
+                    {oneWayLabel}
+                  </span>
+                )}
               </div>
-              {isOneWay && (
-                <span className="shrink-0 rounded-full border border-[#3D4EAB]/25 bg-[#3D4EAB]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[#3D4EAB]">
-                  {oneWayLabel}
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                {isFlightDeal && (
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+                    {fromLabel}
+                  </span>
+                )}
+                <span className="mt-price text-[24px] leading-none">
+                  {language === "en" ? deal.price : deal.price.replace(/^USD\s+/i, "US$ ")}
                 </span>
-              )}
+                {deal.priceSuffix !== null && (
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+                    {deal.priceSuffix ?? t("home.board.per_person")}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2 border-t border-[#101E42]/10 pt-3">
@@ -225,7 +227,7 @@ export function DealCard({ deal }: DealCardProps) {
 
           <Button
             onClick={handleBook}
-            className="mt-cta-coral mt-6 h-12 w-full rounded-2xl text-[12px] font-extrabold uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95"
+            className="mt-cta-coral mt-3.5 h-11 w-full rounded-xl text-[12px] font-extrabold uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95"
           >
             {t("home.board.book")}
             <ArrowRight className="ml-2 h-3.5 w-3.5" />

@@ -45,7 +45,7 @@ export default function About() {
           }
         ]}
       />
-      <div className="relative py-28 md:py-36 px-4 text-center overflow-hidden">
+      <div className="relative py-10 md:py-16 px-4 text-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-blue-900/20 via-slate-950 to-slate-950" />
         <div className="relative z-10 container mx-auto max-w-4xl">
           <motion.div
@@ -54,7 +54,7 @@ export default function About() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           >
             <span className="text-xs font-bold text-blue-400 uppercase tracking-[0.2em] mb-4 block">Michels Travel</span>
-            <h1 className="text-5xl md:text-7xl font-display font-extrabold text-white mb-6 leading-[0.95]" data-testid="text-about-title">
+            <h1 className="text-3xl md:text-5xl font-display font-extrabold text-white mb-4 leading-[1.05]" data-testid="text-about-title">
               {t("about.title")}
             </h1>
             <p className="text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed" data-testid="text-about-subtitle">

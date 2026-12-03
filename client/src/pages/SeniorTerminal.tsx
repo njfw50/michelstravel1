@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
 import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
-import { searchLocalAirports } from "@/lib/airports";
+import { searchLocalAirports, resolveSpokenAirport } from "@/lib/airports";
 
 type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
 
@@ -491,7 +491,7 @@ function SeniorDateInput({ value, onChange, labels, lang }: {
     }
   };
 
-  const fieldCls = "h-20 sm:h-28 text-2xl sm:text-4xl text-center rounded-2xl border-4 border-slate-600 bg-slate-800 text-white font-bold focus:border-blue-400";
+  const fieldCls = "h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white font-bold focus:border-blue-400";
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-4">
@@ -732,7 +732,24 @@ export default function SeniorTerminal() {
     const recognition = new SpeechRecognition();
     recognition.lang = langVoice[lang];
     recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    recognition.maxAlternatives = 5;
+
+    const notifyVoiceRetry = (heard?: string) => {
+      const msg =
+        lang === "pt"
+          ? heard
+            ? `Ouvi "${heard}", mas não identifiquei o aeroporto. Fale o nome da cidade (ex.: Newark) ou toque na lista abaixo.`
+            : "Não consegui ouvir com clareza. Tente novamente ou digite no campo."
+          : lang === "es"
+            ? heard
+              ? `Escuché "${heard}", pero no identifiqué el aeropuerto. Diga el nombre de la ciudad o elija de la lista.`
+              : "No pude escuchar con claridad. Intente de nuevo o escriba en el campo."
+            : heard
+              ? `I heard "${heard}", but couldn't match an airport. Say the city name (e.g., Newark) or tap a suggestion below.`
+              : "I couldn't hear clearly. Please try again or type in the box.";
+      toast({ title: (t.voiceNotSupported as string) || "Voice", description: msg });
+      speak(msg);
+    };
 
     recognition.onstart = () => {
       setIsListening(true);
@@ -741,9 +758,26 @@ export default function SeniorTerminal() {
     };
 
     recognition.onresult = async (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      console.log("Reconhecido:", transcript);
+      const resultList = event.results?.[0];
+      const alternatives: string[] = resultList
+        ? Array.from({ length: resultList.length }, (_, idx) => resultList[idx]?.transcript || "").filter(Boolean)
+        : [];
+      const transcript = alternatives[0] || "";
+      console.log("Reconhecido:", alternatives);
       
+      if (step === "ask_origin" || step === "destination") {
+        const resolvedPlace = resolveSpokenAirport(alternatives);
+        if (resolvedPlace) {
+          setConfusionCounter(0);
+          if (step === "ask_origin") {
+            handleOriginSelect(resolvedPlace);
+          } else {
+            handleDestSelect(resolvedPlace);
+          }
+          return;
+        }
+      }
+
       let matched = false;
 
       if (step === "ask_class") {
@@ -817,18 +851,43 @@ export default function SeniorTerminal() {
               }
             } else {
               if (data.response) speak(data.response);
-              if (step === "ask_origin") setOriginQuery(transcript);
-              if (step === "destination") setDestQuery(transcript);
+              if (step === "ask_origin") {
+                const retryPlace = resolveSpokenAirport([transcript]);
+                if (retryPlace) handleOriginSelect(retryPlace);
+                else setOriginQuery(transcript);
+              }
+              if (step === "destination") {
+                const retryPlace = resolveSpokenAirport([transcript]);
+                if (retryPlace) handleDestSelect(retryPlace);
+                else setDestQuery(transcript);
+              }
               if (step === "collect_details") setFirstName(transcript);
             }
           } else {
             setConfusionCounter(prev => prev + 1);
+            if (step === "ask_origin" || step === "destination") {
+              setOriginQuery(step === "ask_origin" ? transcript : originQuery);
+              if (step === "destination") setDestQuery(transcript);
+              notifyVoiceRetry(transcript);
+            }
           }
-        } catch (e) { console.error(e); }
+        } catch (e) {
+          console.error(e);
+          notifyVoiceRetry(transcript);
+        }
       }
     };
 
-    recognition.onerror = () => setIsListening(false);
+    recognition.onnomatch = () => {
+      setIsListening(false);
+      notifyVoiceRetry();
+    };
+    recognition.onerror = (event: any) => {
+      setIsListening(false);
+      if (event?.error !== "aborted") {
+        notifyVoiceRetry();
+      }
+    };
     recognition.onend = () => setIsListening(false);
     recognition.start();
   };
@@ -1105,7 +1164,7 @@ export default function SeniorTerminal() {
 
   return (
     <div className="min-h-screen bg-slate-900 flex flex-col justify-between font-sans selection:bg-blue-500/30">
-      <header className="p-4 sm:p-8 flex justify-between items-center border-b border-slate-800 bg-slate-900/90 backdrop-blur-sm sticky top-0 z-50">
+      <header className="px-4 py-2.5 sm:px-6 sm:py-3.5 flex justify-between items-center border-b border-slate-800 bg-slate-900/90 backdrop-blur-sm sticky top-0 z-50">
         <div>
           <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">Michels Travel</h1>
           <p className="text-sm sm:text-xl text-blue-400 font-medium">Senior Express</p>
@@ -1207,16 +1266,16 @@ export default function SeniorTerminal() {
         </div>
       </div>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-hidden relative pb-48">
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-4 sm:px-6 sm:py-6 overflow-hidden relative pb-28">
         
          {step === "greeting" && (
-           <div className="w-full max-w-2xl text-center space-y-8 mt-senior-step">
-             <div className="h-24 w-24 sm:h-40 sm:w-40 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-blue-500/30 shadow-lg">
-               <Plane className="h-12 w-12 sm:h-20 sm:w-20" />
+           <div className="w-full max-w-2xl text-center space-y-4 sm:space-y-5 mt-senior-step">
+             <div className="h-16 w-16 sm:h-20 sm:w-20 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 border-2 border-blue-500/30 shadow-lg">
+               <Plane className="h-8 w-8 sm:h-10 sm:w-10" />
              </div>
-             <h2 className="text-3xl sm:text-5xl font-bold text-white leading-tight">{t.routeReady as string}</h2>
-             <p className="text-lg sm:text-2xl text-slate-300">{t.routeDesc as string}</p>
-             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full h-20 sm:h-32 text-2xl sm:text-4xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-8 shadow-[0_0_60px_rgba(16,185,129,0.3)]">
+             <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">{t.routeReady as string}</h2>
+             <p className="text-base sm:text-lg text-slate-300">{t.routeDesc as string}</p>
+             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full h-14 sm:h-16 text-lg sm:text-2xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
                {t.startBuy as string} <ArrowRight className="ml-2 h-8 w-8 inline" />
              </Button>
            </div>
@@ -1283,7 +1342,7 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-4">{currentLeg > 1 ? (t.fromCityN as any)(currentLeg) : t.fromCity as string}</h2>
              <div className="relative">
-                <Input value={originQuery} onChange={(e) => { setOriginQuery(e.target.value); setOriginIata(""); }} placeholder={t.originPH as string} className="h-20 sm:h-32 text-2xl sm:text-4xl text-center rounded-2xl border-4 border-slate-600 bg-slate-800 text-white focus:border-blue-400" />
+                <Input value={originQuery} onChange={(e) => { setOriginQuery(e.target.value); setOriginIata(""); }} placeholder={t.originPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-blue-400" />
                 {originResults.length > 0 && !originIata && (
                   <div className="absolute top-full left-0 right-0 mt-4 bg-slate-800 border-4 border-slate-600 rounded-[32px] overflow-hidden z-[100] shadow-2xl max-h-[50vh] overflow-y-auto">
                     {originResults.map((place) => (
@@ -1305,7 +1364,7 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-4">{currentLeg > 1 ? (t.toCityN as any)(currentLeg) : t.toCity as string}</h2>
              <div className="relative">
-               <Input value={destQuery} onChange={(e) => { setDestQuery(e.target.value); setDestIata(""); }} placeholder={t.destPH as string} className="h-20 sm:h-32 text-2xl sm:text-4xl text-center rounded-2xl border-4 border-slate-600 bg-slate-800 text-white focus:border-emerald-400" />
+               <Input value={destQuery} onChange={(e) => { setDestQuery(e.target.value); setDestIata(""); }} placeholder={t.destPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-emerald-400" />
                {destResults.length > 0 && !destIata && (
                  <div className="absolute top-full left-0 right-0 mt-4 bg-slate-800 border-4 border-slate-600 rounded-[32px] overflow-hidden z-[100] shadow-2xl max-h-[50vh] overflow-y-auto">
                    {destResults.map((place) => (

@@ -49,9 +49,15 @@ export function LocationSearch({
   const [isLoading, setIsLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef(false);
+  const userTypedRef = useRef(false);
 
   useEffect(() => {
-    if (debouncedQuery && debouncedQuery.length >= 2 && !selectedRef.current) {
+    if (
+      userTypedRef.current &&
+      debouncedQuery &&
+      debouncedQuery.length >= 2 &&
+      !selectedRef.current
+    ) {
       searchPlaces(debouncedQuery);
     }
     selectedRef.current = false;
@@ -74,6 +80,7 @@ export function LocationSearch({
     if (!airport) return;
     const text = `${airport.city} (${airport.iata})`;
     if (query !== text) {
+      userTypedRef.current = false;
       selectedRef.current = true;
       setQuery(text);
       setDisplayText(text);
@@ -89,7 +96,7 @@ export function LocationSearch({
   const searchPlaces = async (searchQuery: string) => {
     const cached = searchLocalAirports(searchQuery);
     setResults(cached);
-    if (cached.length > 0) setIsOpen(true);
+    if (userTypedRef.current && cached.length > 0) setIsOpen(true);
     setIsLoading(true);
     try {
       const res = await fetch(`/api/places/search?query=${encodeURIComponent(searchQuery)}`);
@@ -129,6 +136,7 @@ export function LocationSearch({
 
   const handleSelect = (place: Place) => {
     const text = `${place.cityName || place.name} (${place.iataCode})`;
+    userTypedRef.current = false;
     selectedRef.current = true;
     setQuery(text);
     setDisplayText(text);
@@ -184,6 +192,7 @@ export function LocationSearch({
           data-testid={`input-${label.toLowerCase()}`}
           value={displayText || query}
           onChange={(e) => {
+            userTypedRef.current = true;
             const next = e.target.value;
             setDisplayText("");
             setQuery(next);
@@ -207,7 +216,7 @@ export function LocationSearch({
             if (e.key === "Enter") commitTypedValue();
           }}
           onFocus={() => {
-            if (results.length > 0) setIsOpen(true);
+            if (userTypedRef.current && results.length > 0) setIsOpen(true);
           }}
         />
         {isLoading && <Loader2 className={cn("animate-spin absolute", dark ? "text-blue-400" : "text-blue-500", isLarge ? "h-6 w-6 right-5" : "h-5 w-5 right-4")} />}

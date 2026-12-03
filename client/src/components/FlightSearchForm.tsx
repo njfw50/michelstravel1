@@ -221,8 +221,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       className={cn(
         "relative z-10 mx-auto w-full transition-all duration-300",
         isCompact 
-          ? "rounded-[24px] md:rounded-[32px] border border-white/10 bg-slate-900/40 backdrop-blur-3xl shadow-2xl"
-          : "max-w-6xl rounded-[32px] md:rounded-[48px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-2xl",
+          ? "rounded-2xl md:rounded-[26px] border border-white/10 bg-slate-900/40 backdrop-blur-3xl shadow-xl"
+          : "max-w-6xl rounded-2xl md:rounded-[28px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-xl",
         className
       )}
       id="flight-search-form"
@@ -230,16 +230,16 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       {/* Glossy Overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none rounded-[inherit]" />
 
-      <div className={cn(isCompact ? "p-4" : "p-6 md:p-10")}>
+      <div className={cn(isCompact ? "p-3" : "p-3 md:p-6")}>
         {!isCompact && (
-          <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="mb-3 md:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-6">
             <Tabs value={tripType} onValueChange={setTripType} className="w-full md:w-auto -mx-2 md:mx-0">
               <TabsList className="flex h-12 md:h-14 w-full md:w-auto gap-1 overflow-x-auto items-center rounded-xl md:rounded-2xl bg-white/5 p-1 border border-white/5 scrollbar-hide">
                 {["round-trip", "one-way", "multi-city"].map((type) => (
                   <TabsTrigger
                     key={type}
                     value={type}
-                    className="flex-auto md:flex-none whitespace-nowrap rounded-lg md:rounded-xl px-1.5 md:px-7 py-2 md:py-2.5 text-[8px] md:text-[10px] font-black uppercase tracking-[0.03em] md:tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
+                    className="flex-auto md:flex-none whitespace-nowrap rounded-lg md:rounded-xl px-2 md:px-5 py-1.5 md:py-2 text-[11px] md:text-[12px] font-black uppercase tracking-[0.03em] md:tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
                   >
                     {t(`search.${type.replace("-", "_")}`)}
                   </TabsTrigger>
@@ -256,10 +256,10 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           </div>
         )}
 
-        <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-4" : "space-y-8")}>
+        <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-4" : "space-y-3 md:space-y-8")}>
           {tripType !== "multi-city" ? (
              <div className={cn(
-              "grid gap-4 items-end",
+              "grid gap-2.5 md:gap-3.5 items-end",
               isCompact ? "grid-cols-1 md:grid-cols-12" : "grid-cols-1 md:grid-cols-11"
             )}>
               {/* Origin & Destination Group */}
@@ -320,7 +320,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                       <PopoverTrigger asChild>
                         <button type="button" className={cn(
                           "w-full bg-slate-950/40 border border-white/10 rounded-2xl px-3 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all group",
-                          isCompact ? "h-14 md:h-14" : "h-14 md:h-20"
+                          isCompact ? "h-11 md:h-12" : "h-12 md:h-14"
                         )}>
                           <div className="flex min-w-0 items-center gap-1.5 truncate">
                             <CalendarIcon className={cn("shrink-0 text-blue-400", "h-4 w-4")} />
@@ -346,7 +346,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                       <PopoverTrigger asChild disabled={tripType === "one-way"}>
                         <button type="button" className={cn(
                           "w-full bg-slate-950/40 border border-white/10 rounded-2xl px-3 flex items-center justify-between text-left transition-all group",
-                          isCompact ? "h-14 md:h-14" : "h-14 md:h-20",
+                          isCompact ? "h-11 md:h-12" : "h-12 md:h-14",
                           tripType === "one-way" ? "opacity-20 cursor-not-allowed" : "hover:bg-white/5 hover:border-blue-500/50"
                         )}>
                           <div className="flex min-w-0 items-center gap-1.5 truncate">
@@ -405,7 +405,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                       <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.date")}</label>
                       <Popover>
                         <PopoverTrigger asChild>
-                          <button type="button" className="h-14 md:h-20 w-full bg-slate-950/40 border border-white/10 rounded-2xl px-3 md:px-4 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all">
+                          <button type="button" className="h-12 md:h-14 w-full bg-slate-950/40 border border-white/10 rounded-xl px-3 md:px-4 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all">
                             <div className="flex min-w-0 items-center gap-2 truncate">
                               <CalendarIcon className="text-blue-400 h-4 w-4 md:h-5 md:w-5 shrink-0" />
                               <span className={cn("font-black truncate uppercase tracking-wide min-w-0 text-[10px] md:text-[11px]", !leg.date ? "text-slate-400" : "text-white")}>
@@ -463,13 +463,13 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           )}
 
           {/* Passengers & Search Button Row */}
-          <div className="grid grid-cols-1 md:grid-cols-11 gap-6 items-end pt-8 border-t border-white/5">
+          <div className="grid grid-cols-1 md:grid-cols-11 gap-2.5 md:gap-6 items-end pt-3 md:pt-8 border-t border-white/5">
              {/* Passenger / Class Picker */}
              <div className="md:col-span-7">
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.pax_class")}</label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button type="button" className="h-16 w-full px-6 rounded-2xl bg-slate-950/40 border border-white/10 text-white flex items-center gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
+                    <button type="button" className="h-12 md:h-16 w-full px-3.5 md:px-6 rounded-xl md:rounded-2xl bg-slate-950/40 border border-white/10 text-white flex items-center gap-3 md:gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
                       <div className="flex items-center gap-3">
                          <Users className="h-5 w-5 text-blue-400" />
                          <span className="text-xs font-black uppercase tracking-widest">{totalPassengers} {t("search.pax")}</span>
@@ -525,7 +525,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
 	                  disabled={isSubmitting}
 	                  className={cn(
 	                    "w-full bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.3em] shadow-2xl shadow-blue-600/20 transition-all hover:scale-[1.02] active:scale-95",
-	                    isCompact ? "h-14 md:h-14 rounded-2xl text-[10px]" : "h-16 md:h-20 rounded-[20px] md:rounded-[28px] text-xs"
+	                    isCompact ? "h-14 md:h-14 rounded-2xl text-[10px]" : "h-12 md:h-20 rounded-xl md:rounded-[28px] text-xs"
 	                  )}
 	                >
 	                  <Search className="h-5 w-5 mr-3" />

@@ -289,23 +289,25 @@ function TierOptionCard({
     pick.priceDelta > 0 ? `+${formatPrice(pick.priceDelta)} ${copy.vsCheapest}` : null;
 
   return (
-    <Card className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-2xl">
-      <div className="p-6 md:p-8 space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white bg-blue-600 px-4 py-2 rounded-full shadow-xl">
+    <Card className="relative overflow-hidden rounded-2xl md:rounded-[26px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-xl">
+      <div className="p-4 md:p-5 space-y-3.5">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.18em] text-white bg-blue-600 px-3.5 py-1.5 rounded-full leading-none shadow-xl">
               {copy.names[pick.key]}
             </span>
-            <p className="mt-4 text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
+            <div className="ml-auto text-right">
+              <p className="text-sm font-black text-white leading-tight">{offer.airline}</p>
+              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500">{offer.flightNumber}</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none">
               {formatPrice(offer.price)}
             </p>
             {deltaLabel && (
               <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-amber-400">{deltaLabel}</p>
             )}
-          </div>
-          <div className="text-right shrink-0">
-            <p className="text-sm font-black text-white leading-tight">{offer.airline}</p>
-            <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500">{offer.flightNumber}</p>
           </div>
         </div>
 
@@ -592,7 +594,7 @@ export default function SearchResults() {
         </div>
       </div>
 
-      <div className="relative z-10 container mx-auto max-w-7xl px-4 py-8 md:py-10">
+      <div className="relative z-10 container mx-auto max-w-7xl px-4 py-4 md:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           {/* Filters Sidebar */}
@@ -657,7 +659,7 @@ export default function SearchResults() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-[9px] font-black uppercase tracking-[0.4em] text-blue-400 px-4 py-2 bg-blue-500/10 border border-blue-500/20 rounded-full shadow-xl shadow-blue-500/5">
+                  <span className="inline-flex items-center whitespace-nowrap text-[9px] font-black uppercase tracking-[0.25em] text-blue-400 px-3.5 py-1.5 bg-blue-500/10 border border-blue-500/20 rounded-full leading-none shadow-xl shadow-blue-500/5">
                     {t("results.senior_badge")}
                   </span>
                   {flights && flights.length > 0 && (
@@ -667,7 +669,7 @@ export default function SearchResults() {
                     </span>
                   )}
                 </div>
-                <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter leading-none">
+                <h1 className="text-2xl md:text-4xl font-black text-white tracking-tighter leading-tight">
                   {filteredAndSortedFlights.length} {filteredAndSortedFlights.length === 1 ? t("results.option") : t("results.options")} {t("results.found")}
                 </h1>
               </div>
@@ -756,9 +758,9 @@ export default function SearchResults() {
 
                 {/* P0-1: funil de 3 opções — a apresentação única de venda. */}
                 {tiers.length > 0 && (
-                  <section className="mb-8 space-y-6">
-                    <div>
-                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+                  <section className="mb-8 space-y-6 scroll-mt-[108px] md:scroll-mt-[124px]">
+                    <div className="pt-1">
+                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
                         {TIER_COPY[tierLangValue].sectionTitle}
                       </h2>
                       <p className="mt-2 text-sm font-medium text-slate-400">
@@ -832,7 +834,7 @@ export default function SearchResults() {
                         <div className="w-full md:w-[280px] bg-white/5 backdrop-blur-md border-t md:border-t-0 md:border-l border-white/5 p-8 md:p-10 flex flex-col justify-center items-center md:items-end gap-6 shadow-inner">
                           <div className="text-center md:text-right">
                              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Outbound from</p>
-                             <p className="text-5xl font-black text-white tracking-tighter leading-none mt-2">{formatPrice(o.lowestPrice)}</p>
+                             <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none mt-1.5">{formatPrice(o.lowestPrice)}</p>
                           </div>
                           <Button className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-600/30 transition-all hover:scale-105 active:scale-95">
                             SELECT OUTBOUND <ArrowRight className="ml-3 h-4 w-4" />

@@ -264,7 +264,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           redesign-2027/chatgpt-logo-barra.md; recomendação Gemini
           registrada na ata). */}
       <header className="fixed inset-x-0 top-0 z-40">
-        <div className="flex items-center justify-between gap-2 border-b-2 border-[rgba(232,182,93,0.60)] bg-[#0B1B3A] px-5 pb-2 pt-[calc(8px+env(safe-area-inset-top,0px))] md:gap-4 md:px-8 md:py-2">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[rgba(232,182,93,0.60)] bg-[#0B1B3A] px-4 pb-1.5 pt-[calc(6px+env(safe-area-inset-top,0px))] md:gap-4 md:px-8 md:py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-6 md:gap-8">
               <Link href="/" className="group flex shrink-0 items-center gap-4">
                 {/* Rodada 6: sem halo — a barra é navy escuro opaco e
@@ -273,7 +273,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <img
                     src={brandMark}
                     alt="Michels Travel"
-                    className="mt-logo relative z-10 h-[72px] w-[72px] transition-transform duration-700 group-hover:scale-105 md:h-[88px] md:w-[88px]"
+                    className="mt-logo relative z-10 h-[52px] w-[52px] transition-transform duration-700 group-hover:scale-105 md:h-[64px] md:w-[64px]"
                     onError={(e) => {
                       if (e.currentTarget.src.indexOf("favicon.png") === -1) {
                         e.currentTarget.src = brandMarkFallback;
@@ -471,14 +471,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
           era 80/160px e no desktop sobravam 160−104 = 56px de faixa
           creme entre a barra e o herói (re-QA 7, medido ~55px). No
           celular o termo safe-area é o mesmo do header. */}
-      <main className="relative flex-1 pb-24 pt-[calc(88px+env(safe-area-inset-top,0px))] md:pb-0 md:pt-[104px]">{children}</main>
+      <main className="relative flex-1 pb-24 pt-[calc(66px+env(safe-area-inset-top,0px))] md:pb-0 md:pt-[78px]">{children}</main>
 
       {/* pb-28 no celular: o rodapé é o último elemento da página e a
           navegação fixa cobre os ~71px finais (+ safe-area); sem essa
           folga a linha do copyright some atrás do menu (QA rodada 2). */}
       <footer className="relative z-10 border-t border-white/5 bg-[#060D24] pb-28 text-white md:pb-0">
         <div className="container mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-12 md:gap-12 md:py-20">
+          <div className="grid grid-cols-1 gap-6 py-8 md:grid-cols-12 md:gap-8 md:py-10">
             <div className="space-y-6 md:col-span-4">
               <div className="flex items-center gap-4">
                 <img
@@ -667,12 +667,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </footer>
 
       {/* Mobile Bottom Navigation — rótulos 12px (mínimo legível). */}
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/90 pb-safe pt-1 shadow-[0_-20px_40px_rgba(0,0,0,0.8)] backdrop-blur-2xl md:hidden">
-        <div className="flex items-center justify-around px-2 py-3">
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/90 pb-safe py-0.5 shadow-[0_-12px_28px_rgba(0,0,0,0.75)] backdrop-blur-2xl md:hidden">
+        <div className="flex items-center justify-around px-2 py-1.5">
           <Link
             href="/"
             className={cn(
-              "flex flex-col items-center gap-1.5 transition-all",
+              "flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-all",
               isHome ? "scale-110 text-blue-500" : "text-slate-500 hover:text-slate-300",
             )}
           >
@@ -682,7 +682,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link
             href="/my-trips"
             className={cn(
-              "flex flex-col items-center gap-1.5 transition-all",
+              "flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-all",
               location === "/my-trips" ? "scale-110 text-blue-500" : "text-slate-500 hover:text-slate-300",
             )}
           >
@@ -692,7 +692,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link
             href="/messages"
             className={cn(
-              "relative flex flex-col items-center gap-1.5 transition-all",
+              "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-all",
               location === "/messages" ? "scale-110 text-blue-500" : "text-slate-500 hover:text-slate-300",
             )}
           >
@@ -703,7 +703,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link
             href="/profile"
             className={cn(
-              "flex flex-col items-center gap-1.5 transition-all",
+              "flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-all",
               location === "/profile" ? "scale-110 text-blue-500" : "text-slate-500 hover:text-slate-300",
             )}
           >
@@ -713,7 +713,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <button
             onClick={() => setIsMobileMenuOpen(true)}
             className={cn(
-              "flex flex-col items-center gap-1.5 transition-all",
+              "flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-all",
               isMobileMenuOpen ? "scale-110 text-blue-500" : "text-slate-500 hover:text-slate-300",
             )}
           >
