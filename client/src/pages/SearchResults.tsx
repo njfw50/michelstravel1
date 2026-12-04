@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useLocation, Link } from "wouter";
+import { useLocation, useSearch, Link } from "wouter";
 import { FlightSearchForm } from "@/components/FlightSearchForm";
 import { FlightCard } from "@/components/FlightCard";
 import FlightBaggageHighlights from "@/components/FlightBaggageHighlights";
@@ -395,8 +395,9 @@ function TierOptionCard({
 
 export default function SearchResults() {
   const [, setLocation] = useLocation();
+  const searchString = useSearch();
   const { t, language } = useI18n();
-  const searchParams = new URLSearchParams(window.location.search);
+  const searchParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
 
   // URL State
   const tripType = searchParams.get("tripType");
