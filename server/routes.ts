@@ -1536,6 +1536,9 @@ export function registerRoutes(app: Express) {
                 
                 // Construct Duffel passengers with IDs from the offer
                 const offerPassengers = flightData.passengers || [];
+                const primaryPax = passengerDetails[0] || {};
+                const resolvedPrimaryEmail = primaryPax.email || booking.contactEmail || "";
+                const resolvedPrimaryPhone = primaryPax.phoneNumber || booking.contactPhone || "";
                 const duffelPassengers = passengerDetails.map((pax, idx) => {
                   // Link to offer passenger ID by index if not provided
                   const offerPaxId = pax.passengerId || offerPassengers[idx]?.id;
@@ -1545,11 +1548,15 @@ export function registerRoutes(app: Express) {
                     familyName: pax.familyName,
                     bornOn: pax.bornOn,
                     gender: pax.gender,
-                    email: pax.email || booking.contactEmail,
-                    phoneNumber: pax.phoneNumber || booking.contactPhone || "",
+                    email: idx === 0 ? (pax.email || resolvedPrimaryEmail) : resolvedPrimaryEmail,
+                    phoneNumber: idx === 0 ? (pax.phoneNumber || resolvedPrimaryPhone) : resolvedPrimaryPhone,
                     type: pax.type || "adult",
                     title: pax.title,
+                    documentType: pax.documentType || "passport",
                     documentNumber: pax.documentNumber || pax.passportNumber,
+                    documentExpiryDate: pax.documentExpiryDate || pax.passportExpiryDate,
+                    documentIssuingCountry: pax.documentIssuingCountry || pax.passportIssuingCountry,
+                    nationality: pax.nationality,
                   } as any;
                 });
 

@@ -25,6 +25,7 @@ import { useI18n } from "@/lib/i18n";
 import { motion, AnimatePresence } from "framer-motion";
 
 import BaggageSelector from "@/components/BaggageSelector";
+import BookingDocumentScannerCard from "@/components/BookingDocumentScannerCard";
 import PaymentForm from "@/components/PaymentForm";
 import SeniorNameCoachDialog, {
   type SeniorNameCoachMode,
@@ -199,9 +200,27 @@ function buildNameReview(value: string): NameReview | null {
   return { suggestedValue, reason };
 }
 
-function PassengerForm({ index, control, register, errors, passengerType, isDocRequired, t, setValue, getValues, isEasyMode, language }: any) {
-  const [expanded, setExpanded] = useState(index === 0);
+function PassengerForm({
+  index,
+  totalPassengers = 1,
+  control,
+  register,
+  errors,
+  passengerType,
+  isDocRequired,
+  t,
+  setValue,
+  getValues,
+  isEasyMode,
+  language,
+  scannerSlot,
+  onPrimaryContactChange,
+  onAdvancePassenger,
+}: any) {
   const [scanOpen, setScanOpen] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Record<string, boolean>>({});
+  const [exactNameConfirmed, setExactNameConfirmed] = useState(false);
+  const [exactNameGateError, setExactNameGateError] = useState(false);
   const [nameCoachDialog, setNameCoachDialog] = useState<NameCoachDialogState | null>(null);
   const [nameCoachFeedback, setNameCoachFeedback] = useState<string | null>(null);
   const promptedNameValuesRef = useRef<Partial<Record<NameCoachField, string>>>({});
@@ -209,6 +228,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
   const confirmedFullNameRef = useRef<string | null>(null);
   const paxErrors = errors?.passengers?.[index];
   const typeLabel = passengerType === "child" ? t("booking.child") : passengerType === "infant_without_seat" ? t("booking.infant") : t("booking.adult");
+  const isPrimaryPassenger = index === 0;
   const coachCopy = {
     title: t("booking.name_coach.title"),
     intro: t("booking.name_coach.intro"),
@@ -221,7 +241,12 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
     givenName: t("booking.given_name"),
     familyName: t("booking.family_name"),
   };
-  const declaredDocType = getValues(`passengers.${index}.documentType`);
+
+  useEffect(() => {
+    setExactNameConfirmed(false);
+    setExactNameGateError(false);
+    setScanOpen(false);
+  }, [index]);
 
   const getPassengerNameValues = () => {
     const givenName = String(getValues(`passengers.${index}.givenName`) || "").trim();
@@ -294,6 +319,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
         shouldTouch: true,
         shouldValidate: true,
       });
+      setExactNameConfirmed(false);
       setNameCoachFeedback(coachCopy.corrected);
       setNameCoachDialog(null);
       focusNameField(nameCoachDialog.field);
@@ -322,307 +348,484 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
   };
 
   const handleScanConfirm = (data: any) => {
-    const applyScannedValue = (field: string, value: string) => {
-      setValue(field, value, {
+    const filled: Record<string, boolean> = {};
+    const applyScannedValue = (key: string, fieldPath: string, value: string) => {
+      setValue(fieldPath, value, {
         shouldDirty: true,
         shouldTouch: true,
         shouldValidate: true,
       });
+      filled[key] = true;
     };
 
-    if (data.givenName) applyScannedValue(`passengers.${index}.givenName`, data.givenName);
-    if (data.familyName) applyScannedValue(`passengers.${index}.familyName`, data.familyName);
-    if (data.bornOn) applyScannedValue(`passengers.${index}.bornOn`, data.bornOn);
-    if (data.gender) applyScannedValue(`passengers.${index}.gender`, data.gender);
-    if (data.passportNumber) applyScannedValue(`passengers.${index}.documentNumber`, data.passportNumber);
-    if (data.passportExpiryDate) applyScannedValue(`passengers.${index}.documentExpiryDate`, data.passportExpiryDate);
-    if (data.nationality) applyScannedValue(`passengers.${index}.nationality`, data.nationality);
-    if (data.passportIssuingCountry) applyScannedValue(`passengers.${index}.documentIssuingCountry`, data.passportIssuingCountry);
-    if (data.documentType) {
-      applyScannedValue(`passengers.${index}.documentType`, data.documentType);
-    } else {
-      applyScannedValue(`passengers.${index}.documentType`, "passport");
+    const resolvedDob = data.bornOn || data.dateOfBirth;
+    const resolvedDocNum = data.documentNumber || data.passportNumber;
+    const resolvedDocExp = data.documentExpiryDate || data.passportExpiryDate;
+    const resolvedIssuing = data.documentIssuingCountry || data.issuingCountry || data.passportIssuingCountry;
+
+    if (data.givenName) applyScannedValue("givenName", `passengers.${index}.givenName`, data.givenName);
+    if (data.familyName) applyScannedValue("familyName", `passengers.${index}.familyName`, data.familyName);
+    if (resolvedDob) applyScannedValue("bornOn", `passengers.${index}.bornOn`, resolvedDob);
+    if (data.gender) applyScannedValue("gender", `passengers.${index}.gender`, data.gender);
+    if (resolvedDocNum) applyScannedValue("documentNumber", `passengers.${index}.documentNumber`, resolvedDocNum);
+    if (resolvedDocExp) applyScannedValue("documentExpiryDate", `passengers.${index}.documentExpiryDate`, resolvedDocExp);
+    if (data.nationality) applyScannedValue("nationality", `passengers.${index}.nationality`, data.nationality);
+    if (resolvedIssuing) applyScannedValue("documentIssuingCountry", `passengers.${index}.documentIssuingCountry`, resolvedIssuing);
+    applyScannedValue("documentType", `passengers.${index}.documentType`, data.documentType || "passport");
+
+    setAutoFilledFields(filled);
+    setExactNameConfirmed(false);
+    setScanOpen(false);
+  };
+
+  const handleStepNextClick = () => {
+    if (!exactNameConfirmed) {
+      setExactNameGateError(true);
+      return;
+    }
+    setExactNameGateError(false);
+    if (typeof onAdvancePassenger === "function") {
+      onAdvancePassenger();
     }
   };
 
   return (
-    <div className="group/pax relative overflow-hidden rounded-[24px] border border-white/5 bg-slate-950/40 backdrop-blur-md transition-all hover:border-white/10">
-      <button
-        type="button"
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-5 text-left transition-colors"
-        data-testid={`button-toggle-passenger-${index}`}
-      >
-        <div className="flex items-center gap-4">
-          <div className="h-10 w-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover/pax:bg-blue-500 group-hover/pax:text-slate-950 transition-all font-black text-sm">
+    <div
+      className="relative overflow-hidden rounded-[5px] border border-[#D1D5DB] bg-[#FFFFFF] shadow-[0_2px_8px_rgba(0,0,0,0.06)] text-[#111827]"
+      data-testid={`card-passenger-${index}`}
+    >
+      {/* Card 4 Passenger Header */}
+      <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-4 md:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] bg-[#3D4EAB] text-white font-bold text-base">
             {index + 1}
           </div>
           <div>
-            <div className="flex items-center gap-3">
-               <span className="text-white font-black text-sm uppercase tracking-wider">{t("booking.passenger")} {index + 1}</span>
-               <Badge className="text-[9px] font-black uppercase tracking-widest bg-slate-800 text-slate-400 border-white/5">{typeLabel}</Badge>
-            </div>
-            {expanded === false && (
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">{t("booking.pax_fill_details") || "Click to fill details"}</p>
-            )}
+            <h3 className="text-base md:text-lg font-bold text-[#111827]">
+              {isPrimaryPassenger
+                ? (t("booking.passenger_primary_header", { total: totalPassengers }) || `Passageiro 1 de ${totalPassengers} — Titular da reserva`)
+                : `${t("booking.passenger")} ${index + 1} de ${totalPassengers} — ${typeLabel}`}
+            </h3>
+            <p className="text-sm text-[#4B5563]">
+              {t("booking.exact_document_spelling_hint") || "Preencha exatamente como consta no documento oficial"}
+            </p>
           </div>
         </div>
-        <div className="h-8 w-8 rounded-full flex items-center justify-center bg-white/5 text-slate-500 group-hover/pax:text-white transition-all">
-          {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </div>
-      </button>
+        <Badge className="rounded-[5px] bg-[#F4F6F9] text-[#005A8E] border border-[#D1D5DB] text-xs font-bold uppercase px-2.5 py-1">
+          {typeLabel}
+        </Badge>
+      </div>
 
-      {expanded && (
-        <div className="px-5 pb-7 space-y-6 border-t border-white/5 pt-6">
+      <div className="px-4 py-5 md:px-8 md:py-6 space-y-5">
+        {/* Embedded Document Scanner Block (Card 4 Top) */}
+        <div className="rounded-[5px] border-[1.5px] border-dashed border-[#3D4EAB] bg-[#F4F6F9] p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-base font-bold text-[#111827]">
+                {t("scanner.card_title") || "Escanear documento (Passaporte ou ID)"}
+              </p>
+              <p className="text-sm text-[#4B5563]">
+                {t("scanner.card_helper") || "Preenchimento automático via câmera/arquivo ou digite manualmente abaixo."}
+              </p>
+            </div>
+            <Button
+              type="button"
+              tabIndex={0}
+              onClick={() => setScanOpen((prev) => !prev)}
+              className="min-h-[48px] min-w-[48px] bg-[#005A8E] hover:bg-[#004872] text-white font-bold text-base px-4 gap-2 shrink-0"
+              data-testid={`button-open-scanner-${index}`}
+            >
+              <ScanLine className="h-5 w-5" />
+              {scanOpen
+                ? (t("scanner.close_button") || "Cancelar scanner")
+                : (t("scanner.open_button") || "Escanear documento (Passaporte ou ID)")}
+            </Button>
+          </div>
 
-
-
-
-          {isEasyMode && (
-            <div className="relative overflow-hidden rounded-[24px] border border-blue-500/20 bg-blue-500/5 p-4 backdrop-blur-sm shadow-xl">
-              <div className="absolute -right-10 -top-10 h-24 w-24 rounded-full bg-blue-500/10 blur-2xl" />
-              <div className="relative flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-500/20">
-                  <HeartHandshake className="h-6 w-6" />
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-sm font-black text-white uppercase tracking-tight">{coachCopy.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-400 font-medium">{coachCopy.intro}</p>
-                  </div>
-                  {nameCoachFeedback && (
-                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm font-bold leading-relaxed text-emerald-300">
-                      {nameCoachFeedback}
-                    </div>
-                  )}
-                </div>
-              </div>
+          {scanOpen && (
+            <div className="pt-2 border-t border-[#D1D5DB]">
+              {typeof scannerSlot === "function"
+                ? scannerSlot({
+                    passengerIndex: index,
+                    onConfirm: handleScanConfirm,
+                    onCancel: () => setScanOpen(false),
+                  })
+                : scannerSlot}
             </div>
           )}
+        </div>
 
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-5">
-            <div className="space-y-2 col-span-1">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.passenger_title")} *</Label>
+        {isEasyMode && (
+          <div className="rounded-[5px] border border-[#3D4EAB]/30 bg-[#EFF6FF] p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] bg-[#3D4EAB] text-white">
+                <HeartHandshake className="h-5 w-5" />
+              </div>
+              <div className="space-y-2">
+                <p className="text-base font-bold text-[#111827]">{coachCopy.title}</p>
+                <p className="text-sm leading-relaxed text-[#4B5563]">{coachCopy.intro}</p>
+                {nameCoachFeedback && (
+                  <div className="rounded-[5px] border border-[#0F766E]/30 bg-[#ECFDF5] px-3 py-2 text-sm font-semibold text-[#0F766E]">
+                    {nameCoachFeedback}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Identity Fields — Paired 2-column grid on desktop (1440px), single-column stack on mobile (390px) */}
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="space-y-1.5 md:col-span-1">
+            <Label className="text-[#111827] text-sm font-semibold">{t("booking.passenger_title")} *</Label>
+            <Select
+              defaultValue="mr"
+              onValueChange={(val) => {
+                const event = { target: { name: `passengers.${index}.title`, value: val } };
+                register(`passengers.${index}.title`).onChange(event);
+              }}
+            >
+              <SelectTrigger className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus:ring-2 focus:ring-[#3D4EAB]" data-testid={`select-title-${index}`}>
+                <SelectValue placeholder={t("booking.passenger_title")} />
+              </SelectTrigger>
+              <SelectContent className="bg-white border-[#D1D5DB] text-[#111827]">
+                <SelectItem value="mr" className="min-h-[44px] text-base">{t("booking.title_mr")}</SelectItem>
+                <SelectItem value="mrs" className="min-h-[44px] text-base">{t("booking.title_mrs")}</SelectItem>
+                <SelectItem value="ms" className="min-h-[44px] text-base">{t("booking.title_ms")}</SelectItem>
+                <SelectItem value="miss" className="min-h-[44px] text-base">{t("booking.title_miss")}</SelectItem>
+                <SelectItem value="dr" className="min-h-[44px] text-base">{t("booking.title_dr")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.given_name")} *</Label>
+              {autoFilledFields.givenName && (
+                <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                  {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                </span>
+              )}
+            </div>
+            <Input
+              {...givenNameField}
+              onChange={(event) => {
+                givenNameField.onChange(event);
+                setExactNameConfirmed(false);
+              }}
+              onBlur={(event) => {
+                givenNameField.onBlur(event);
+                maybeOpenNameCoach("givenName", event.target.value);
+              }}
+              className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+              placeholder="e.g. MICHEL SILVA"
+              data-testid={`input-given-name-${index}`}
+            />
+            {paxErrors?.givenName && <p className="text-sm font-semibold text-[#B91C1C]">{paxErrors.givenName.message}</p>}
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.family_name")} *</Label>
+              {autoFilledFields.familyName && (
+                <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                  {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                </span>
+              )}
+            </div>
+            <Input
+              {...familyNameField}
+              onChange={(event) => {
+                familyNameField.onChange(event);
+                setExactNameConfirmed(false);
+              }}
+              onBlur={(event) => {
+                familyNameField.onBlur(event);
+                maybeOpenNameCoach("familyName", event.target.value);
+              }}
+              className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+              placeholder="e.g. DE SOUZA"
+              data-testid={`input-family-name-${index}`}
+            />
+            {paxErrors?.familyName && <p className="text-sm font-semibold text-[#B91C1C]">{paxErrors.familyName.message}</p>}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.date_of_birth")} *</Label>
+              {autoFilledFields.bornOn && (
+                <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                  {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                </span>
+              )}
+            </div>
+            <Input
+              {...register(`passengers.${index}.bornOn`)}
+              type="date"
+              className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+              data-testid={`input-dob-${index}`}
+            />
+            {paxErrors?.bornOn && <p className="text-sm font-semibold text-[#B91C1C]">{paxErrors.bornOn.message}</p>}
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.gender")} *</Label>
+              {autoFilledFields.gender && (
+                <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                  {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                </span>
+              )}
+            </div>
+            <Select
+              onValueChange={(val) => {
+                const event = { target: { name: `passengers.${index}.gender`, value: val } };
+                register(`passengers.${index}.gender`).onChange(event);
+              }}
+            >
+              <SelectTrigger className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus:ring-2 focus:ring-[#3D4EAB]" data-testid={`select-gender-${index}`}>
+                <SelectValue placeholder={t("booking.select_gender")} />
+              </SelectTrigger>
+              <SelectContent className="bg-white border-[#D1D5DB] text-[#111827]">
+                <SelectItem value="m" className="min-h-[44px] text-base">{t("booking.male")}</SelectItem>
+                <SelectItem value="f" className="min-h-[44px] text-base">{t("booking.female")}</SelectItem>
+              </SelectContent>
+            </Select>
+            {paxErrors?.gender && <p className="text-sm font-semibold text-[#B91C1C]">{paxErrors.gender.message}</p>}
+          </div>
+        </div>
+
+        {/* Travel Document Block */}
+        <div className="rounded-[5px] bg-[#F4F6F9] border border-[#D1D5DB] p-4 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#D1D5DB] pb-2.5">
+            <div className="flex items-center gap-2.5">
+              <Briefcase className="h-5 w-5 text-[#005A8E]" />
+              <h4 className="text-base font-bold text-[#111827]">{t("booking.travel_document")}</h4>
+            </div>
+            {isDocRequired && (
+              <Badge className="rounded-[5px] bg-[#FEF2F2] text-[#B91C1C] border border-[#B91C1C]/30 text-xs font-bold">
+                {t("booking.required")}
+              </Badge>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.doc_type")} {isDocRequired ? "*" : ""}</Label>
               <Select
-                defaultValue="mr"
+                defaultValue="passport"
                 onValueChange={(val) => {
-                  const event = { target: { name: `passengers.${index}.title`, value: val } };
-                  register(`passengers.${index}.title`).onChange(event);
+                  const event = { target: { name: `passengers.${index}.documentType`, value: val } };
+                  register(`passengers.${index}.documentType`).onChange(event);
                 }}
               >
-                <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-title-${index}`}>
-                  <SelectValue placeholder={t("booking.passenger_title")} />
+                <SelectTrigger className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus:ring-2 focus:ring-[#3D4EAB]" data-testid={`select-doc-type-${index}`}>
+                  <SelectValue placeholder={t("booking.select_doc_type")} />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white">
-                  <SelectItem value="mr">{t("booking.title_mr")}</SelectItem>
-                  <SelectItem value="mrs">{t("booking.title_mrs")}</SelectItem>
-                  <SelectItem value="ms">{t("booking.title_ms")}</SelectItem>
-                  <SelectItem value="miss">{t("booking.title_miss")}</SelectItem>
-                  <SelectItem value="dr">{t("booking.title_dr")}</SelectItem>
+                <SelectContent className="bg-white border-[#D1D5DB] text-[#111827]">
+                  <SelectItem value="passport" className="min-h-[44px] text-base">{t("booking.doc_passport")}</SelectItem>
+                  <SelectItem value="national_id" className="min-h-[44px] text-base">{t("booking.doc_national_id")}</SelectItem>
+                  <SelectItem value="drivers_license" className="min-h-[44px] text-base">{t("booking.doc_drivers_license")}</SelectItem>
+                  <SelectItem value="travel_document" className="min-h-[44px] text-base">{t("booking.doc_travel_doc")}</SelectItem>
+                  <SelectItem value="other" className="min-h-[44px] text-base">{t("booking.doc_other")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2 col-span-1 md:col-span-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.given_name")} *</Label>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-[#111827] text-sm font-semibold">{t("booking.doc_number")} {isDocRequired ? "*" : ""}</Label>
+                {autoFilledFields.documentNumber && (
+                  <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                    {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                  </span>
+                )}
+              </div>
               <Input
-                {...givenNameField}
-                onBlur={(event) => {
-                  givenNameField.onBlur(event);
-                  maybeOpenNameCoach("givenName", event.target.value);
-                }}
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="e.g. John"
-                data-testid={`input-given-name-${index}`}
+                {...register(`passengers.${index}.documentNumber`)}
+                className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                placeholder="AB1234567"
+                data-testid={`input-doc-number-${index}`}
               />
-              {paxErrors?.givenName && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.givenName.message}</p>}
-            </div>
-            <div className="space-y-2 col-span-1 md:col-span-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.family_name")} *</Label>
-              <Input
-                {...familyNameField}
-                onBlur={(event) => {
-                  familyNameField.onBlur(event);
-                  maybeOpenNameCoach("familyName", event.target.value);
-                }}
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="e.g. Smith"
-                data-testid={`input-family-name-${index}`}
-              />
-              {paxErrors?.familyName && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.familyName.message}</p>}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.date_of_birth")} *</Label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-[#111827] text-sm font-semibold">{t("booking.doc_expiry")} {isDocRequired ? "*" : ""}</Label>
+                {autoFilledFields.documentExpiryDate && (
+                  <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                    {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                  </span>
+                )}
+              </div>
               <Input
-                {...register(`passengers.${index}.bornOn`)}
+                {...register(`passengers.${index}.documentExpiryDate`)}
                 type="date"
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all [color-scheme:dark]"
-                data-testid={`input-dob-${index}`}
+                className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                data-testid={`input-doc-expiry-${index}`}
               />
-              {paxErrors?.bornOn && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.bornOn.message}</p>}
             </div>
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.gender")} *</Label>
-              <Select
-                onValueChange={(val) => {
-                  const event = { target: { name: `passengers.${index}.gender`, value: val } };
-                  register(`passengers.${index}.gender`).onChange(event);
-                }}
-              >
-                <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-gender-${index}`}>
-                  <SelectValue placeholder={t("booking.select_gender")} />
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-[#111827] text-sm font-semibold">{t("booking.issuing_country")}</Label>
+                {autoFilledFields.documentIssuingCountry && (
+                  <span className="text-xs font-semibold text-[#0F766E] bg-[#ECFDF5] px-2 py-0.5 rounded-[5px]">
+                    {t("scanner.autofilled_badge") || "Preenchido pelo scanner — confira"}
+                  </span>
+                )}
+              </div>
+              <Select onValueChange={(val) => {
+                const event = { target: { name: `passengers.${index}.documentIssuingCountry`, value: val } };
+                register(`passengers.${index}.documentIssuingCountry`).onChange(event);
+              }}>
+                <SelectTrigger className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus:ring-2 focus:ring-[#3D4EAB]" data-testid={`select-issuing-country-${index}`}>
+                  <SelectValue placeholder={t("booking.select_country")} />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white">
-                  <SelectItem value="m">{t("booking.male")}</SelectItem>
-                  <SelectItem value="f">{t("booking.female")}</SelectItem>
+                <SelectContent className="bg-white border-[#D1D5DB] text-[#111827] max-h-60">
+                  {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code} className="min-h-[44px] text-base">{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {paxErrors?.gender && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.gender.message}</p>}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.email")} *</Label>
-              <Input
-                {...register(`passengers.${index}.email`)}
-                type="email"
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="passenger@email.com"
-                data-testid={`input-email-${index}`}
-              />
-              {paxErrors?.email && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.email.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.phone")} *</Label>
-              <Input
-                {...register(`passengers.${index}.phoneNumber`)}
-                type="tel"
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="+1 234 567 8900"
-                data-testid={`input-phone-${index}`}
-              />
-              {paxErrors?.phoneNumber && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.phoneNumber.message}</p>}
-            </div>
-          </div>
-
-          <div className="rounded-[22px] bg-slate-950/40 border border-white/5 p-5 space-y-5">
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-               <div className="flex items-center gap-3">
-                 <Briefcase className="h-4 w-4 text-blue-400" />
-                 <h4 className="text-sm font-black text-white uppercase tracking-wider">{t("booking.travel_document")}</h4>
-               </div>
-               {isDocRequired && <Badge className="text-[9px] font-black uppercase tracking-widest bg-red-500/10 text-red-400 border-red-500/20">{t("booking.required")}</Badge>}
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_type")} {isDocRequired ? "*" : ""}</Label>
-                <Select
-                  defaultValue="passport"
-                  onValueChange={(val) => {
-                    const event = { target: { name: `passengers.${index}.documentType`, value: val } };
-                    register(`passengers.${index}.documentType`).onChange(event);
-                  }}
-                >
-                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-doc-type-${index}`}>
-                    <SelectValue placeholder={t("booking.select_doc_type")} />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-white/10 text-white">
-                    <SelectItem value="passport">{t("booking.doc_passport")}</SelectItem>
-                    <SelectItem value="national_id">{t("booking.doc_national_id")}</SelectItem>
-                    <SelectItem value="drivers_license">{t("booking.doc_drivers_license")}</SelectItem>
-                    <SelectItem value="travel_document">{t("booking.doc_travel_doc")}</SelectItem>
-                    <SelectItem value="other">{t("booking.doc_other")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_number")} {isDocRequired ? "*" : ""}</Label>
-                <Input
-                  {...register(`passengers.${index}.documentNumber`)}
-                  className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                  placeholder="AB1234567"
-                  data-testid={`input-doc-number-${index}`}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_expiry")} {isDocRequired ? "*" : ""}</Label>
-                <Input
-                  {...register(`passengers.${index}.documentExpiryDate`)}
-                  type="date"
-                  className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all [color-scheme:dark]"
-                  data-testid={`input-doc-expiry-${index}`}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.nationality")}</Label>
-                <Select onValueChange={(val) => {
-                  const event = { target: { name: `passengers.${index}.nationality`, value: val } };
-                  register(`passengers.${index}.nationality`).onChange(event);
-                }}>
-                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-nationality-${index}`}>
-                    <SelectValue placeholder={t("booking.select_country")} />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
-                    {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.issuing_country")}</Label>
-                <Select onValueChange={(val) => {
-                  const event = { target: { name: `passengers.${index}.documentIssuingCountry`, value: val } };
-                  register(`passengers.${index}.documentIssuingCountry`).onChange(event);
-                }}>
-                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-issuing-country-${index}`}>
-                    <SelectValue placeholder={t("booking.select_country")} />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
-                    {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[22px] bg-slate-950/40 border border-white/5 p-5 space-y-5">
-            <div className="flex items-center gap-3 border-b border-white/5 pb-3">
-               <Briefcase className="h-4 w-4 text-blue-400" />
-               <h4 className="text-sm font-black text-white uppercase tracking-wider">
-                 {t("booking.loyalty_program") || "Frequente Flyer"}
-                 <span className="text-[10px] text-slate-500 font-bold ml-2">({t("booking.optional") || "opcional"})</span>
-               </h4>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.loyalty_airline") || "Programa da Cia"}</Label>
-                <Input
-                  {...register(`passengers.${index}.loyaltyProgram`)}
-                  className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                  placeholder="e.g. LATAM Pass, AAdvantage"
-                  data-testid={`input-loyalty-program-${index}`}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.loyalty_number") || "Número de Membro"}</Label>
-                <Input
-                  {...register(`passengers.${index}.loyaltyNumber`)}
-                  className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                  placeholder="e.g. 123456789"
-                  data-testid={`input-loyalty-number-${index}`}
-                />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.nationality")}</Label>
+              <Select onValueChange={(val) => {
+                const event = { target: { name: `passengers.${index}.nationality`, value: val } };
+                register(`passengers.${index}.nationality`).onChange(event);
+              }}>
+                <SelectTrigger className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base focus:ring-2 focus:ring-[#3D4EAB]" data-testid={`select-nationality-${index}`}>
+                  <SelectValue placeholder={t("booking.select_country")} />
+                </SelectTrigger>
+                <SelectContent className="bg-white border-[#D1D5DB] text-[#111827] max-h-60">
+                  {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code} className="min-h-[44px] text-base">{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
-      )}
+
+        {/* Unique Contact Block — STRICTLY ONLY FOR PASSENGER 1 (index === 0) */}
+        {isPrimaryPassenger && (
+          <div className="pt-2 space-y-4 border-t border-[#E5E7EB]" data-testid="primary-passenger-contact-block">
+            <h4 className="text-base font-bold text-[#005A8E]">
+              {t("booking.unique_contact_heading") || "Contato único da reserva"}
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-[#111827] text-sm font-semibold">{t("booking.email")} *</Label>
+                <Input
+                  {...register(`passengers.0.email`, {
+                    onChange: (e: any) => onPrimaryContactChange?.({ email: e.target.value }),
+                  })}
+                  type="email"
+                  autoComplete="email"
+                  className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                  placeholder="cliente@email.com"
+                  data-testid="input-email-0"
+                />
+                {paxErrors?.email && <p className="text-sm font-semibold text-[#B91C1C]">{paxErrors.email.message}</p>}
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[#111827] text-sm font-semibold">{t("booking.phone")} *</Label>
+                <Input
+                  {...register(`passengers.0.phoneNumber`, {
+                    onChange: (e: any) => onPrimaryContactChange?.({ phone: e.target.value }),
+                  })}
+                  type="tel"
+                  autoComplete="tel"
+                  className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                  placeholder="+1 (862) 000-0000"
+                  data-testid="input-phone-0"
+                />
+                {paxErrors?.phoneNumber && <p className="text-sm font-semibold text-[#B91C1C]">{paxErrors.phoneNumber.message}</p>}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Loyalty Program (Optional) */}
+        <div className="rounded-[5px] bg-[#F4F6F9] border border-[#D1D5DB] p-4 space-y-3">
+          <h4 className="text-sm font-bold text-[#111827]">
+            {t("booking.loyalty_program") || "Programa de Fidelidade"}{" "}
+            <span className="text-xs text-[#4B5563] font-normal">({t("booking.optional") || "opcional"})</span>
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.loyalty_airline") || "Programa da Cia"}</Label>
+              <Input
+                {...register(`passengers.${index}.loyaltyProgram`)}
+                className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                placeholder="e.g. LATAM Pass, AAdvantage"
+                data-testid={`input-loyalty-program-${index}`}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[#111827] text-sm font-semibold">{t("booking.loyalty_number") || "Número de Membro"}</Label>
+              <Input
+                {...register(`passengers.${index}.loyaltyNumber`)}
+                className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                placeholder="e.g. 123456789"
+                data-testid={`input-loyalty-number-${index}`}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Mandatory Exact-Name Confirmation Gate (Card 4) */}
+        <div className="space-y-2">
+          <label
+            htmlFor={`confirm-exact-name-${index}`}
+            className={cn(
+              "flex items-center gap-3.5 rounded-[5px] border bg-[#F8FAFC] p-3.5 min-h-[56px] cursor-pointer select-none transition-colors",
+              exactNameGateError ? "border-[#B91C1C] bg-[#FEF2F2]" : "border-[#3D4EAB]",
+            )}
+          >
+            <input
+              id={`confirm-exact-name-${index}`}
+              type="checkbox"
+              checked={exactNameConfirmed}
+              onChange={(e) => {
+                setExactNameConfirmed(e.target.checked);
+                if (e.target.checked) setExactNameGateError(false);
+              }}
+              className="h-6 w-6 shrink-0 rounded-[4px] border-[#3D4EAB] text-[#3D4EAB] focus:ring-2 focus:ring-[#3D4EAB]"
+              data-testid={`checkbox-confirm-name-${index}`}
+            />
+            <span className="text-[15px] font-bold text-[#111827] leading-snug">
+              {isPrimaryPassenger
+                ? (t("booking.confirm_exact_name_self") || "Confirmo que meu nome completo está exatamente como no documento")
+                : (t("booking.confirm_exact_name_other") || "Confirmo que o nome completo deste passageiro está exatamente como no documento")}
+            </span>
+          </label>
+          {exactNameGateError && (
+            <p className="text-sm font-semibold text-[#B91C1C]" role="alert">
+              {t("booking.confirm_exact_name_required") || "Obrigatório confirmar o nome exato do documento"}
+            </p>
+          )}
+        </div>
+
+        {/* Card 4 Navigation CTA */}
+        <div className="pt-2 flex justify-end">
+          <Button
+            type="button"
+            disabled={!exactNameConfirmed}
+            onClick={handleStepNextClick}
+            className="w-full md:w-auto min-h-[48px] bg-[#FA5F52] hover:bg-[#e54d40] disabled:opacity-50 text-white font-bold text-base px-6"
+            data-testid={`button-passenger-next-${index}`}
+          >
+            {index + 1 < totalPassengers
+              ? `${t("booking.save_and_next_passenger") || "Salvar e ir para Passageiro"} ${index + 2}`
+              : (t("booking.continue_to_unique_contact") || "Continuar para contato único")}
+          </Button>
+        </div>
+      </div>
 
       {isEasyMode && nameCoachDialog && (
         <SeniorNameCoachDialog
@@ -914,6 +1117,9 @@ export default function Booking() {
   const [flightLoading, setFlightLoading] = useState(true);
   const [flightError, setFlightError] = useState<string | null>(null);
   const [baggageSelections, setBaggageSelections] = useState<any[]>([]);
+  const [activeCardStep, setActiveCardStep] = useState<4 | 5 | 6 | 7 | 8>(4);
+  const [activePassengerIndex, setActivePassengerIndex] = useState(0);
+  const [contactSyncedNotice, setContactSyncedNotice] = useState(false);
   const [paymentStep, setPaymentStep] = useState(false);
   const [paymentData, setPaymentData] = useState<{
     clientSecret: string;
@@ -1259,6 +1465,7 @@ export default function Booking() {
             });
             setProcessingStep(null);
             setPaymentStep(true);
+            setActiveCardStep(8);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }, 800);
         } else {
@@ -1343,46 +1550,105 @@ export default function Booking() {
         <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px]" />
       </div>
 
-      <div className="relative z-10 w-full bg-white/5 backdrop-blur-md border-b border-white/10 py-8 md:py-10 mb-8">
-        <div className="container mx-auto max-w-6xl px-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {paymentStep && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setPaymentStep(false)}
-                className="h-10 w-10 rounded-xl bg-white/5 text-slate-400 hover:text-white"
-                data-testid="button-back-to-details"
+      {(() => {
+        const currentStepNumber = paymentStep ? 8 : activeCardStep;
+        const isHoldFlow = searchParams.get("hold") === "true";
+        const stepTitles: Record<number, string> = {
+          1: t("search.title") || "Busca de voos",
+          2: t("flight.select_fare") || "Seleção de voo e tarifa",
+          3: isHoldFlow ? "Segurar reserva grátis" : "Pagamento imediato (tarifa não permite hold)",
+          4: t("booking.passenger_details") || "Dados dos passageiros",
+          5: t("booking.unique_contact_heading") || "Contato único da reserva",
+          6: t("booking.extra_baggage") || "Bagagem extra e assentos",
+          7: t("booking.review_title") || "Revise e confirme tudo",
+          8: t("payment.title") || "Pagamento seguro",
+          9: "Confirmação final",
+        };
+        const progressPercent = Math.round((currentStepNumber / 9) * 100);
+        const navigableSteps: Array<4 | 5 | 6 | 7> = [4, 5, 6, 7];
+
+        return (
+          <div className="relative z-10 w-full bg-[#FFFFFF] border-b border-[#D1D5DB] py-4 mb-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+            <div className="container mx-auto max-w-5xl px-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {(paymentStep || activeCardStep > 4) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        if (paymentStep) {
+                          setPaymentStep(false);
+                          setActiveCardStep(7);
+                        } else if (activeCardStep > 4) {
+                          setActiveCardStep((prev) => (prev > 4 ? ((prev - 1) as 4 | 5 | 6 | 7) : 4));
+                        }
+                      }}
+                      className="min-h-[48px] min-w-[48px] border border-[#D1D5DB] bg-[#F4F6F9] text-[#111827] hover:bg-[#E5E7EB]"
+                      data-testid="button-back-to-details"
+                      aria-label={t("booking.easy_mode.back") || "Voltar"}
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                  )}
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#3D4EAB]" data-testid="text-step-counter">
+                      {t("booking.step_progress", { current: currentStepNumber, total: 9 }) || `Passo ${currentStepNumber} de 9`}
+                    </p>
+                    <h1 className="text-lg md:text-2xl font-bold text-[#111827]" data-testid="text-booking-title">
+                      {stepTitles[currentStepNumber]}
+                    </h1>
+                  </div>
+                </div>
+
+                {/* Clickable completed steps only; future steps aria-disabled="true" */}
+                <nav aria-label="Progresso da reserva" className="hidden sm:flex items-center gap-2">
+                  {navigableSteps.map((stepNum) => {
+                    const isCompleted = stepNum < currentStepNumber;
+                    const isCurrent = stepNum === currentStepNumber;
+                    return (
+                      <button
+                        key={stepNum}
+                        type="button"
+                        disabled={!isCompleted}
+                        aria-disabled={!isCompleted}
+                        onClick={() => {
+                          if (!isCompleted) return;
+                          if (paymentStep) setPaymentStep(false);
+                          setActiveCardStep(stepNum);
+                        }}
+                        className={cn(
+                          "min-h-[48px] min-w-[48px] px-3 rounded-[5px] text-sm font-bold border transition-colors",
+                          isCurrent && "border-[#3D4EAB] bg-[#3D4EAB] text-white",
+                          isCompleted && "border-[#005A8E] bg-[#F4F6F9] text-[#005A8E] hover:bg-[#E5E7EB] cursor-pointer",
+                          !isCompleted && !isCurrent && "border-[#D1D5DB] bg-[#F4F6F9] text-[#4B5563] opacity-60 cursor-not-allowed",
+                        )}
+                      >
+                        {stepNum}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {/* 4px Linear Progress Bar (#3D4EAB fill on #E5E7EB track) */}
+              <div
+                className="w-full h-[4px] bg-[#E5E7EB] overflow-hidden rounded-[2px]"
+                role="progressbar"
+                aria-valuenow={currentStepNumber}
+                aria-valuemin={1}
+                aria-valuemax={9}
               >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            )}
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight uppercase" data-testid="text-booking-title">
-                {paymentStep ? t("payment.title") : t("booking.title")}
-              </h1>
-              <div className="flex items-center gap-2 mt-1">
-                <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20 text-[10px] font-black uppercase tracking-widest">
-                  Secure Checkout
-                </Badge>
-                {!paymentStep && flight && (
-                   <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-                     Reference: {flight.flightNumber}
-                   </span>
-                )}
+                <div
+                  className="h-full bg-[#3D4EAB] transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
               </div>
             </div>
           </div>
-          
-          <div className="hidden md:block text-right">
-             <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Time to complete login</div>
-             <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-blue-400" />
-                <span className="text-xl font-black text-white slashed-zero">14:59</span>
-             </div>
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {isEasyMode && (
         <div className="mb-8 container mx-auto max-w-6xl px-4">
@@ -1465,135 +1731,429 @@ export default function Booking() {
               </div>
             ) : (
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 relative z-10">
-                <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 p-6 md:p-8 backdrop-blur-xl shadow-2xl">
-                  <div className="absolute -left-10 -top-10 h-32 w-32 rounded-full bg-blue-500/5 blur-3xl" />
-                  
-                  <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-blue-500/20 flex items-center justify-center border border-blue-400/20 text-blue-300">
-                        <User className="h-6 w-6" />
+                {/* CARD 4: SINGLE-PASSENGER DETAILS + EMBEDDED SCANNER SLOT */}
+                {activeCardStep === 4 && (
+                  <div className="space-y-4">
+                    {/* Passenger Switcher Pills (1 passenger rendered at a time) */}
+                    {fields.length > 1 && (
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t("booking.passenger_details")}>
+                        {fields.map((field, idx) => {
+                          const isSelected = idx === activePassengerIndex;
+                          return (
+                            <button
+                              key={field.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={isSelected}
+                              onClick={() => setActivePassengerIndex(idx)}
+                              className={cn(
+                                "min-h-[48px] px-4 rounded-[5px] text-sm font-bold border shrink-0 transition-colors",
+                                isSelected
+                                  ? "border-[#3D4EAB] bg-[#3D4EAB] text-white"
+                                  : "border-[#D1D5DB] bg-[#FFFFFF] text-[#111827] hover:bg-[#F4F6F9]",
+                              )}
+                              data-testid={`pill-passenger-${idx}`}
+                            >
+                              {idx === 0
+                                ? `${t("booking.passenger")} 1 (Principal)`
+                                : `${t("booking.passenger")} ${idx + 1}`}
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div>
-                        <h2 className="text-xl font-black text-white tracking-tight">
-                          {t("booking.contact_info")}
-                        </h2>
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-0.5">Primary Contact</p>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-slate-400 hover:text-white hover:bg-white/5 rounded-full"
-                      disabled={!isVoiceSupported}
-                      onClick={() => {
-                        if (speakingPage) stopPage();
-                        else speak(contactAudio, { lang: audioLang });
-                      }}
-                    >
-                      <Headphones className="h-4 w-4 mr-2" />
-                      {speakingPage ? t("booking.audio_stop") : t("booking.audio_play")}
-                    </Button>
-                  </div>
+                    )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-2">
-                    <div className="space-y-2">
-                      <Label className="text-slate-400 text-[11px] font-black uppercase tracking-wider ml-1">{t("booking.contact_email")} *</Label>
-                      <Input
-                        {...form.register("contactEmail")}
-                        type="email"
-                        className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-600 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                        placeholder="contact@email.com"
-                        data-testid="input-contact-email"
-                      />
-                      {form.formState.errors.contactEmail && (
-                        <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{form.formState.errors.contactEmail.message}</p>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-slate-400 text-[11px] font-black uppercase tracking-wider ml-1">{t("booking.contact_phone")} *</Label>
-                      <Input
-                        {...form.register("contactPhone")}
-                        type="tel"
-                        className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-600 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                        placeholder="+1 234 567 8900"
-                        data-testid="input-contact-phone"
-                      />
-                      {form.formState.errors.contactPhone && (
-                        <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{form.formState.errors.contactPhone.message}</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 p-6 md:p-8 backdrop-blur-xl shadow-2xl">
-                   <div className="absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-emerald-500/5 blur-3xl" />
-
-                   <div className="relative flex items-center justify-between gap-2 mb-8">
-                     <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center border border-emerald-400/20 text-emerald-300">
-                          <CheckCircle2 className="h-6 w-6" />
-                        </div>
-                        <div>
-                          <h2 className="text-xl font-black text-white tracking-tight">
-                            {t("booking.passenger_details")}
-                          </h2>
-                          <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mt-0.5">
-                            {totalPassengers} {totalPassengers > 1 ? t("booking.passengers_label") : t("booking.passenger")}
-                          </p>
-                        </div>
-                      </div>
-                   </div>
-
-                   <div className="space-y-5 relative z-10">
-                    {fields.map((field, index) => (
+                    {fields[activePassengerIndex] && (
                       <PassengerForm
-                        key={field.id}
-                        index={index}
+                        key={fields[activePassengerIndex].id}
+                        index={activePassengerIndex}
+                        totalPassengers={fields.length}
                         control={form.control}
                         register={form.register}
                         errors={form.formState.errors}
-                        passengerType={field.type}
+                        passengerType={fields[activePassengerIndex].type}
                         isDocRequired={isDocRequired}
                         t={t}
                         setValue={form.setValue}
                         getValues={form.getValues}
                         isEasyMode={isEasyMode}
                         language={language}
+                        scannerSlot={({ passengerIndex, onConfirm, onCancel }: any) => (
+                          <BookingDocumentScannerCard
+                            passengerIndex={passengerIndex}
+                            onConfirm={onConfirm}
+                            onCancel={onCancel}
+                          />
+                        )}
+                        onPrimaryContactChange={({ email, phone }: { email?: string; phone?: string }) => {
+                          if (typeof email === "string") {
+                            form.setValue("contactEmail", email, { shouldValidate: true, shouldDirty: true });
+                          }
+                          if (typeof phone === "string") {
+                            form.setValue("contactPhone", phone, { shouldValidate: true, shouldDirty: true });
+                          }
+                        }}
+                        onAdvancePassenger={async () => {
+                          const valid = await form.trigger(`passengers.${activePassengerIndex}`);
+                          if (!valid) return;
+                          if (activePassengerIndex + 1 < fields.length) {
+                            setActivePassengerIndex(activePassengerIndex + 1);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          } else {
+                            const p1Email = form.getValues("passengers.0.email");
+                            const p1Phone = form.getValues("passengers.0.phoneNumber");
+                            if (p1Email) form.setValue("contactEmail", p1Email, { shouldValidate: true });
+                            if (p1Phone) form.setValue("contactPhone", p1Phone, { shouldValidate: true });
+                            setActiveCardStep(5);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }
+                        }}
                       />
-                    ))}
+                    )}
                   </div>
-                </div>
-
-                {flight && (
-                  <BaggageSelector
-                    offerId={flight.id}
-                    passengerCount={totalPassengers}
-                    onBaggageSelected={setBaggageSelections}
-                    includedBaggage={firstPaxBaggage}
-                    flight={flight}
-                    simplified={isEasyMode}
-                  />
                 )}
 
-                {flight?.conditions && (
-                  <div className="relative overflow-hidden rounded-[32px] border border-amber-500/10 bg-amber-500/5 p-6 backdrop-blur-md">
+                {/* CARD 5: UNIQUE CONTACT CONFIRMATION (CONTATO ÚNICO) */}
+                {activeCardStep === 5 && (
+                  <div
+                    className="rounded-[5px] border border-[#D1D5DB] bg-[#FFFFFF] p-5 md:p-8 shadow-[0_2px_8px_rgba(0,0,0,0.06)] text-[#111827] space-y-5"
+                    data-testid="card-unique-contact"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
+                      <div>
+                        <h2 className="text-xl font-bold text-[#111827]">
+                          {t("booking.unique_contact_heading") || "Contato único da reserva"}
+                        </h2>
+                        <p className="text-[15px] text-[#4B5563] mt-1">
+                          {t("booking.unique_contact_subtitle") ||
+                            "Todos os bilhetes, recibos e avisos da companhia aérea serão enviados para este contato."}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-[48px] text-[#005A8E] hover:bg-[#F4F6F9] shrink-0"
+                        disabled={!isVoiceSupported}
+                        onClick={() => {
+                          if (speakingPage) stopPage();
+                          else speak(contactAudio, { lang: audioLang });
+                        }}
+                      >
+                        <Headphones className="h-4 w-4 mr-2" />
+                        {speakingPage ? t("booking.audio_stop") : t("booking.audio_play")}
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label className="text-[#111827] text-sm font-semibold">{t("booking.contact_email")} *</Label>
+                        <Input
+                          {...form.register("contactEmail", {
+                            onChange: (e: any) => {
+                              form.setValue("passengers.0.email", e.target.value, { shouldDirty: true });
+                              setContactSyncedNotice(true);
+                            },
+                          })}
+                          type="email"
+                          autoComplete="email"
+                          aria-describedby={totalPassengers >= 2 ? "multi-traveler-contact-notice" : undefined}
+                          className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                          placeholder="cliente@email.com"
+                          data-testid="input-contact-email"
+                        />
+                        {form.formState.errors.contactEmail && (
+                          <p className="text-sm font-semibold text-[#B91C1C]" role="alert">
+                            {form.formState.errors.contactEmail.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-[#111827] text-sm font-semibold">{t("booking.contact_phone")} *</Label>
+                        <Input
+                          {...form.register("contactPhone", {
+                            onChange: (e: any) => {
+                              form.setValue("passengers.0.phoneNumber", e.target.value, { shouldDirty: true });
+                              setContactSyncedNotice(true);
+                            },
+                          })}
+                          type="tel"
+                          autoComplete="tel"
+                          aria-describedby={totalPassengers >= 2 ? "multi-traveler-contact-notice" : undefined}
+                          className="min-h-[48px] bg-white border-[#D1D5DB] text-[#111827] text-base placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#3D4EAB] px-3.5"
+                          placeholder="+1 (862) 000-0000"
+                          data-testid="input-contact-phone"
+                        />
+                        {form.formState.errors.contactPhone && (
+                          <p className="text-sm font-semibold text-[#B91C1C]" role="alert">
+                            {form.formState.errors.contactPhone.message}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {contactSyncedNotice && (
+                      <p className="text-sm font-semibold text-[#0F766E]" aria-live="polite">
+                        {t("booking.unique_contact_synced") || "Atualizado automaticamente para toda a reserva"}
+                      </p>
+                    )}
+
+                    {/* Conditional Multi-Traveler Notice (hidden when totalPassengers === 1) */}
+                    {totalPassengers >= 2 && (
+                      <div
+                        id="multi-traveler-contact-notice"
+                        className="rounded-[5px] border-l-4 border-[#005A8E] bg-[#EFF6FF] p-3.5 text-sm text-[#111827] font-medium"
+                      >
+                        {t("booking.unique_contact_group_notice", { count: totalPassengers }) ||
+                          `Reserva para ${totalPassengers} viajantes: este contato único receberá os bilhetes, o recibo e os alertas de alteração de voo de todo o grupo.`}
+                      </div>
+                    )}
+
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setActiveCardStep(4)}
+                        className="w-full sm:w-auto min-h-[48px] border-[#D1D5DB] text-[#111827] font-semibold text-base"
+                      >
+                        {t("booking.easy_mode.back") || "Voltar"}
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={async () => {
+                          const valid = await form.trigger(["contactEmail", "contactPhone"]);
+                          if (!valid) return;
+                          setActiveCardStep(6);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className="w-full sm:w-[280px] min-h-[48px] bg-[#FA5F52] hover:bg-[#e54d40] text-white font-bold text-base"
+                        data-testid="button-confirm-unique-contact"
+                      >
+                        {t("booking.confirm_unique_contact_cta") || "Confirmar contato e continuar"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* CARD 6: EXTRA BAGGAGE & SEAT SELECTION */}
+                {activeCardStep === 6 && flight && (
+                  <div className="space-y-4" data-testid="card-extras-step">
+                    <BaggageSelector
+                      offerId={flight.id}
+                      passengerCount={totalPassengers}
+                      onBaggageSelected={setBaggageSelections}
+                      includedBaggage={firstPaxBaggage}
+                      flight={flight}
+                      simplified={isEasyMode}
+                    />
+                    <div className="rounded-[5px] border border-[#D1D5DB] bg-[#FFFFFF] p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setBaggageSelections([]);
+                          setActiveCardStep(7);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className="w-full sm:w-auto min-h-[48px] border-[#3D4EAB] text-[#3D4EAB] font-bold text-base"
+                        data-testid="button-skip-extras"
+                      >
+                        {t("booking.continue_without_extras") || "Continuar sem extras"}
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setActiveCardStep(7);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className="w-full sm:w-auto min-h-[48px] bg-[#FA5F52] hover:bg-[#e54d40] text-white font-bold text-base px-6"
+                        data-testid="button-continue-to-review"
+                      >
+                        {baggageExtras > 0
+                          ? (t("booking.continue_to_review") || "Continuar para revisão")
+                          : (t("booking.continue") || "Continuar")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* CARD 7: REVIEW & CONFIRM EVERYTHING (MANDATORY PRE-PAYMENT GATE) */}
+                {activeCardStep === 7 && flight && (
+                  <div
+                    className="rounded-[5px] border border-[#D1D5DB] bg-[#FFFFFF] p-5 md:p-8 shadow-[0_2px_8px_rgba(0,0,0,0.06)] text-[#111827] space-y-5"
+                    data-testid="card-review-confirm"
+                  >
+                    <div className="border-b border-[#E5E7EB] pb-4">
+                      <h2 className="text-xl md:text-2xl font-bold text-[#111827]">
+                        {t("booking.review_title") || "Revise e confirme tudo"}
+                      </h2>
+                    </div>
+
+                    {/* Section 1: Selected Flights */}
+                    <div className="border-b border-[#E5E7EB] pb-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-bold text-[#111827]">
+                          {t("booking.review_flights_section") || "Voos Selecionados"}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setLocation("/search")}
+                          aria-label="Editar voos selecionados"
+                          className="min-h-[48px] px-2 text-sm font-bold text-[#005A8E] underline"
+                        >
+                          {t("booking.review_edit") || "Editar"}
+                        </button>
+                      </div>
+                      <p className="text-base font-semibold text-[#111827]">
+                        {flight.originCode} → {flight.destinationCode} • {flight.airline} ({flight.flightNumber})
+                      </p>
+                      <p className="text-sm text-[#4B5563]">
+                        {flight.departureTime} → {flight.arrivalTime} • {cabinClassName}{fareBrand ? ` (${fareBrand})` : ""}
+                      </p>
+                    </div>
+
+                    {/* Section 2: Passengers — Exact Document Name + Masked Document */}
+                    <div className="border-b border-[#E5E7EB] pb-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-bold text-[#111827]">
+                          {t("booking.review_passengers_section") || "Passageiros — Nome Exato como no Documento"}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePassengerIndex(0);
+                            setActiveCardStep(4);
+                          }}
+                          aria-label="Editar dados dos passageiros"
+                          className="min-h-[48px] px-2 text-sm font-bold text-[#005A8E] underline"
+                        >
+                          {t("booking.review_edit") || "Editar"}
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {(form.getValues("passengers") || []).map((pax: any, idx: number) => {
+                          const rawDoc = String(pax.documentNumber || "").trim();
+                          const maskedDoc = rawDoc.length > 4
+                            ? `••••${rawDoc.slice(-4)}`
+                            : rawDoc
+                              ? `••••${rawDoc}`
+                              : "—";
+                          return (
+                            <div key={idx} className="rounded-[5px] bg-[#F4F6F9] border border-[#D1D5DB] px-3.5 py-2.5">
+                              <p className="text-base font-bold text-[#111827] uppercase">
+                                {`${pax.givenName || ""} ${pax.familyName || ""}`.trim()}
+                              </p>
+                              <p className="text-sm text-[#4B5563]">
+                                {t("booking.date_of_birth")}: {pax.bornOn || "—"} • {t("booking.doc_number")}: {maskedDoc}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Section 3: Unique Contact */}
+                    <div className="border-b border-[#E5E7EB] pb-4 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-bold text-[#111827]">
+                          {t("booking.review_contact_section") || "Contato Único"}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setActiveCardStep(5)}
+                          aria-label="Editar contato único da reserva"
+                          className="min-h-[48px] px-2 text-sm font-bold text-[#005A8E] underline"
+                        >
+                          {t("booking.review_edit") || "Editar"}
+                        </button>
+                      </div>
+                      <p className="text-base text-[#111827] font-medium">
+                        {form.getValues("contactEmail")} • {form.getValues("contactPhone")}
+                      </p>
+                    </div>
+
+                    {/* Section 4: Baggage & Seats Summary */}
+                    <div className="border-b border-[#E5E7EB] pb-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-bold text-[#111827]">
+                          {t("booking.review_baggage_rules_section") || "Bagagem, Assentos e Regras da Tarifa"}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setActiveCardStep(6)}
+                          aria-label="Editar bagagem e assentos"
+                          className="min-h-[48px] px-2 text-sm font-bold text-[#005A8E] underline"
+                        >
+                          {t("booking.review_edit") || "Editar"}
+                        </button>
+                      </div>
+                      <p className="text-sm text-[#4B5563]">
+                        {baggageExtras > 0
+                          ? `${t("booking.extra_baggage")}: ${flight.currency} ${baggageExtras.toFixed(2)}`
+                          : "Bagagem de mão incluída • Assento atribuído no check-in"}
+                      </p>
+                    </div>
+
+                    {/* Section 5: Hero Final Total & Pre-Payment Gate CTA */}
+                    <div className="rounded-[5px] bg-[#F8FAFC] border-[1.5px] border-[#005A8E] p-4 space-y-2" aria-live="polite">
+                      <div className="flex items-center justify-between text-sm text-[#4B5563]">
+                        <span>{t("booking.base_fare") || "Tarifa aérea e taxas"}</span>
+                        <span>{flight.currency} {(flight.price || 0).toFixed(2)}</span>
+                      </div>
+                      {baggageExtras > 0 && (
+                        <div className="flex items-center justify-between text-sm text-[#4B5563]">
+                          <span>{t("booking.extra_baggage") || "Bagagem extra"}</span>
+                          <span>{flight.currency} {baggageExtras.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="pt-2 border-t border-[#D1D5DB] flex items-baseline justify-between">
+                        <span className="text-sm font-bold uppercase text-[#4B5563]">
+                          {t("booking.review_final_total") || "TOTAL FINAL"}
+                        </span>
+                        <span className="text-[28px] font-bold text-[#005A8E]" data-testid="text-review-final-total">
+                          {flight.currency} {grandTotal.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <Button
+                        type="submit"
+                        disabled={createBooking.isPending || !!processingStep}
+                        onClick={() => form.setValue("termsAccepted", true, { shouldValidate: true })}
+                        className="w-full min-h-[52px] bg-[#FA5F52] hover:bg-[#e54d40] text-white font-bold text-base"
+                        data-testid="button-confirm-review-gate"
+                      >
+                        {searchParams.get("hold") === "true"
+                          ? (t("booking.review_confirm_hold_cta") || "Confirmar pré-reserva grátis ($0,00)")
+                          : (t("booking.review_confirm_pay_cta") || "Confirmar e ir para o pagamento")}
+                      </Button>
+                      <p className="text-[13px] text-center text-[#4B5563]">
+                        {t("booking.review_no_charge_yet") || "Nenhuma cobrança foi realizada até este momento."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {activeCardStep === 7 && flight?.conditions && (
+                  <div className="relative overflow-hidden rounded-[5px] border border-[#D1D5DB] bg-[#F4F6F9] p-5 text-[#111827]">
                     <div className="space-y-4">
-                      <h4 className="text-xs font-black text-amber-500 flex items-center gap-3 uppercase tracking-[0.2em]">
+                      <h4 className="text-sm font-bold text-[#005A8E] flex items-center gap-2 uppercase tracking-wider">
                         <Shield className="h-4 w-4" />
                         {t("booking.fare_rules") || "Fare Rules"}
                       </h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[11px] font-bold text-slate-400">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-medium text-[#111827]">
                         {flight.conditions.changeBeforeDeparture && (
-                          <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/5 border border-white/5">
+                          <div className="flex items-start gap-3 p-3 rounded-[5px] bg-[#FFFFFF] border border-[#D1D5DB]">
                             {flight.conditions.changeBeforeDeparture.allowed ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
+                              <CheckCircle2 className="h-4 w-4 text-[#0F766E] mt-0.5 shrink-0" />
                             ) : (
-                              <XIcon className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
+                              <XIcon className="h-4 w-4 text-[#B91C1C] mt-0.5 shrink-0" />
                             )}
                             <div className="space-y-1">
-                               <p className="uppercase tracking-widest text-[9px] text-slate-500">{t("booking.change_before_departure")}</p>
-                               <p className="text-slate-300">
+                               <p className="uppercase tracking-wider text-xs text-[#4B5563]">{t("booking.change_before_departure")}</p>
+                               <p className="text-[#111827]">
                                  {flight.conditions.changeBeforeDeparture.allowed 
                                     ? (flight.conditions.changeBeforeDeparture.penaltyAmount 
                                       ? `${t("booking.allowed_with_fee")} ${flight.conditions.changeBeforeDeparture.penaltyCurrency} ${flight.conditions.changeBeforeDeparture.penaltyAmount}`
@@ -1604,15 +2164,15 @@ export default function Booking() {
                           </div>
                         )}
                         {flight.conditions.refundBeforeDeparture && (
-                          <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/5 border border-white/5">
+                          <div className="flex items-start gap-3 p-3 rounded-[5px] bg-[#FFFFFF] border border-[#D1D5DB]">
                             {flight.conditions.refundBeforeDeparture.allowed ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
+                              <CheckCircle2 className="h-4 w-4 text-[#0F766E] mt-0.5 shrink-0" />
                             ) : (
-                              <XIcon className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
+                              <XIcon className="h-4 w-4 text-[#B91C1C] mt-0.5 shrink-0" />
                             )}
                             <div className="space-y-1">
-                               <p className="uppercase tracking-widest text-[9px] text-slate-500">{t("booking.refund_before_departure")}</p>
-                               <p className="text-slate-300">
+                               <p className="uppercase tracking-wider text-xs text-[#4B5563]">{t("booking.refund_before_departure")}</p>
+                               <p className="text-[#111827]">
                                  {flight.conditions.refundBeforeDeparture.allowed 
                                     ? (flight.conditions.refundBeforeDeparture.penaltyAmount 
                                       ? `${t("booking.allowed_with_fee")} ${flight.conditions.refundBeforeDeparture.penaltyCurrency} ${flight.conditions.refundBeforeDeparture.penaltyAmount}`
@@ -1645,54 +2205,56 @@ export default function Booking() {
                   </div>
                 )}
 
-                <div className="relative overflow-hidden rounded-[30px] border border-white/5 bg-slate-900/40 p-6 md:p-8 backdrop-blur-xl shadow-inner shadow-white/5 space-y-6">
-                  <div className="flex items-start gap-4">
-                    <div className="pt-1">
-                      <Switch
-                        id="audio-guide-switch"
-                        checked={form.watch("audioGuideConfirmed")}
-                        onCheckedChange={(checked) => form.setValue("audioGuideConfirmed", checked)}
-                        className="data-[state=checked]:bg-blue-500"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="audio-guide-switch" className="text-base font-bold text-white flex items-center gap-2">
-                        <Headphones className="h-4 w-4 text-blue-400" />
-                        {t("booking.enable_audio_guide") || "Ativar Guia de Áudio de Auxílio"}
-                      </Label>
-                      <p className="text-[10px] text-slate-400 leading-relaxed uppercase tracking-widest font-bold">
-                        Dicas por voz durante o preenchimento.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-6 border-t border-white/5">
+                {activeCardStep === 7 && (
+                  <div className="relative overflow-hidden rounded-[5px] border border-[#D1D5DB] bg-[#FFFFFF] p-5 md:p-6 shadow-[0_2px_8px_rgba(0,0,0,0.06)] space-y-5">
                     <div className="flex items-start gap-4">
                       <div className="pt-1">
-                        <input
-                          type="checkbox"
-                          id="terms-checkbox"
-                          {...form.register("termsAccepted")}
-                          className="h-5 w-5 rounded-lg border-white/10 bg-slate-950/50 text-blue-500 focus:ring-blue-500/50 transition-all cursor-pointer"
+                        <Switch
+                          id="audio-guide-switch"
+                          checked={form.watch("audioGuideConfirmed")}
+                          onCheckedChange={(checked) => form.setValue("audioGuideConfirmed", checked)}
+                          className="data-[state=checked]:bg-[#3D4EAB]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="terms-checkbox" className="text-base font-bold text-white flex items-center gap-2 cursor-pointer">
-                          <Shield className="h-4 w-4 text-[#ff7f50]" />
-                          {t("booking.accept_terms") || "Aceito os Termos e Condições"}
+                        <Label htmlFor="audio-guide-switch" className="text-base font-bold text-[#111827] flex items-center gap-2">
+                          <Headphones className="h-4 w-4 text-[#005A8E]" />
+                          {t("booking.enable_audio_guide") || "Ativar Guia de Áudio de Auxílio"}
                         </Label>
-                        <p className="text-[10px] text-slate-400 leading-relaxed uppercase tracking-widest font-bold">
-                          Concordo com as políticas da agência e companhia aérea.
+                        <p className="text-xs text-[#4B5563] leading-relaxed font-medium">
+                          Dicas por voz durante o preenchimento.
                         </p>
-                        {form.formState.errors.termsAccepted && (
-                          <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mt-2">{form.formState.errors.termsAccepted.message}</p>
-                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-5 border-t border-[#E5E7EB]">
+                      <div className="flex items-start gap-4">
+                        <div className="pt-1">
+                          <input
+                            type="checkbox"
+                            id="terms-checkbox"
+                            {...form.register("termsAccepted")}
+                            className="h-6 w-6 rounded-[4px] border-[#3D4EAB] text-[#3D4EAB] focus:ring-2 focus:ring-[#3D4EAB] cursor-pointer"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="terms-checkbox" className="text-base font-bold text-[#111827] flex items-center gap-2 cursor-pointer">
+                            <Shield className="h-4 w-4 text-[#FA5F52]" />
+                            {t("booking.accept_terms") || "Aceito os Termos e Condições"}
+                          </Label>
+                          <p className="text-xs text-[#4B5563] leading-relaxed font-medium">
+                            Concordo com as políticas da agência e companhia aérea.
+                          </p>
+                          {form.formState.errors.termsAccepted && (
+                            <p className="text-sm font-semibold text-[#B91C1C] mt-1">{form.formState.errors.termsAccepted.message}</p>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
+                )}
 
-                <div className="space-y-4 pt-4">
+                <div className={cn("space-y-4 pt-4", activeCardStep !== 7 && "hidden")}>
                   <Button 
                     type="submit" 
                     className={cn(
@@ -1701,7 +2263,7 @@ export default function Booking() {
                         ? "bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 text-white hover:brightness-110 hover:-translate-y-1 active:translate-y-0" 
                         : "bg-slate-800 text-slate-500 cursor-not-allowed"
                     )}
-                    disabled={createBooking.isPending || !flight || !form.watch("termsAccepted")}
+                    disabled={activeCardStep !== 7 || createBooking.isPending || !flight || !form.watch("termsAccepted")}
                     data-testid="button-pay"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-[#ff7f50] via-[#ff926f] to-[#ff684a] opacity-0 group-hover:opacity-10 transition-opacity" />

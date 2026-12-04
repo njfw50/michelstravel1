@@ -1239,22 +1239,26 @@ export async function createDuffelOrder(
         type: pax.type || "adult",
       };
 
-      const docNumber = pax.documentNumber || pax.passportNumber;
+      const docNumber = String(pax.documentNumber || pax.passportNumber || "").trim();
       if (docNumber) {
-        const docTypeMap: Record<string, string> = {
+        const docTypeMap: Record<string, "passport" | "tax_id"> = {
           "passport": "passport",
-          "national_id": "identity_card",
-          "drivers_license": "identity_card",
           "travel_document": "passport",
-          "other": "identity_card",
+          "tax_id": "tax_id",
         };
-        const duffelDocType = docTypeMap[pax.documentType || "passport"] || "passport";
-        passenger.identity_documents = [{
-          type: duffelDocType,
-          unique_identifier: docNumber,
-          expires_on: pax.documentExpiryDate || pax.passportExpiryDate || undefined,
-          issuing_country_code: pax.documentIssuingCountry || pax.passportIssuingCountry || undefined,
-        }];
+        const duffelDocType = docTypeMap[pax.documentType || "passport"];
+        const expiresOn = String(pax.documentExpiryDate || pax.passportExpiryDate || "").trim() || undefined;
+        const issuingCountry = String(pax.documentIssuingCountry || pax.passportIssuingCountry || "")
+          .trim()
+          .toUpperCase() || undefined;
+        if (duffelDocType && (!issuingCountry || /^[A-Z]{2}$/.test(issuingCountry))) {
+          passenger.identity_documents = [{
+            type: duffelDocType,
+            unique_identifier: docNumber,
+            expires_on: expiresOn,
+            issuing_country_code: issuingCountry,
+          }];
+        }
       }
 
       return passenger;
@@ -1612,16 +1616,28 @@ export async function updateOrderPassengers(orderId: string, passengers: any[]):
       },
       body: JSON.stringify({
         data: {
-          passengers: passengers.map(pax => ({
-            id: pax.id,
-            given_name: pax.givenName,
-            family_name: pax.familyName,
-            email: pax.email,
-            phone_number: pax.phoneNumber,
-            born_on: pax.bornOn,
-            gender: pax.gender,
-            identity_documents: pax.identityDocuments,
-          })),
+          passengers: passengers.map(pax => {
+            const safeDocs = Array.isArray(pax.identityDocuments)
+              ? pax.identityDocuments.filter(
+                  (d: any) =>
+                    d &&
+                    (d.type === "passport" || d.type === "tax_id") &&
+                    typeof d.unique_identifier === "string" &&
+                    d.unique_identifier.trim().length > 0 &&
+                    (!d.issuing_country_code || /^[A-Z]{2}$/.test(String(d.issuing_country_code).toUpperCase())),
+                )
+              : undefined;
+            return {
+              id: pax.id,
+              given_name: pax.givenName,
+              family_name: pax.familyName,
+              email: pax.email,
+              phone_number: pax.phoneNumber,
+              born_on: pax.bornOn,
+              gender: pax.gender,
+              ...(safeDocs && safeDocs.length > 0 ? { identity_documents: safeDocs } : {}),
+            };
+          }),
         },
       }),
     });
