@@ -16,7 +16,7 @@ interface SEOProps {
 
 const BASE_URL = "https://www.michelstravel.com";
 const SITE_NAME = "Michels Travel";
-const DEFAULT_IMAGE = `${BASE_URL}/images/og-share-card.png`;
+const DEFAULT_IMAGE = `${BASE_URL}/images/og-share-card-2027.png`;
 const DEFAULT_IMAGE_ALT =
   "Michels Travel: voos para o Brasil com atendimento em portugues saindo de Newark.";
 const DEFAULT_IMAGE_WIDTH = "1200";
