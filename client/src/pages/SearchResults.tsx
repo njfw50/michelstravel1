@@ -834,7 +834,7 @@ export default function SearchResults() {
                         </div>
                         <div className="w-full md:w-[280px] bg-white/5 backdrop-blur-md border-t md:border-t-0 md:border-l border-white/5 p-8 md:p-10 flex flex-col justify-center items-center md:items-end gap-6 shadow-inner">
                           <div className="text-center md:text-right">
-                             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Outbound from</p>
+                             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">{t("results.outboundFrom")}</p>
                              <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none mt-1.5">{formatPrice(o.lowestPrice)}</p>
                           </div>
                           <Button className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-600/30 transition-all hover:scale-105 active:scale-95">

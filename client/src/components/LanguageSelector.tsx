@@ -98,7 +98,7 @@ export function LanguageSelector() {
               </div>
 
               <div className="p-3 bg-gray-50 text-center border-t border-gray-200">
-                <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">Michels Travel - Opcao Eficiente</p>
+                <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">Michel's Travel — Opção Eficiente</p>
               </div>
             </motion.div>
           ) : (
@@ -118,9 +118,9 @@ export function LanguageSelector() {
                   />
                 </div>
                 <h2 className="text-2xl font-bold text-gray-900 mb-2 font-display tracking-wide" data-testid="text-language-title">Selecione seu idioma</h2>
-                <p className="text-gray-500 text-sm">Por favor, selecione seu idioma para continuar.</p>
-                <p className="text-gray-500 text-sm">Please select your language to continue.</p>
-                <p className="text-gray-500 text-sm">Por favor, seleccione su idioma para continuar.</p>
+                <p className="text-gray-500 text-sm">Escolha seu idioma.</p>
+                <p className="text-gray-500 text-sm">Choose your language.</p>
+                <p className="text-gray-500 text-sm">Elige tu idioma.</p>
               </div>
 
               <div className="p-6 space-y-3">
@@ -134,7 +134,7 @@ export function LanguageSelector() {
                       <Globe className="h-5 w-5 text-emerald-500" />
                     </div>
                     <div className="text-left">
-                      <div className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors">Portugues</div>
+                      <div className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors">Português</div>
                       <div className="text-xs text-gray-500">Brasil / Portugal</div>
                     </div>
                   </div>
@@ -168,8 +168,8 @@ export function LanguageSelector() {
                       <Globe className="h-5 w-5 text-orange-500" />
                     </div>
                     <div className="text-left">
-                      <div className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors">Espanol</div>
-                      <div className="text-xs text-gray-500">Espana / Latinoamerica</div>
+                      <div className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors">Español</div>
+                      <div className="text-xs text-gray-500">España / Latinoamérica</div>
                     </div>
                   </div>
                   <Check className="h-5 w-5 text-blue-500 invisible group-hover:visible transition-all" />
@@ -177,7 +177,7 @@ export function LanguageSelector() {
               </div>
 
               <div className="p-4 bg-gray-50 text-center border-t border-gray-200">
-                <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">www.michelstravel.com - Michels Travel</p>
+                <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">www.michelstravel.com — Michel's Travel</p>
               </div>
             </motion.div>
           )}

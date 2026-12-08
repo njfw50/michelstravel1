@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import { useI18n } from "@/lib/i18n";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +12,7 @@ interface State {
   error: Error | null;
 }
 
-export class ErrorBoundary extends Component<Props, State> {
+class ErrorBoundaryInner extends Component<Props & { title: string }, State> {
   public state: State = {
     hasError: false,
     error: null,
@@ -33,7 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertCircle className="h-8 w-8 text-red-500" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">Something went wrong</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">{this.props.title}</h2>
             <p className="text-slate-500 mb-6">
               We encountered an unexpected error. Please try refreshing the page.
             </p>
@@ -57,4 +58,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return this.props.children;
   }
+}
+
+export function ErrorBoundary(props: Props) {
+  const { t } = useI18n();
+  return <ErrorBoundaryInner {...props} title={t("errors.somethingWentWrong")} />;
 }

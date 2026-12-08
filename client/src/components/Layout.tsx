@@ -66,7 +66,7 @@ const LANG_OPTIONS = [
 ];
 
 function LanguageSwitcher({ variant = "navbar" }: { variant?: "navbar" | "footer" }) {
-  const { language, setLanguage, isLoading } = useI18n();
+  const { t, language, setLanguage, isLoading } = useI18n();
   const current = LANG_OPTIONS.find((l) => l.code === language) || LANG_OPTIONS[0];
 
   return (
@@ -99,7 +99,7 @@ function LanguageSwitcher({ variant = "navbar" }: { variant?: "navbar" | "footer
         className="min-w-[180px] rounded-[28px] border border-white/10 bg-slate-950/95 p-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)] backdrop-blur-3xl"
       >
         <div className="mb-1 px-4 py-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-slate-500">Select Language</span>
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-slate-500">{t("common.selectLanguage")}</span>
         </div>
         {LANG_OPTIONS.map((lang) => (
           <DropdownMenuItem
@@ -412,7 +412,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <div className="w-full max-w-sm space-y-2 rounded-[40px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/80">
               <div className="mb-6 flex items-center justify-between px-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.4em] text-slate-500">Navigation</span>
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.4em] text-slate-500">{t("common.navigation")}</span>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5"
@@ -525,9 +525,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Youtube className="h-4 w-4 text-[#FA5F52]" />
                   YouTube
                 </a>
-                <span className="inline-flex items-center gap-2 rounded-2xl border border-white/5 bg-white/[0.03] px-4 py-2.5 text-[12px] font-extrabold uppercase tracking-widest text-slate-500">
-                  {t("footer.follow_more")}
-                </span>
               </div>
             </div>
 

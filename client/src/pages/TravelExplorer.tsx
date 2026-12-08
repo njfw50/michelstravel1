@@ -182,7 +182,7 @@ export default function TravelExplorer() {
                        </div>
                        <div className="h-12 w-px bg-indigo-500/20" />
                        <div className="flex flex-col">
-                          <span className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Humidade</span>
+                          <span className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Umidade</span>
                           <span className="text-xl font-black text-white">{selectedCity.weather.humidity}%</span>
                        </div>
                     </div>
