@@ -64,7 +64,7 @@ function isNoindexPath(path: string): boolean {
 
 function getPreferredOrigin(req: Request): string {
   const rawAppUrl = process.env.APP_URL?.trim();
-  if (rawAppUrl) {
+  if (rawAppUrl && !/^(undefined|null)$/i.test(rawAppUrl)) {
     const normalizedAppUrl = /^https?:\/\//i.test(rawAppUrl)
       ? rawAppUrl
       : `https://${rawAppUrl}`;

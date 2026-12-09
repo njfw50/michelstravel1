@@ -68,9 +68,10 @@ async function initStripe() {
     // Set up managed webhook
     console.log('Setting up managed webhook...');
     const rawAppUrl = process.env.APP_URL?.trim();
-    const normalizedAppUrl = rawAppUrl
-      ? (/^https?:\/\//i.test(rawAppUrl) ? rawAppUrl : `https://${rawAppUrl}`)
-      : `http://127.0.0.1:${process.env.PORT || "5000"}`;
+    const isGarbageAppUrl = !rawAppUrl || /^(undefined|null)$/i.test(rawAppUrl);
+    const normalizedAppUrl = isGarbageAppUrl
+      ? (rawAppUrl ? "https://michelstravel.com" : `http://127.0.0.1:${process.env.PORT || "5000"}`)
+      : (/^https?:\/\//i.test(rawAppUrl) ? rawAppUrl : `https://${rawAppUrl}`);
     const webhookBaseUrl = normalizedAppUrl.replace(/\/$/, "");
     const targetWebhookUrl = `${webhookBaseUrl}/api/stripe/webhook`;
     const webhookResult = await stripeSync.findOrCreateManagedWebhook(targetWebhookUrl);
