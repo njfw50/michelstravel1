@@ -1386,7 +1386,7 @@ function LiveSalesPanel() {
               const margin = base !== null ? currentPrice - fareTax - fee : null;
               return (
                 <div key={flight.id} className={`${idx === focusIdx ? "bg-[#18224A]" : ""} ${expanded ? "shadow-[inset_3px_0_0_#FA5F52]" : ""}`}>
-                  <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] xl:grid-cols-[24px_150px_minmax(0,1fr)_170px_140px_118px] gap-x-2.5 gap-y-1 items-center px-3 py-2 border-b border-[#1C2650] hover:bg-[#141D3E] cursor-pointer"
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)_minmax(0,auto)] xl:grid-cols-[24px_minmax(0,140px)_minmax(0,1.2fr)_minmax(0,138px)_minmax(0,128px)_118px] gap-x-2.5 gap-y-1.5 items-center px-3 py-2 border-b border-[#1C2650] hover:bg-[#141D3E] cursor-pointer"
                     onClick={() => { setFocusIdx(idx); setExpandedId(expanded ? null : flight.id); }}>
                     <input type="checkbox" checked={compareIds.includes(flight.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggleCompare(flight.id)} className="accent-[#FA5F52] h-4 w-4" aria-label={`Comparar ${flight.airline} ${flight.flightNumber}`} />
                     <div className="min-w-0">
@@ -1398,19 +1398,19 @@ function LiveSalesPanel() {
                         {recommendation && <span className="text-[10px] font-extrabold px-1.5 py-px rounded-[5px] bg-amber-500 text-black">{getSeniorRecommendationLabel(recommendation.kind)}</span>}
                         {expired && <span className="text-[10px] font-extrabold px-1.5 py-px rounded-[5px] bg-red-500/20 text-red-300">EXPIRADA</span>}
                       </p>
-                      <small className="text-[#A9B6D8] font-semibold text-[11px]">{flight.flightNumber} · {flight.cabinClass || "econômica"} · tarifa {fareBrandOf(flight)}</small>
+                      <small className="block text-[#A9B6D8] font-semibold text-[11px] leading-snug break-words">{flight.flightNumber} · {flight.cabinClass || "econômica"} · tarifa {fareBrandOf(flight)}</small>
                     </div>
-                    <div className="flex items-center gap-2.5 min-w-0 col-span-3 xl:col-span-1 order-4 xl:order-none">
-                      <span className="text-[17px] font-extrabold leading-none">{formatTime(flight.departureTime)}<small className="block text-[11px] text-[#A9B6D8] font-bold tracking-wider mt-0.5">{flight.originCode || searchOrigin}</small></span>
-                      <span className="flex-1 text-center text-[11px] text-[#A9B6D8] min-w-[90px]">
+                    <div className="flex items-center gap-2 min-w-0 col-span-3 xl:col-span-1 order-4 xl:order-none">
+                      <span className="shrink-0 whitespace-nowrap tabular-nums text-[17px] font-extrabold leading-none">{formatTime(flight.departureTime)}<small className="block text-[11px] text-[#A9B6D8] font-bold tracking-wider mt-0.5">{flight.originCode || searchOrigin}</small></span>
+                      <span className="flex-1 min-w-0 text-center text-[11px] leading-snug text-[#A9B6D8] break-words">
                         {fmtDuration(durationMinutes(flight))} · <span className={flight.stops ? "text-[#FFC24D] font-extrabold" : "text-emerald-400 font-extrabold"}>{layoverLabel(flight)}</span>
                         <span className="block h-0.5 rounded bg-gradient-to-r from-[#3D4EAB] to-[#FA5F52] my-1 mx-1" />
                         {allianceOf(flight)}
                       </span>
-                      <span className="text-[17px] font-extrabold leading-none text-right">{formatTime(flight.arrivalTime)}<small className="block text-[11px] text-[#A9B6D8] font-bold tracking-wider mt-0.5">{flight.destinationCode || searchDestination}{offset > 0 && <b className="text-[#FFC24D]"> +{offset} dia</b>}</small></span>
+                      <span className="shrink-0 whitespace-nowrap tabular-nums text-[17px] font-extrabold leading-none text-right">{formatTime(flight.arrivalTime)}<small className="block text-[11px] text-[#A9B6D8] font-bold tracking-wider mt-0.5">{flight.destinationCode || searchDestination}{offset > 0 && <b className="text-[#FFC24D]"> +{offset} dia</b>}</small></span>
                     </div>
-                    <div className="text-xs text-[#A9B6D8] hidden xl:block">{bag.label}<br />assento: {flight.availableServices?.some((s) => /seat/i.test(s.type)) ? "pago (serviço)" : "confirmar"}</div>
-                    <div className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <div className="hidden min-w-0 text-xs leading-snug text-[#A9B6D8] break-words xl:block">{bag.label.split(" · ").map((part, partIdx) => <span key={`${part}-${partIdx}`} className="block">{part}</span>)}<span className="block">assento: {flight.availableServices?.some((s) => /seat/i.test(s.type)) ? "pago (serviço)" : "confirmar"}</span></div>
+                    <div className="min-w-0 text-right" onClick={(e) => e.stopPropagation()}>
                       {editingPrice === flight.id ? (
                         <span className="inline-flex items-center gap-1 bg-[#070B18] p-1 rounded-[5px] border border-[#FA5F52]">
                           <span className="text-[10px] font-bold text-[#7E8DB8]">$</span>
@@ -1421,13 +1421,13 @@ function LiveSalesPanel() {
                             className="h-7 w-20 border-0 bg-transparent text-xs font-black text-emerald-400 p-0 focus-visible:ring-0" />
                         </span>
                       ) : (
-                        <button type="button" className="text-right" onClick={() => setEditingPrice(flight.id)} title="Editar preço de venda">
-                          <span className={`block text-[19px] font-black leading-none ${expired ? "line-through text-red-300" : "text-[#2FE6A8]"}`}>{flight.currency} {currentPrice.toFixed(2)}</span>
-                          <small className="block text-[11px] text-[#7E8DB8] mt-0.5">cliente · taxa {isDomesticRoute(flight) ? "dom." : "intl."} US$ {fee.toFixed(0)} · editar</small>
+                        <button type="button" className="max-w-full text-right" onClick={() => setEditingPrice(flight.id)} title="Editar preço de venda">
+                          <span className={`block whitespace-nowrap tabular-nums text-[19px] font-black leading-none ${expired ? "line-through text-red-300" : "text-[#2FE6A8]"}`}>{flight.currency} {currentPrice.toFixed(2)}</span>
+                          <small className="block text-[11px] leading-snug text-[#7E8DB8] mt-0.5 break-words">cliente · taxa {isDomesticRoute(flight) ? "dom." : "intl."} US$ {fee.toFixed(0)} · editar</small>
                         </button>
                       )}
                     </div>
-                    <div className="flex xl:flex-col gap-1.5 justify-end" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex min-w-0 flex-wrap col-span-3 xl:col-span-1 order-5 xl:order-none xl:flex-col gap-1.5 justify-end" onClick={(e) => e.stopPropagation()}>
                       <button type="button" className={isShared ? coralBtnCls : btnCls} disabled={!selectedSessionId || togglingFlight === flight.id || expired}
                         onClick={() => void shareFlightGuarded(flight)}>
                         {togglingFlight === flight.id ? <Loader2 className="h-3 w-3 animate-spin inline" /> : isShared ? "Compartilhado" : "Compartilhar"}
