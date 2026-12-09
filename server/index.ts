@@ -32,6 +32,10 @@ export interface StripeLiveAccountDiag {
   livemode: boolean | null;
   businessName: string | null;
   country: string | null;
+  email: string | null;
+  supportEmail: string | null;
+  businessProfileName: string | null;
+  dashboardDisplayName: string | null;
   errorMessage: string | null;
   errorCode: string | null;
 }
@@ -64,6 +68,10 @@ async function identifyLiveAccount(): Promise<void> {
       livemode: null,
       businessName: null,
       country: null,
+      email: null,
+      supportEmail: null,
+      businessProfileName: null,
+      dashboardDisplayName: null,
       errorMessage: 'STRIPE_LIVE_SECRET_KEY is not set',
       errorCode: 'MISSING_LIVE_KEY',
     };
@@ -80,6 +88,10 @@ async function identifyLiveAccount(): Promise<void> {
         livemode: null,
         businessName: null,
         country: null,
+        email: null,
+        supportEmail: null,
+        businessProfileName: null,
+        dashboardDisplayName: null,
         errorMessage: typeof body?.error?.message === 'string' ? body.error.message.slice(0, 500) : `Stripe account lookup failed with HTTP ${res.status}`,
         errorCode: typeof body?.error?.code === 'string' ? body.error.code : `HTTP_${res.status}`,
       };
@@ -90,6 +102,10 @@ async function identifyLiveAccount(): Promise<void> {
       livemode: liveKey.startsWith('sk_live_') || liveKey.startsWith('rk_live_'),
       businessName: body.business_profile?.name ?? body.settings?.dashboard?.display_name ?? null,
       country: body.country ?? null,
+      email: typeof body.email === 'string' ? body.email : null,
+      supportEmail: typeof body.business_profile?.support_email === 'string' ? body.business_profile.support_email : null,
+      businessProfileName: typeof body.business_profile?.name === 'string' ? body.business_profile.name : null,
+      dashboardDisplayName: typeof body.settings?.dashboard?.display_name === 'string' ? body.settings.dashboard.display_name : null,
       errorMessage: null,
       errorCode: null,
     };
@@ -99,6 +115,10 @@ async function identifyLiveAccount(): Promise<void> {
       livemode: null,
       businessName: null,
       country: null,
+      email: null,
+      supportEmail: null,
+      businessProfileName: null,
+      dashboardDisplayName: null,
       errorMessage: typeof error?.message === 'string' ? error.message.slice(0, 500) : String(error).slice(0, 500),
       errorCode: typeof error?.code === 'string' ? error.code : null,
     };
