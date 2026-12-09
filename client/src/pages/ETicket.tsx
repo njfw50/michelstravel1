@@ -87,7 +87,7 @@ export default function ETicket() {
               </div>
               <div>
                 <h2 className="text-2xl font-black tracking-wider uppercase">Michels Travel</h2>
-                <p className="text-amber-500 text-xs tracking-widest uppercase font-semibold">Official Electronic Ticket</p>
+                <p className="text-amber-500 text-xs tracking-widest uppercase font-semibold">{t("eticket.officialElectronicTicket")}</p>
               </div>
             </div>
             <div className="text-center sm:text-right">
@@ -109,7 +109,7 @@ export default function ETicket() {
                   <p className="text-lg font-bold text-slate-800">{booking.contactEmail.split("@")[0].toUpperCase()}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 uppercase font-semibold tracking-wider mb-1">E-Ticket Number</p>
+                  <p className="text-xs text-slate-500 uppercase font-semibold tracking-wider mb-1">{t("eticket.number")}</p>
                   <p className="text-lg font-mono font-bold text-slate-800">{booking.id.substring(0, 13).toUpperCase()}</p>
                 </div>
               </div>
@@ -157,7 +157,7 @@ export default function ETicket() {
                   <div className="flex items-start gap-3">
                     <Calendar className="h-5 w-5 text-blue-600 mt-0.5" />
                     <div>
-                      <p className="text-xs text-slate-500 uppercase font-semibold mb-1">Departure Date</p>
+                      <p className="text-xs text-slate-500 uppercase font-semibold mb-1">{t("eticket.departureDate")}</p>
                       <p className="font-bold text-slate-800">{booking.departureDate ? new Date(booking.departureDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : "TBD"}</p>
                     </div>
                   </div>
@@ -165,7 +165,7 @@ export default function ETicket() {
                     <div className="flex items-start gap-3">
                       <Calendar className="h-5 w-5 text-blue-600 mt-0.5" />
                       <div>
-                        <p className="text-xs text-slate-500 uppercase font-semibold mb-1">Return Date</p>
+                        <p className="text-xs text-slate-500 uppercase font-semibold mb-1">{t("eticket.returnDate")}</p>
                         <p className="font-bold text-slate-800">{new Date(booking.returnDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                       </div>
                     </div>
@@ -194,7 +194,7 @@ export default function ETicket() {
 
               {/* Fake Barcode */}
               <div className="mt-8 text-center bg-slate-50 p-4 rounded-xl">
-                <p className="text-[8px] uppercase tracking-[0.3em] text-slate-400 mb-2">Gate Scan</p>
+                <p className="text-[8px] uppercase tracking-[0.3em] text-slate-400 mb-2">{t("eticket.gateScan")}</p>
                 {/* Visual Barcode pattern generated with CSS borders */}
                 <div className="h-16 w-full flex items-center justify-center gap-[2px] opacity-80">
                   {[...Array(45)].map((_, i) => (

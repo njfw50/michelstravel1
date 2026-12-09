@@ -253,7 +253,7 @@ export default function BlogList() {
     <div className="min-h-screen overflow-x-hidden bg-[#FBF7EF] text-[#101E42] selection:bg-[#FA5F52]/20">
       <SEO
         title={t("blog.seo_title") || "Guia de Viagens de Elite"}
-        description={t("blog.seo_desc") || "Explore o mundo com curadoria de especialistas. Dicas exclusivas, destinos secretos e roteiros premium."}
+        description={t("blog.seo_desc") || "Explore o mundo com quem entende de viagem. Dicas exclusivas, destinos secretos e roteiros premium."}
         path="/blog"
       />
 

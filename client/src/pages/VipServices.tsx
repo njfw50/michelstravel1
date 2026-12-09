@@ -66,7 +66,7 @@ export default function VipServices() {
               <span className="text-amber-500">Primeira Classe</span>
             </h1>
             <p className="text-xl text-slate-400 font-medium leading-relaxed max-w-2xl mb-12">
-              Transformamos o tempo de espera no aeroporto em um momento de puro relaxamento e produtividade. Conheça nossa curadoria de salas VIP e serviços exclusivos.
+              Transformamos o tempo de espera no aeroporto em um momento de puro relaxamento e produtividade. Conheça nossa seleção de salas VIP e serviços exclusivos.
             </p>
             <div className="flex flex-wrap gap-4">
                <a href={whatsAppHref} target="_blank" rel="noreferrer">

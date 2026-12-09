@@ -7,10 +7,10 @@
     "direct": "Direct",
     "stop": "1 Stop",
     "stops": "{count} Stops",
-    "changeable": "Changeable",
-    "details_unavailable": "Flight Details Unavailable",
+    "changeable": "Allows changes",
+    "details_unavailable": "Flight details unavailable",
     "price_per_traveler": "Price per Traveler",
-    "final_price_taxes": "Final Price with Taxes Included"
+    "final_price_taxes": "Final price with taxes included"
   },
   "results": {
     "loading": "Finding the best deals...",
@@ -57,7 +57,7 @@
     "select_return": "Now select return flight",
     "showing": "Showing",
     "show_more": "Show more flights",
-    "senior_title": "Michels Premium Curation",
+    "senior_title": "Michels Premium Service",
     "senior_description": "Flights handpicked by our experts to ensure maximum comfort, shorter layovers, and a superior travel experience.",
     "senior_summary_title": "Senior summary",
     "senior_summary_priority": "Priority",
@@ -88,7 +88,16 @@
     "found": "found",
     "transparency_title": "Michels Transparency",
     "transparency_desc": "Prices shown include all mandatory taxes. Our intelligence updates fares every 5 minutes to ensure total accuracy for your booking.",
-    "adjust_search": "Adjust Search"
+    "adjust_search": "Adjust Search",
+    "outboundFrom": "Outbound from",
+    "search_loading": {
+      "step1": "Syncing the global air network",
+      "step2": "Filtering smart fares and connections",
+      "step3": "Validating seats and included baggage",
+      "step4": "Analyzing comfort and safety information",
+      "step5": "Finalizing your exclusive selection",
+      "title": "We're designing your best flying experience..."
+    }
   },
   "nav": {
     "flights": "Flights",
@@ -142,7 +151,7 @@
     "github_oauth_failed": "GitHub sign-in failed. Please try again."
   },
   "footer": {
-    "slogan": "Excellence in every detail of your journey. Specialized curation, secure payments, and humanized support worldwide.",
+    "slogan": "Excellence in every detail of your journey. Specialized flight selection, secure payments, and human support worldwide.",
     "company": "Company",
     "about": "About Us",
     "careers": "Careers",
@@ -157,7 +166,7 @@
     "go": "Go",
     "contact_title": "Direct contact",
     "contact_desc": "Reach Michels Travel by phone, email, or message for help with flights, bookings, and travel documents.",
-    "contact_cta": "Talk to the team",
+    "contact_cta": "Let's talk?",
     "phone_label": "Phone",
     "email_label": "Email",
     "rights": "All rights reserved.",
@@ -171,14 +180,13 @@
     "seal_ssl_sub": "Encryption active during your session",
     "motto": "Clear support and human service",
     "premium_partner": "Premium Destination Partner",
-    "elite_travel": "Elite Travel Management",
+    "elite_travel": "Travel for you",
     "regional_support": "Regional Support Active",
     "whatsapp_support": "WhatsApp Support",
     "secure_email": "Secure Email",
     "registered": "Agency registered in New Jersey since 2023",
     "registered_short": "Registered in NJ since 2023",
-    "how_you_buy": "How you buy",
-    "follow_more": "Instagram and Facebook — coming soon here"
+    "how_you_buy": "How to book"
   },
   "home": {
     "board": {
@@ -202,47 +210,47 @@
       "col_destination": "Destination"
     },
     "hero": {
-      "whatsapp_topic": "Premium Flight Inquiry",
-      "whatsapp_details": "Arrived via New Hero VIP",
-      "badge": "Curated Travel & Exclusive Concierge",
-      "badge_short": "Curated travel",
-      "title": "Traveling well starts here.",
-      "desc": "Discover a new standard in travel consulting. We offer intelligent curation and concierge support for discerning travelers. We handle every detail so you can simply enjoy your destination.",
+      "whatsapp_topic": "My next trip",
+      "whatsapp_details": "Hello! I'd like to plan a trip.",
+      "badge": "Your travel agency in Newark",
+      "badge_short": "Travel with us",
+      "title": "The world is closer than you think.",
+      "desc": "Flights, hotels, and experiences around the world. Plan your next trip with people who know travel and care about you.",
       "btn_explore": "Explore Destinations",
-      "btn_consulting": "Private Consulting",
+      "btn_consulting": "Talk to our team",
       "cta": "Search Flights",
       "perks": {
         "1": "Live fares",
         "2": "Support in Portuguese, English, and Spanish",
-        "3": "Booking flow with real-time tracking"
+        "3": "Human support for your reservation"
       },
       "box": {
-        "badge": "24/7 Concierge",
-        "sub": "Bespoke Experience",
-        "title": "Assisting every step of your journey with an invisible and continuous presence.",
-        "desc": "Peace of mind throughout the process from flawless route curation to proactive support.",
-        "whatsapp_topic": "Premium Flight Consultation",
-        "whatsapp_details": "Landing from the new VIP Hero"
+        "badge": "Personalized service",
+        "sub": "Your way",
+        "title": "Your trip, with the care of someone by your side.",
+        "desc": "We help you choose your flight, understand the fare conditions, and clear up your questions before boarding.",
+        "whatsapp_topic": "My next trip",
+        "whatsapp_details": "Hello! I'd like to plan a trip."
       }
     },
     "trending": "Trending",
     "midnight_experience": "Premium Experience",
     "toolbox": {
       "title": "Traveler's Toolbox",
-      "subtitle": "Dynamic Information",
+      "subtitle": "Everything to plan your trip",
       "weather": "Weather (GRU)",
       "exchange": "Exchange Rate",
       "status": "Flight Status",
       "monitoring": "Live Monitoring",
-      "access": "Access Dashboard",
+      "access": "View tools",
       "desc": "Weather, exchange rates, flight status and other useful planning tools — all in one place."
     },
     "intel": {
-      "badge": "Live Insights",
-      "title": "Midnight Intelligence",
-      "r1": "Routes to Brazil with 15% drop in last week",
-      "r2": "EWR → GRU: Best time to book is 45 days before",
-      "r3": "Trending: Flights to Lisbon via Newark on the rise"
+      "badge": "Plan better",
+      "title": "Tips for your trip",
+      "r1": "Compare flight prices to Brazil on different dates.",
+      "r2": "Flying from Newark to São Paulo? Search in advance.",
+      "r3": "Thinking about Lisbon? Check the options leaving from Newark."
     },
     "care": {
       "badge": "Senior Care",
@@ -269,11 +277,11 @@
       "title": "How It Works",
       "subtitle": "A clear path to search, compare, and book your flight with confidence.",
       "step1_title": "Search Your Flight",
-      "step1_desc": "Enter your origin, destination, and dates. Our system compares hundreds of airlines in real time to find the best options and prices.",
+      "step1_desc": "Tell us where you're leaving from, where you're going, and when you plan to travel. Compare the available options.",
       "step2_title": "Choose and Pay",
-      "step2_desc": "Select the perfect flight for you. Pay securely with no hidden fees and instant confirmation.",
+      "step2_desc": "Choose your flight, check the booking details, and review the price before paying.",
       "step3_title": "Get Your Ticket",
-      "step3_desc": "Done! Your e-ticket arrives in your email within seconds. Just board and enjoy your trip."
+      "step3_desc": "As soon as your ticket is issued, you'll receive it by email. Have a great trip!"
     },
     "testimonials": {
       "title": "What Our Customers Say",
@@ -294,27 +302,27 @@
       "button": "Search airfares"
     },
     "search": {
-      "badge": "Search live flights",
-      "title": "Traveling well starts here.",
-      "desc": "Find and book your flight right now. Smart real-time comparison for the best prices on the market.",
+      "badge": "Flights in real time",
+      "title": "Where are we going?",
+      "desc": "Compare flights, times, and prices to find the ticket that fits your trip.",
       "tag": "Availability validated before payment"
     },
     "senior": {
-      "badge": "Journey Design",
-      "title": "Absolute peace of mind: pacing your trip to your rhythm.",
-      "desc": "We developed a special curation for our most demanding travelers. Our technology merges with human care.",
-      "btn": "Explore Experience"
+      "badge": "Care in every detail",
+      "title": "Travel at your own pace, with more peace of mind.",
+      "desc": "Everyone has their own way of traveling. Our team helps you understand the options and organize your booking, respecting your needs.",
+      "btn": "Learn how it works"
     },
     "office": {
       "badge": "Newark / Ironbound",
-      "title": "Leadership in the travel market to Brazil.",
-      "desc": "We are in the heart of Ironbound (Newark, NJ) guaranteeing exclusive fares for your family.",
+      "title": "From Newark to the world.",
+      "desc": "From Ironbound, in Newark, we help you travel to Brazil, the United States, and the world. Count on our team on WhatsApp to plan your next trip.",
       "btn_whatsapp": "Talk on WhatsApp",
       "btn_location": "Ironbound Newark"
     },
     "exp": {
       "badge": "The Michels Experience",
-      "title": "Where impeccable service meets intelligent routing.",
+      "title": "From your first search to boarding, we're with you.",
       "desc": "We elevate your journey to another level of quality, bringing absolute transaction protection.",
       "step1": {
         "title": "Smart Connections",
@@ -325,8 +333,8 @@
         "desc": "We confirm baggage rules and seat selection in a secure, high-standard platform."
       },
       "step3": {
-        "title": "Immediate Issuance",
-        "desc": "Your approved ticket is delivered in seconds to your private email."
+        "title": "Your e-ticket",
+        "desc": "After issuance, you receive your ticket by email and can count on our team to clear up questions before boarding."
       }
     },
     "airlines": {
@@ -335,16 +343,16 @@
       "tag": "logos active",
       "tag_alt": "Network ready to operate",
       "f1": {
-        "title": "Strong Commercial Agreements",
-        "desc": "We negotiate baggage fees and preferred times directly with airlines to beat market prices."
+        "title": "More options to travel",
+        "desc": "Compare fares, schedules, and baggage conditions to choose the flight that best meets your needs."
       },
       "f2": {
-        "title": "Live Global Inventory",
-        "desc": "Get access to last-minute seats from all available airlines worldwide."
+        "title": "Flights around the world",
+        "desc": "Find domestic and international flight options based on airline availability."
       },
       "f3": {
         "title": "Premium Support Journey",
-        "desc": "Have Michels Travel by your side. WhatsApp support with real consultants to help resolve issues or rebook if needed."
+        "desc": "Count on the Michel's Travel team on WhatsApp to clear up questions and get guidance on changes to your trip."
       },
       "routes": "Trending routes"
     },
@@ -355,7 +363,7 @@
       "btn_guide": "View travel guide",
       "from": "From",
       "btn_open": "Open fare",
-      "provenance": "Deals from our curation: each card's fare was verified on the date shown. Fares change — we reconfirm everything before issuing.",
+      "provenance": "Deals selected by our team: each card's fare was verified on the date shown. Fares change — we reconfirm everything before issuing.",
       "verified_on": "Verified on {date}",
       "stops_one": "1 stop",
       "stops_many": "{count} stops",
@@ -403,7 +411,10 @@
     "fill_all_fields": "Please fill all fields for this leg",
     "return_before_departure": "The return cannot be before departure. Please pick another date.",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "midnight_search": "Smart Search",
+    "select_travelers": "Select Passengers",
+    "travel_class": "Travel Class"
   },
   "class": {
     "economy": "Economy",
@@ -606,7 +617,8 @@
     "login_button": "Enter Dashboard",
     "login_footer": "Secure Management System",
     "login_error": "Authentication Error",
-    "login_failed": "Incorrect password or access denied"
+    "login_failed": "Incorrect password or access denied",
+    "commission_error": "Error"
   },
   "cookie": {
     "message": "We use cookies to ensure the best experience and security in your navigation.",
@@ -628,13 +640,13 @@
     "post_not_found_desc": "Sorry, the article you are looking for is not available right now.",
     "elite_experience": "Elite Travel Guide",
     "explore_unexplained": "Explore the Unexplainable.",
-    "curated_destinations": "Curated destinations, travel intelligence, and itineraries designed for those seeking the extraordinary.",
+    "curated_destinations": "Selected destinations, travel intelligence, and itineraries designed for those seeking the extraordinary.",
     "search_placeholder": "Search cities, tips, or experiences...",
     "explore": "Explore",
     "trending_now": "Trending Now",
     "pulse_title": "The Pulse of Destinations",
     "pulse_desc": "Select a capital to see real-time insights from our intelligence engine.",
-    "curation_city": "Curation by City",
+    "curation_city": "Destinations by City",
     "details": "Details",
     "chronicles_title": "Travel Chronicles",
     "chronicles_subtitle": "Immersive stories and in-depth guides written by specialists.",
@@ -643,7 +655,7 @@
     "start_adventure": "Search Flights Now",
     "exclusive_article": "Exclusive Article",
     "immersion_time": "{count} min of immersion",
-    "experience_curator": "Experience Curator",
+    "experience_curator": "Travel Specialist",
     "next_stop": "Next Stop",
     "more_chronicles": "See more chronicles",
     "guide_prompt": "Want a personalized itinerary?",
@@ -653,7 +665,7 @@
     "advanced_filters": "Search the blog",
     "pulse_note": "Live weather and flight-board fare — no invented numbers.",
     "seo_title": "Elite Travel Guide",
-    "seo_desc": "Explore the world with expert curation. Exclusive tips, hidden destinations and premium itineraries.",
+    "seo_desc": "Explore the world with travel specialists. Exclusive tips, hidden destinations and premium itineraries.",
     "best_fare": "Best Fare",
     "liked": "Liked it?"
   },
@@ -745,7 +757,7 @@
   },
   "about": {
     "title": "About Us",
-    "subtitle": "The story of how an immigrant family turned the dream of helping people travel into a real business.",
+    "subtitle": "An immigrant family, a dream, and a desire to bring people closer to the world. That's how Michel's Travel began.",
     "story_title": "Our Story",
     "story_p1": "Michels Travel was born from a real need. In 2018, Michel, a Brazilian who had moved with his family to New Jersey, saw how hard it was to find flights. Confusing websites, prices that changed with every click, hidden fees, and the fear of paying more than he should.",
     "story_p2": "Michel started helping friends and neighbors find the best prices to Brazil, Portugal, and other destinations. He spent hours hunting for fares, tracking promotions, and negotiating with airlines. Soon, the phone would not stop ringing. People trusted him because he treated every trip as if it were his own.",
@@ -834,7 +846,8 @@
     "data_protected_desc": "Your information follows the strictest privacy and security standards.",
     "security_title": "Account Security",
     "login_required": "Login Required",
-    "login_required_desc": "You need to be logged in to access this page."
+    "login_required_desc": "You need to be logged in to access this page.",
+    "error": "Error updating profile."
   },
   "trips": {
     "title": "My Trips",
@@ -883,7 +896,53 @@
     "agency_location": "Ironbound, Newark, NJ",
     "whatsapp_help_topic": "Help after booking",
     "whatsapp_help_details": "Page: Booking Confirmation",
-    "agency_title": "Michel's Travel"
+    "agency_title": "Michel's Travel",
+    "adult": "Adult",
+    "arrival_notice": "Arrive 2h early for domestic flights and 3h for international flights.",
+    "back_home": "Back to Home",
+    "baggage_notice": "Baggage allowance varies. Check the airline's policies to avoid fees.",
+    "booking_date": "Booked on",
+    "cabin": "Cabin Class",
+    "checkin_notice": "Online check-in opens 24–48h before the flight. Check the airline's website.",
+    "child": "Child",
+    "confirmed": "Confirmed",
+    "copied": "Copied!",
+    "copied_desc": "Reference code copied.",
+    "currency_label": "Currency",
+    "error": "Error loading booking",
+    "error_desc": "There was a problem fetching the details. Please try again.",
+    "female": "Female",
+    "flight_details": "Flight Details",
+    "id_notice": "Bring an official photo ID. International trips require a passport valid for 6 months.",
+    "important_info": "Important Information",
+    "infant": "Infant",
+    "male": "Male",
+    "my_trips": "My Trips",
+    "no_booking": "Booking not found",
+    "no_booking_desc": "We couldn't find the booking ID in the link.",
+    "outbound": "Outbound Flight",
+    "passengers": "Passengers",
+    "price_summary": "Price Summary",
+    "print": "Print Confirmation",
+    "processing_step1": "Verifying payment...",
+    "processing_step2": "Confirming with the airline...",
+    "processing_step3": "Issuing your ticket...",
+    "processing_step4": "Preparing confirmation...",
+    "processing_subtitle": "Please wait while we finish everything...",
+    "processing_title": "Processing Your Booking",
+    "receipt_error": "Receipt Error",
+    "receipt_error_desc": "Could not load the receipt.",
+    "receipt_unavailable": "Receipt not yet available",
+    "receipt_unavailable_desc": "The receipt will be ready shortly. Try again in a few minutes.",
+    "ref_code": "Booking Code",
+    "registered": "Registered in New Jersey, USA",
+    "return": "Return Flight",
+    "save_ref": "Your confirmation was sent by email. Keep your reference code for future inquiries.",
+    "status_label": "Status",
+    "subtitle": "Your booking was completed successfully.",
+    "title": "Payment Confirmed!",
+    "total_paid": "Total Paid",
+    "view_receipt": "View Receipt"
   },
   "name_coach_dialog": {
     "badge": "Name Consultancy",
@@ -943,5 +1002,41 @@
     "cta": "Talk to a human on WhatsApp",
     "whatsapp_topic": "Question about purchase safety",
     "whatsapp_details": "I came from the safety page of the website."
+  },
+  "common": {
+    "selectLanguage": "Select language",
+    "navigation": "Navigation",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "errors": {
+    "somethingWentWrong": "Something went wrong",
+    "page_not_found": "Oops! The page you're looking for was not found."
+  },
+  "eticket": {
+    "officialElectronicTicket": "Electronic ticket",
+    "departureDate": "Departure date",
+    "returnDate": "Return date",
+    "number": "E-ticket number",
+    "gateScan": "Code scan"
+  },
+  "messenger": {
+    "admin": "Michels Travel",
+    "back": "Back",
+    "closed": "Support Closed",
+    "login_required": "Please log in to send messages",
+    "message": "Message",
+    "message_placeholder": "Write your message here...",
+    "new_thread": "New Message",
+    "no_threads": "No conversations started",
+    "no_threads_desc": "Start right now by sending your first message to our team!",
+    "open": "Support Open",
+    "reply_placeholder": "Type your reply...",
+    "send": "Send Message",
+    "subject": "Subject",
+    "subject_placeholder": "Ex: Question about a booking",
+    "subtitle": "Chat directly with our team.",
+    "title": "Messages",
+    "you": "You"
   }
 }

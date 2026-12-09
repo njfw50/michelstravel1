@@ -84,7 +84,7 @@ export default function VisaSupport() {
                       <FileText className="h-40 w-40" />
                    </div>
                    <div className="relative z-10">
-                      <h3 className="text-2xl font-black uppercase tracking-tight mb-8">Guia de Vistos 2024</h3>
+                      <h3 className="text-2xl font-black uppercase tracking-tight mb-8">Informações sobre vistos</h3>
                       <div className="space-y-8">
                          <div className="group cursor-pointer">
                             <h4 className="text-orange-500 font-black uppercase text-sm tracking-widest mb-2 flex items-center justify-between">

@@ -244,7 +244,7 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab("bookings")}
           >
             <Plane className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "bookings" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Jornadas sob Curadoria</span>
+            <span className="font-semibold text-sm tracking-wide">Jornadas em Atendimento</span>
           </Button>
 
           <Button 
@@ -606,7 +606,7 @@ export default function AdminDashboard() {
                       {bookings?.slice(0, 8).map((booking: any) => {
                         const flightOrigin = (booking.flightData as any)?.origin || '';
                         const flightDest = (booking.flightData as any)?.destination || '';
-                        const routeLabel = flightOrigin && flightDest ? `${flightOrigin} → ${flightDest}` : 'Curadoria Manual';
+                        const routeLabel = flightOrigin && flightDest ? `${flightOrigin} → ${flightDest}` : 'Atendimento Manual';
                         return (
                           <div 
                             key={booking.id} 
@@ -712,7 +712,7 @@ export default function AdminDashboard() {
                         <TableHeader className="bg-slate-950/40 border-b border-white/5">
                           <TableRow className="border-0 hover:bg-transparent">
                             <TableHead className="w-[80px] text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500 px-8">REF ID</TableHead>
-                            <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Curadoria / Cliente</TableHead>
+                            <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Atendimento / Cliente</TableHead>
                             <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Rota Estratégica</TableHead>
                             <TableHead className="text-right text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Investment</TableHead>
                             <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500 text-center">Status</TableHead>
@@ -796,7 +796,7 @@ export default function AdminDashboard() {
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 animate-in slide-in-from-top-2 duration-500">
                                           <div className="space-y-4">
                                             <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.25em] flex items-center gap-2">
-                                              <MapPin className="h-3.5 w-3.5" /> Curadoria de Itinerário
+                                              <MapPin className="h-3.5 w-3.5" /> Itinerário do Cliente
                                             </h4>
                                             <div className="space-y-2 p-5 rounded-2xl bg-white/5 border border-white/5">
                                               <p className="text-xs text-slate-400 font-medium">Companhia: <span className="text-white font-bold">{(booking.flightData as any).airline || 'N/A'}</span></p>

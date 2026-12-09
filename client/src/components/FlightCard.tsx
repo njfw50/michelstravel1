@@ -172,7 +172,7 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
               </div>
             ) : (
               <div className="text-center py-6 bg-white/5 rounded-[32px] border border-dashed border-white/10">
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.25em]">Flight Details Unavailable</p>
+                <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.25em]">{t("flight.details_unavailable")}</p>
               </div>
             )}
           </div>

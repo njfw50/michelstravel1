@@ -112,7 +112,7 @@ export function FeaturedDealsManager() {
       <CardHeader className="p-8 border-b border-white/5 bg-gradient-to-br from-cyan-500/10 to-transparent flex flex-row items-center justify-between">
         <div>
           <CardTitle className="text-xl font-bold text-white font-display uppercase tracking-tight">Gerente de Ofertas</CardTitle>
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Curadoria de Cards na Página Principal</p>
+          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Cards em Destaque na Página Principal</p>
         </div>
         <Button 
           onClick={() => setIsEditing(true)} 

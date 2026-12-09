@@ -5,12 +5,12 @@
     "price_per_adult": "Preço por adulto",
     "select": "Selecionar",
     "direct": "Voo Direto",
-    "stop": "1 Parada",
-    "stops": "{count} Paradas",
-    "changeable": "Alterável",
-    "details_unavailable": "Detalhes imperdíveis",
+    "stop": "1 escala",
+    "stops": "{count} escalas",
+    "changeable": "Permite alterações",
+    "details_unavailable": "Detalhes indisponíveis",
     "price_per_traveler": "Preço por Viajante",
-    "final_price_taxes": "Preço Final com Taxas ja incluidas"
+    "final_price_taxes": "Preço final com taxas incluídas"
   },
   "results": {
     "loading": "Por favor aguarde, estamos buscando as melhores tarifas para você...",
@@ -65,7 +65,7 @@
     "select_return": "Agora, escolha seu voo de volta",
     "showing": "Exibindo",
     "show_more": "Mostrar mais voos",
-    "senior_title": "Curadoria Premium Michels",
+    "senior_title": "Atendimento Premium Michels",
     "senior_description": "Voos selecionados por nossos especialistas para garantir o máximo conforto, menor tempo de conexão e uma experiência de viagem superior.",
     "senior_summary_title": "Resumo do modo especial",
     "senior_summary_priority": "Prioridade",
@@ -96,7 +96,8 @@
     "found": "encontradas",
     "transparency_title": "Transparência Michels",
     "transparency_desc": "Os preços apresentados incluem todas as taxas obrigatórias. Nossa inteligência atualiza as tarifas a cada 5 minutos para garantir a precisão total da sua reserva.",
-    "adjust_search": "Ajustar Busca"
+    "adjust_search": "Ajustar Busca",
+    "outboundFrom": "Ida saindo de"
   },
   "nav": {
     "flights": "Voos",
@@ -150,7 +151,7 @@
     "github_oauth_failed": "Falha na autenticação com GitHub. Por favor, tente outra vez."
   },
   "footer": {
-    "slogan": "A excelência em cada detalhe da sua viagem. Curadoria especializada, pagamentos seguros e suporte humanizado em todo o mundo.",
+    "slogan": "A excelência em cada detalhe da sua viagem. Seleção especializada de voos, pagamentos seguros e suporte humano em todo o mundo.",
     "company": "Empresa",
     "about": "Sobre Nós",
     "careers": "Carreiras",
@@ -165,7 +166,7 @@
     "go": "Enviar",
     "contact_title": "Fale Conosco",
     "contact_desc": "Fale conosco por telefone, e-mail ou mensagem para tirar dúvidas sobre voos, reservas e documentos.",
-    "contact_cta": "Converse com nossa equipe",
+    "contact_cta": "Vamos conversar?",
     "phone_label": "Telefone",
     "email_label": "E-mail",
     "rights": "Todos os direitos reservados.",
@@ -179,14 +180,13 @@
     "seal_ssl_sub": "Navegação com criptografia ativa",
     "motto": "Atendimento claro e suporte humano",
     "premium_partner": "Parceiro Premium de Destinos",
-    "elite_travel": "Gestão de Viagens Elite",
+    "elite_travel": "Viagens para você",
     "regional_support": "Suporte Regional Ativo",
     "whatsapp_support": "Suporte via WhatsApp",
     "secure_email": "E-mail Seguro",
     "registered": "Agência registrada em New Jersey desde 2023",
     "registered_short": "Registrada em NJ desde 2023",
-    "how_you_buy": "Como você compra",
-    "follow_more": "Instagram e Facebook — em breve aqui"
+    "how_you_buy": "Como reservar"
   },
   "home": {
     "board": {
@@ -210,47 +210,47 @@
       "col_destination": "Destino"
     },
     "hero": {
-      "whatsapp_topic": "Consulta de Passagem Premium",
-      "whatsapp_details": "Cheguei pelo novo Hero VIP",
-      "badge": "Curadoria de Viagens & Concierge Exclusivo",
-      "badge_short": "Curadoria de viagens",
-      "title": "Viajar bem começa aqui.",
-      "desc": "Descubra um novo padrão de consultoria. Oferecemos curadoria inteligente e suporte concierge para viajantes exigentes. Cuidamos de cada detalhe para que você apenas aproveite o destino.",
+      "whatsapp_topic": "Minha próxima viagem",
+      "whatsapp_details": "Olá! Gostaria de planejar uma viagem.",
+      "badge": "Sua agência de viagens em Newark",
+      "badge_short": "Viaje com a gente",
+      "title": "O mundo está mais perto de você.",
+      "desc": "Passagens aéreas, hotéis e experiências pelo mundo. Planeje sua próxima viagem com quem entende de viajar e cuida de você.",
       "btn_explore": "Explorar Destinos",
-      "btn_consulting": "Consultoria Privada",
+      "btn_consulting": "Falar com nossa equipe",
       "cta": "Buscar Voos",
       "perks": {
         "1": "Tarifas ao vivo",
         "2": "Atendimento em português, inglês e espanhol",
-        "3": "Fluxo de compra com acompanhamento real"
+        "3": "Atendimento humano na sua reserva"
       },
       "box": {
-        "badge": "Concierge 24h",
-        "sub": "Experiência Sob Medida",
-        "title": "Assessoramos cada passo da sua jornada com uma presença invisível e contínua.",
-        "desc": "Tranquilidade em todo o processo: desde a curadoria impecável da rota até nosso suporte proativo, antecipando imprevistos e ajustando planos antes que eles o afetem.",
-        "whatsapp_topic": "Consulta de Passagem Premium",
-        "whatsapp_details": "Cheguei pelo novo Hero VIP"
+        "badge": "Atendimento personalizado",
+        "sub": "Do seu jeito",
+        "title": "Sua viagem, com o cuidado de quem está ao seu lado.",
+        "desc": "Ajudamos você a escolher seu voo, entender as condições da passagem e esclarecer suas dúvidas antes do embarque.",
+        "whatsapp_topic": "Minha próxima viagem",
+        "whatsapp_details": "Olá! Gostaria de planejar uma viagem."
       }
     },
     "trending": "Destinos em Alta",
     "midnight_experience": "Experiência Premium",
     "toolbox": {
       "title": "Ferramentas do Viajante",
-      "subtitle": "Informações Dinâmicas",
+      "subtitle": "Tudo para planejar sua viagem",
       "weather": "Clima (GRU)",
       "exchange": "Taxa de Câmbio",
       "status": "Status de Voo",
       "monitoring": "Monitoramento ao Vivo",
-      "access": "Acessar Painel",
+      "access": "Ver ferramentas",
       "desc": "Clima, câmbio, status de voo e outras ferramentas úteis para planejar — tudo num só lugar."
     },
     "intel": {
-      "badge": "Insights ao Vivo",
-      "title": "Midnight Inteligência",
-      "r1": "Rotas para o Brasil com 15% de queda na última semana",
-      "r2": "EWR → GRU: Melhor época de reserva é 45 dias antes",
-      "r3": "Trending: Voos para Lisboa via Newark em alta"
+      "badge": "Planeje melhor",
+      "title": "Dicas para sua viagem",
+      "r1": "Compare preços de voos para o Brasil em diferentes datas.",
+      "r2": "Vai de Newark a São Paulo? Pesquise com antecedência.",
+      "r3": "Pensando em Lisboa? Confira as opções saindo de Newark."
     },
     "care": {
       "badge": "Cuidado Sênior",
@@ -277,11 +277,11 @@
       "title": "Como Funciona",
       "subtitle": "Um processo simples para você pesquisar, comparar e reservar seu voo com total segurança.",
       "step1_title": "Encontre Seu Voo",
-      "step1_desc": "Informe sua origem, destino e datas. Nosso sistema compara centenas de companhias aéreas em tempo real para trazer as melhores ofertas.",
+      "step1_desc": "Informe de onde você sai, para onde vai e quando pretende viajar. Compare as opções disponíveis.",
       "step2_title": "Escolha e Pague",
-      "step2_desc": "Selecione o voo ideal para você. Pague com total segurança, sem taxas escondidas, e receba a confirmação imediatamente.",
+      "step2_desc": "Escolha seu voo, confira os detalhes da reserva e revise o preço antes de pagar.",
       "step3_title": "Receba Seu Bilhete",
-      "step3_desc": "Pronto! Seu bilhete eletrônico chega em segundos no seu e-mail. Agora é só embarcar e aproveitar a viagem."
+      "step3_desc": "Assim que sua passagem for emitida, você receberá o bilhete por e-mail. Boa viagem!"
     },
     "testimonials": {
       "title": "Depoimentos dos Nossos Clientes",
@@ -302,27 +302,27 @@
       "button": "Buscar passagens"
     },
     "search": {
-      "badge": "Buscar voos ao vivo",
-      "title": "Viajar bem começa aqui.",
-      "desc": "Encontre e reserve seu voo agora mesmo. Comparação inteligente em tempo real para os melhores preços do mercado.",
+      "badge": "Voos em tempo real",
+      "title": "Para onde vamos?",
+      "desc": "Compare voos, horários e preços para encontrar a passagem que combina com sua viagem.",
       "tag": "Disponibilidade validada antes do pagamento"
     },
     "senior": {
-      "badge": "Design de Jornada",
-      "title": "Tranquilidade absoluta: ritmamos sua viagem ao seu tempo.",
-      "desc": "Desenvolvemos uma curadoria especial para nossos viajantes mais exigentes. Nossa tecnologia se funde ao cuidado humano para guiar de perto cada aspecto da reserva, sem sobressaltos e com absoluta clareza passo a passo.",
-      "btn": "Explorar Experiência"
+      "badge": "Cuidado em cada detalhe",
+      "title": "Viaje no seu ritmo, com mais tranquilidade.",
+      "desc": "Cada pessoa tem seu jeito de viajar. Nossa equipe ajuda você a entender as opções e organizar sua reserva, respeitando suas necessidades.",
+      "btn": "Saiba como funciona"
     },
     "office": {
       "badge": "Newark / Ironbound",
-      "title": "Liderança no mercado de viagens para o Brasil.",
-      "desc": "Estamos no coração de Ironbound (Newark, NJ) garantindo tarifas exclusivas para sua família voar para o Brasil, Europa, e por todos os Estados Unidos. Nosso atendimento humanizado pelo WhatsApp garante o conforto que você precisa antes de voar.",
+      "title": "De Newark para o mundo.",
+      "desc": "Do Ironbound, em Newark, ajudamos você a viajar pelo Brasil, pelos Estados Unidos e pelo mundo. Conte com nossa equipe pelo WhatsApp para planejar sua próxima viagem.",
       "btn_whatsapp": "Falar no WhatsApp",
       "btn_location": "Ironbound Newark"
     },
     "exp": {
       "badge": "A Experiência Michels",
-      "title": "Onde a sofisticação de um serviço impecável cruza com rotas inteligentes.",
+      "title": "Da primeira pesquisa ao embarque, estamos com você.",
       "desc": "Elevamos a sua jornada a outro patamar de qualidade. Operamos com máxima fluidez para trazer clareza, proteção absoluta da transação e isenção total de preocupações ou surpresas.",
       "step1": {
         "title": "Conexões Inteligentes",
@@ -333,8 +333,8 @@
         "desc": "Confirmamos as regras de bagagem, os assentos e emitimos seus recibos em uma plataforma blindada de alto padrão e sem burocracia."
       },
       "step3": {
-        "title": "Emissão Imediata",
-        "desc": "Sua passagem gerada aprovada em segundos entregue de imediato no seu e-mail particular e app, acompanhada de total suporte comercial pré-embarque."
+        "title": "Seu bilhete eletrônico",
+        "desc": "Após a emissão, você recebe sua passagem por e-mail e conta com nossa equipe para esclarecer dúvidas antes do embarque."
       }
     },
     "airlines": {
@@ -343,16 +343,16 @@
       "tag": "logos ativos",
       "tag_alt": "Rede pronta para operar",
       "f1": {
-        "title": "Acordos Comerciais Fortes",
-        "desc": "Negociamos taxas de bagagem e horários preferenciais direto na fonte das companhias para bater o preço do mercado livre."
+        "title": "Mais opções para viajar",
+        "desc": "Compare tarifas, horários e condições de bagagem para escolher o voo que melhor atende às suas necessidades."
       },
       "f2": {
-        "title": "Inventário Global Ao Vivo",
-        "desc": "Tenha acesso às prateleiras e passagens de última hora de todas as companhias disponíveis mundialmente."
+        "title": "Voos pelo mundo",
+        "desc": "Encontre opções de voos nacionais e internacionais conforme a disponibilidade das companhias aéreas."
       },
       "f3": {
         "title": "Sua Viagem Com Apoio Premium",
-        "desc": "Tenha a Michels Travel do seu lado. Apoio no WhatsApp con consultores verdadeiros, aptos a ajudá-lo na resolução rápida de problemas ou remarcação se necessário."
+        "desc": "Conte com a equipe da Michel's Travel pelo WhatsApp para esclarecer dúvidas e receber orientação sobre alterações na sua viagem."
       },
       "routes": "Rotas em evidência"
     },
@@ -363,7 +363,7 @@
       "btn_guide": "Ver guia de viagem",
       "from": "A partir de",
       "btn_open": "Abrir tarifa",
-      "provenance": "Ofertas da nossa curadoria: o preço de cada cartão foi verificado na data indicada. Tarifas mudam — reconfirmamos tudo antes de emitir.",
+      "provenance": "Ofertas selecionadas pela nossa equipe: o preço de cada cartão foi verificado na data indicada. Tarifas mudam — reconfirmamos tudo antes de emitir.",
       "verified_on": "Verificado em {date}",
       "stops_one": "1 parada",
       "stops_many": "{count} paradas",
@@ -698,13 +698,13 @@
     "cta_button": "Buscar Voos",
     "elite_experience": "Guia de Viagens de Elite",
     "explore_unexplained": "Explore o Inexplicável.",
-    "curated_destinations": "Curadoria de destinos, inteligência de viagem e roteiros desenhados para quem busca o extraordinário.",
+    "curated_destinations": "Destinos selecionados, inteligência de viagem e roteiros desenhados para quem busca o extraordinário.",
     "search_placeholder": "Busque cidades, dicas ou experiências...",
     "explore": "Explorar",
     "trending_now": "Em Alta Agora",
     "pulse_title": "O Pulso dos Destinos",
     "pulse_desc": "Selecione uma capital para ver insights em tempo real do nosso motor de inteligência.",
-    "curation_city": "Curadoria por Cidade",
+    "curation_city": "Destinos por Cidade",
     "details": "Detalhes",
     "chronicles_title": "Crônicas de Viagem",
     "chronicles_subtitle": "Relatos imersivos e guias profundos escritos por especialistas.",
@@ -713,7 +713,7 @@
     "start_adventure": "Buscar Voos Agora",
     "exclusive_article": "Artigo Exclusivo",
     "immersion_time": "{count} min de imersão",
-    "experience_curator": "Curador de Experiências",
+    "experience_curator": "Especialista em Viagens",
     "next_stop": "Próxima Parada",
     "more_chronicles": "Ver mais crônicas",
     "guide_prompt": "Quer um roteiro personalizado?",
@@ -723,7 +723,7 @@
     "advanced_filters": "Buscar no blog",
     "pulse_note": "Clima ao vivo e tarifa do quadro de voos — sem números inventados.",
     "seo_title": "Guia de Viagens de Elite",
-    "seo_desc": "Explore o mundo com curadoria de especialistas. Dicas exclusivas, destinos secretos e roteiros premium.",
+    "seo_desc": "Explore o mundo com quem entende de viagem. Dicas exclusivas, destinos secretos e roteiros premium.",
     "best_fare": "Melhor Tarifa",
     "liked": "Gostou?"
   },
@@ -867,7 +867,7 @@
   },
   "about": {
     "title": "Quem Somos",
-    "subtitle": "A trajetória de uma família imigrante que transformou o sonho de facilitar viagens em uma empresa sólida e confiável.",
+    "subtitle": "Uma família imigrante, um sonho e a vontade de aproximar pessoas do mundo. Assim nasceu a Michel's Travel.",
     "story_title": "Nossa História",
     "story_p1": "A Michels Travel nasceu de uma necessidade real. Em 2018, Michel, um brasileiro que se mudou com a família para New Jersey, percebeu como era difícil encontrar passagens aéreas. Sites confusos, preços que mudavam a cada clique, taxas escondidas e a insegurança de pagar mais do que devia.",
     "story_p2": "Michel começou ajudando amigos e vizinhos a encontrar os melhores preços para o Brasil, Portugal e outros destinos. Passava horas garimpando tarifas, acompanhando promoções e negociando com companhias aéreas. Logo, o telefone não parava de tocar. As pessoas confiavam porque ele tratava cada viagem como se fosse a sua.",
@@ -889,7 +889,8 @@
     "cta_button": "Buscar Meu Voo"
   },
   "errors": {
-    "page_not_found": "Ops! A página que você procura não foi encontrada."
+    "page_not_found": "Ops! A página que você procura não foi encontrada.",
+    "somethingWentWrong": "Algo deu errado"
   },
   "help": {
     "title": "Central de Ajuda",
@@ -1104,5 +1105,18 @@
     "cta": "Falar com um humano no WhatsApp",
     "whatsapp_topic": "Dúvida sobre segurança da compra",
     "whatsapp_details": "Cheguei pela página de segurança do site."
+  },
+  "common": {
+    "selectLanguage": "Selecionar idioma",
+    "navigation": "Navegação",
+    "previous": "Anterior",
+    "next": "Próximo"
+  },
+  "eticket": {
+    "officialElectronicTicket": "Bilhete eletrônico",
+    "departureDate": "Data de partida",
+    "returnDate": "Data de retorno",
+    "number": "Número do bilhete eletrônico",
+    "gateScan": "Leitura do código"
   }
 }

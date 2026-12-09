@@ -555,7 +555,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
       airline: "",
       cabinClass: "economy",
       headline: `Descubra a alma de ${briefing.name}`,
-      description: `${briefing.description?.slice(0, 300)}... Curadoria exclusiva Michels Travel.`,
+      description: `${briefing.description?.slice(0, 300)}... Seleção exclusiva Michels Travel.`,
       stops: 0,
       duration: "Varia",
     });
@@ -1330,7 +1330,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
             <div className="p-6 md:p-8 space-y-5 overflow-y-auto custom-scrollbar flex-1">
               <div className="rounded-[24px] border border-indigo-500/20 bg-indigo-500/10 p-6 flex flex-col md:flex-row items-center justify-between gap-6 transition-all border-glow-indigo">
                 <div className="flex-1">
-                  <p className="font-black uppercase text-[10px] tracking-[0.2em] text-indigo-400">Curadoria de Inteligência</p>
+                  <p className="font-black uppercase text-[10px] tracking-[0.2em] text-indigo-400">Inteligência de Tarifas</p>
                   <p className="text-xs text-slate-300 mt-1 leading-relaxed">
                     Configure os parâmetros abaixo para buscar tarifas em tempo real e pré-preencher a oferta estratégica.
                   </p>
@@ -1511,7 +1511,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                                     currency: offer.currency || current.currency,
                                     airline: offer.airline || current.airline,
                                     headline: `${offer.airline || "Tarifa Especial"} ${offer.origin} → ${offer.destination}`,
-                                    description: `Voo operado por ${offer.airline || "Parceiro"} a partir de ${offer.currency || "USD"} ${offer.price ?? ""}. Curadoria premium em classe ${current.cabinClass || "economy"}.`,
+                                    description: `Voo operado por ${offer.airline || "Parceiro"} a partir de ${offer.currency || "USD"} ${offer.price ?? ""}. Atendimento premium em classe ${current.cabinClass || "economy"}.`,
                                     stops: 0,
                                     duration: "Varia",
                                   }
