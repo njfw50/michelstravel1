@@ -413,3 +413,16 @@
     padding-right: 1.5rem;
   }
 }
+
+/* Michel's Travel control-panel terminal (2026-12-09): one dense language
+   for every admin section, same complexity as Espaço de Vendas.
+   5px radius, coral #FA5F52 on navy only (never royal), tabular numbers. */
+.glass-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+.mt-admin { font-variant-numeric: tabular-nums; }
+.mt-admin [class*="rounded-"]:not(.rounded-full) { border-radius: 5px !important; }
+.mt-admin .scrollbar-none { scrollbar-width: none; }
+.mt-admin .scrollbar-none::-webkit-scrollbar { display: none; }

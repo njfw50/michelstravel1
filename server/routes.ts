@@ -4,7 +4,7 @@ import { storage } from './storage';
 import { stripeService } from './stripeService';
 import { getUncachableStripeClient } from './stripeClient';
 import { db } from "./db";
-import { flightSearches, bookings, siteSettings, conversations, messages, seniorAlerts, insertFeaturedDealSchema, insertSiteSettingsSchema, insertCustomerSchema, type FlightSearchParams } from "@shared/schema";
+import { flightSearches, bookings, siteSettings, conversations, messages, seniorAlerts, insertFeaturedDealSchema, insertSiteSettingsSchema, insertCustomerSchema, type FlightSearchParams, type FlightSearch } from "@shared/schema";
 import { customerProfiles, users } from "@shared/models/auth";
 import { desc, eq, and, gt, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -1816,18 +1816,16 @@ export function registerRoutes(app: Express) {
 
   app.get('/api/admin/command-center', requireAdmin, async (_req, res) => {
     try {
-      const [
-        allBookings,
-        searchRows,
-        liveRequests,
-        activeLiveSessions,
-        inboxThreads,
-        unreadInboxCount,
-        escalations,
-        deals,
-        publishedPosts,
-        settings,
-      ] = await Promise.all([
+      // Per-query isolation (2026-12-09): one failing source must not kill
+      // the whole Command Center. Failed sources are named in
+      // degradedSources and the UI labels those panels "indisponível" —
+      // empty defaults are never presented as real zeros without the label.
+      const sourceNames = [
+        "bookings", "searches", "liveRequests", "activeLiveSessions",
+        "inboxThreads", "unreadInbox", "escalations", "featuredDeals",
+        "publishedPosts", "siteSettings",
+      ] as const;
+      const settled = await Promise.allSettled([
         db.select().from(bookings).orderBy(desc(bookings.createdAt)),
         db.select().from(flightSearches).limit(1000),
         storage.getLiveSessionRequests(),
@@ -1839,6 +1837,24 @@ export function registerRoutes(app: Express) {
         storage.getBlogPosts(),
         storage.getSiteSettings(),
       ]);
+      const degradedSources: string[] = [];
+      const pick = <T,>(index: number, fallback: T): T => {
+        const result = settled[index];
+        if (result.status === "fulfilled") return result.value as T;
+        degradedSources.push(sourceNames[index]);
+        console.error(`Admin command center source failed: ${sourceNames[index]}`, result.reason);
+        return fallback;
+      };
+      const allBookings = pick<Awaited<ReturnType<typeof storage.getBookings>>>(0, []);
+      const searchRows = pick<FlightSearch[]>(1, []);
+      const liveRequests = pick<Awaited<ReturnType<typeof storage.getLiveSessionRequests>>>(2, []);
+      const activeLiveSessions = pick<Awaited<ReturnType<typeof storage.getActiveLiveSessions>>>(3, []);
+      const inboxThreads = pick<Awaited<ReturnType<typeof storage.getAllInternalThreads>>>(4, []);
+      const unreadInboxCount = pick<number>(5, 0);
+      const escalations = pick<Awaited<ReturnType<typeof storage.getAllVoiceEscalations>>>(6, []);
+      const deals = pick<Awaited<ReturnType<typeof storage.getFeaturedDeals>>>(7, []);
+      const publishedPosts = pick<Awaited<ReturnType<typeof storage.getBlogPosts>>>(8, []);
+      const settings = pick<Awaited<ReturnType<typeof storage.getSiteSettings>>>(9, undefined);
 
       const numberValue = (value: unknown) => Number(value || 0);
       const normalizeRoute = (origin?: string | null, destination?: string | null) => {
@@ -2138,6 +2154,7 @@ export function registerRoutes(app: Express) {
         recentWins,
         recommendedActions,
         shiftBrief: shiftBriefLines.join(" "),
+        degradedSources,
       });
     } catch (error) {
       console.error("Admin command center error:", error);
@@ -3298,12 +3315,18 @@ RULES:
 4. If it's a "yes/no" step, return a boolean in "value".
 5. If it's "ask_class", return one of: "economy", "premium_economy", "business", "first" in "value".
 6. If the user says something unrelated or you don't understand, set "understood" to false.
+7. DYNAMIC LAYER: also extract every other form field the client clearly stated (origin city, destination city, travel month/day, return intention, passenger count, cabin class) into "fields". Never invent a field the client did not state; a month without a day stays month-only.
+8. Detect needs ONLY when the client stated them: wheelchair/assistance, aisle seat, direct flight, checked baggage, companion, medication timing, budget ceiling. Each need carries the client's own words as "evidence".
+9. "confirmation" restates your understanding in plain, warm words and asks if it is right (e.g. "Entendi: a senhora quer ir em março, com mala despachada, certo?"). Nothing is final until the client confirms each item in the UI.
 
 OUTPUT FORMAT (JSON only):
 {
   "understood": boolean,
   "value": any,
-  "response": "short friendly confirmation or clarification"
+  "response": "short friendly confirmation or clarification",
+  "fields": { "origin": string|null, "destination": string|null, "travelMonth": number|null, "travelDay": number|null, "tripType": "one-way"|"round-trip"|null, "passengers": number|null, "cabinClass": string|null },
+  "needs": [{ "kind": "wheelchair"|"aisle_seat"|"direct_flight"|"checked_baggage"|"companion"|"medication_timing"|"budget", "label": string, "evidence": string }],
+  "confirmation": "plain-words restatement ending with a confirmation question"
 }`;
 
       const response = await createServiceAiCompletionWithFallback({
@@ -3314,7 +3337,7 @@ OUTPUT FORMAT (JSON only):
           { role: "user", content: transcript }
         ],
         response_format: { type: "json_object" },
-        max_tokens: 256,
+        max_tokens: 640,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");

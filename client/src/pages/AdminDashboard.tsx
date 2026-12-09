@@ -18,6 +18,7 @@ import {
   BookOpen, ShieldAlert, ToggleLeft, CheckCircle
 } from "lucide-react";
 import { VoiceEscalations } from "@/components/VoiceEscalations";
+import { Kpi, KpiStrip, OwnerDot, SortSelect, StatePanel, TerminalSection } from "@/components/admin-terminal";
 import { AdminCommandCenter } from "@/components/AdminCommandCenter";
 import { SeniorCareDesk } from "@/components/SeniorCareDesk";
 import { useI18n } from "@/lib/i18n";
@@ -100,7 +101,21 @@ export default function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [expandedBookingId, setExpandedBookingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"command" | "overview" | "bookings" | "settings" | "senior" | "crm" | "kb" | "ads">("command");
+  const [bookingSort, setBookingSort] = useState("recent");
+  const [chartRange, setChartRange] = useState<"7" | "30">("30");
+  const [globalSearch, setGlobalSearch] = useState("");
+  type AdminTab = "command" | "overview" | "bookings" | "settings" | "senior" | "crm" | "kb" | "ads";
+  const [activeTab, setActiveTabState] = useState<AdminTab>(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    return (["command","overview","bookings","settings","senior","crm","kb","ads"].includes(tab || "")
+      ? tab : "command") as AdminTab;
+  });
+  const setActiveTab = (tab: AdminTab) => {
+    setActiveTabState(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.replaceState(null, "", url.toString());
+  };
 
   const { data: adminCheck, isLoading: adminCheckLoading } = useQuery<{ isAdmin: boolean }>({
     queryKey: ["/api/admin/check"],
@@ -158,14 +173,29 @@ export default function AdminDashboard() {
     return <div className="flex items-center justify-center min-h-screen bg-slate-950"><Loader2 className="h-8 w-8 animate-spin text-indigo-500" /></div>;
   }
 
-  const filteredBookings = (bookings || []).filter((booking: any) => {
-    const matchesSearch = searchQuery === "" || 
-      booking.contactEmail?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      booking.referenceCode?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      String(booking.id).includes(searchQuery);
-    const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filteredBookings = (bookings || [])
+    .filter((booking: any) => {
+      const q = searchQuery.toLowerCase();
+      const route = `${booking.flightData?.origin || ""} ${booking.flightData?.destination || ""}`.toLowerCase();
+      const matchesSearch = searchQuery === "" ||
+        booking.contactEmail?.toLowerCase().includes(q) ||
+        booking.referenceCode?.toLowerCase().includes(q) ||
+        route.includes(q) ||
+        String(booking.id).includes(searchQuery);
+      const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a: any, b: any) => {
+      if (bookingSort === "value") return parseFloat(b.totalPrice || 0) - parseFloat(a.totalPrice || 0);
+      if (bookingSort === "departure") return String(a.departureDate || "9999").localeCompare(String(b.departureDate || "9999"));
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
+  const bookingCounts = {
+    all: (bookings || []).length,
+    pending: (bookings || []).filter((b: any) => b.status === "pending").length,
+    confirmed: (bookings || []).filter((b: any) => b.status === "confirmed").length,
+    cancelled: (bookings || []).filter((b: any) => b.status === "cancelled").length,
+  };
 
   const chartData = stats?.dailyRevenue?.map((d) => ({
     date: d.date,
@@ -173,254 +203,166 @@ export default function AdminDashboard() {
     commission: d.commission,
     bookings: d.bookings,
   })) || [];
+  const visibleChartData = chartData.slice(chartRange === "7" ? -7 : -30);
 
   const statusBreakdown = stats?.statusBreakdown || {};
   const topRoutes = stats?.topRoutes || [];
   
   const activeTitle =
     activeTab === "command"
-      ? "Painel Concierge Automático"
+      ? "Painel Concierge"
       : activeTab === "senior"
-        ? "Suporte de Elite para a Melhor Idade"
+        ? "Monitoramento Sênior"
         : activeTab === "overview"
-          ? "Visão Global Executiva"
+          ? "Inteligência Estratégica"
           : activeTab === "crm"
-            ? "Inteligência de Clientes & Financeiro"
+            ? "Clientes & CRM"
             : activeTab === "kb"
-              ? "Central de Conhecimento (Treinar IA)"
+              ? "Treinamento (IA)"
               : activeTab === "bookings"
-                ? "Controle de Viagens Premium"
+                ? "Jornadas"
               : activeTab === "ads"
-                ? "Estúdio de Marketing (Premium Merchandise)"
-                : "Configurações Operacionais da Agência";
+                ? "Estúdio de Marketing"
+                : "Ajustes da Agência";
+
+  const sections: Array<{ id: AdminTab; label: string; icon: any; owner: "michel" | "ai"; count?: number }> = [
+    { id: "command", label: "Painel Concierge", icon: ShieldCheck, owner: "michel" },
+    { id: "senior", label: "Monitoramento Sênior", icon: Phone, owner: "ai" },
+    { id: "overview", label: "Inteligência Estratégica", icon: TrendingUp, owner: "michel" },
+    { id: "bookings", label: "Jornadas", icon: Plane, owner: "michel", count: bookingCounts.all },
+    { id: "crm", label: "Clientes & CRM", icon: Users, owner: "michel" },
+    { id: "kb", label: "Treinamento (IA)", icon: BookOpen, owner: "ai" },
+    { id: "ads", label: "Estúdio de Marketing", icon: Megaphone, owner: "ai" },
+    { id: "settings", label: "Ajustes da Agência", icon: Settings, owner: "michel" },
+  ];
+  const gq = globalSearch.trim().toLowerCase();
+  const searchSections = gq ? sections.filter((x) => x.label.toLowerCase().includes(gq)) : [];
+  const searchBookings = gq
+    ? (bookings || []).filter((b: any) =>
+        b.contactEmail?.toLowerCase().includes(gq) || b.referenceCode?.toLowerCase().includes(gq)).slice(0, 5)
+    : [];
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-950 font-sans selection:bg-indigo-500/30">
-      {/* Sidebar Area - Floating Glass Panel */}
-      <aside className="hidden md:flex w-64 lg:w-72 flex-col bg-slate-900/40 backdrop-blur-xl border-r border-white/5 z-20">
-        <div className="p-4 md:p-8 border-b border-white/5 flex flex-col items-start relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <div className="h-12 w-12 bg-indigo-500/20 rounded-2xl border border-indigo-500/30 flex items-center justify-center mb-5 shadow-[0_0_20px_rgba(99,102,241,0.2)]">
-            <LayoutDashboard className="h-6 w-6 text-indigo-400" />
-          </div>
-          <h2 className="text-xl font-bold text-white tracking-tight font-display">Michels Concierge</h2>
-          <p className="text-[10px] text-indigo-300/60 tracking-[0.3em] uppercase font-bold mt-1.5 flex items-center gap-2">
-            <span className="h-1 w-1 rounded-full bg-indigo-500 animate-pulse" />
-            Painel Executivo
+    <div className="mt-admin flex h-screen overflow-hidden bg-slate-950 font-sans">
+      {/* Desktop sidebar — dense terminal rail */}
+      <aside className="z-20 hidden w-60 shrink-0 flex-col border-r border-white/10 bg-slate-900/70 md:flex">
+        <div className="border-b border-white/10 px-4 py-4">
+          <h2 className="text-base font-black tracking-tight text-white">Michels Concierge</h2>
+          <p className="mt-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Painel de controle
           </p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <OwnerDot owner="michel" label="Michel · dono" />
+            <OwnerDot owner="ai" label="Dot de IA · copiloto" />
+          </div>
         </div>
-        
-        <nav className="flex-1 overflow-y-auto py-8 px-4 space-y-2 custom-scrollbar">
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "command" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("command")}
-          >
-            <ShieldCheck className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "command" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Painel Concierge</span>
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "senior" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("senior")}
-          >
-            <Phone className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "senior" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Monitoramento Sênior</span>
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "overview" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("overview")}
-          >
-            <TrendingUp className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "overview" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Inteligência Estratégica</span>
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "bookings" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("bookings")}
-          >
-            <Plane className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "bookings" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Jornadas em Atendimento</span>
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "crm" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("crm")}
-          >
-            <Users className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "crm" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Clientes & CRM</span>
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "kb" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("kb")}
-          >
-            <BookOpen className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "kb" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Treinamento (IA)</span>
-          </Button>
-
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3" aria-label="Seções do painel">
+          {sections.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => setActiveTab(sec.id)}
+              aria-current={activeTab === sec.id ? "page" : undefined}
+              className={`flex min-h-11 w-full items-center gap-2.5 rounded-[5px] border px-3 text-left text-[13px] font-semibold transition-colors ${
+                activeTab === sec.id
+                  ? "border-white/15 bg-white/10 text-white"
+                  : "border-transparent text-slate-400 hover:bg-white/5 hover:text-white"
+              }`}
+              style={activeTab === sec.id ? { boxShadow: "inset 3px 0 0 #FA5F52" } : undefined}
+            >
+              <sec.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{sec.label}</span>
+              {typeof sec.count === "number" ? (
+                <span className="rounded-[5px] bg-white/10 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-slate-200">{sec.count}</span>
+              ) : null}
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${sec.owner === "ai" ? "" : "bg-emerald-400"}`} style={sec.owner === "ai" ? { backgroundColor: "#FA5F52" } : undefined} title={sec.owner === "ai" ? "Dot de IA" : "Michel"} />
+            </button>
+          ))}
           <button
-            onClick={() => setActiveTab("ads")}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300",
-              activeTab === "ads"
-                ? "bg-purple-600 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]"
-                : "text-zinc-400 hover:bg-white/5 hover:text-white"
-            )}
+            type="button"
+            onClick={() => setLocation("/admin/live-chat")}
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-[5px] border border-transparent px-3 text-left text-[13px] font-semibold text-slate-300 hover:bg-white/5 hover:text-white"
           >
-            <Megaphone className="w-5 h-5" />
-            <span className="font-bold text-sm">Estúdio de Marketing</span>
+            <MessageSquare className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            <span className="flex-1 truncate">Espaço de Vendas</span>
           </button>
-
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start gap-3.5 rounded-2xl transition-all duration-300 group px-4 py-6 ${activeTab === "settings" ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shadow-[0_0_25px_rgba(99,102,241,0.1)]" : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"}`} 
-            onClick={() => setActiveTab("settings")}
-          >
-            <Settings className={`h-4.5 w-4.5 transition-transform duration-300 ${activeTab === "settings" ? "scale-110 text-indigo-400" : "group-hover:translate-x-1"}`} />
-            <span className="font-semibold text-sm tracking-wide">Ajustes da Agência</span>
-          </Button>
         </nav>
-        
-        <div className="p-4 md:p-6 border-t border-white/5">
-          <Button 
-            variant="ghost" 
-            onClick={handleLogout} 
-            className="w-full justify-start gap-3.5 rounded-2xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-all px-4 py-6 font-semibold"
-          >
-            <LogOut className="h-4.5 w-4.5" />
-            <span>Encerrar Sessão</span>
-          </Button>
+        <div className="border-t border-white/10 p-2">
+          <button type="button" onClick={handleLogout} className="flex min-h-11 w-full items-center gap-2.5 rounded-[5px] px-3 text-[13px] font-semibold text-rose-300 hover:bg-rose-500/10">
+            <LogOut className="h-[18px] w-[18px]" aria-hidden /> Encerrar sessão
+          </button>
         </div>
       </aside>
 
-      {/* Main Area */}
-      <main className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Background Ambient Glows */}
-        <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none" />
-
-        {/* Header - Glassmorphic Blur */}
-        <header className="sticky top-0 z-10 flex h-[80px] items-center justify-between border-b border-white/5 bg-slate-900/20 px-6 backdrop-blur-xl md:px-12">
-          <div className="flex min-w-0 items-center gap-4 md:hidden">
-            <LayoutDashboard className="h-6 w-6 text-indigo-500" />
-            <h1 className="text-xl font-bold font-display text-white tracking-tight">Concierge</h1>
+      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center gap-2 border-b border-white/10 bg-slate-900/80 px-3 py-2 backdrop-blur-xl md:px-5">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-base font-black tracking-tight text-white md:text-xl">{activeTitle}</h1>
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">{t("admin.welcome")}<span className="hidden sm:inline"> · valores da fonte, sem estimativa inventada</span></p>
           </div>
-          
-          <div className="hidden min-w-0 flex-1 md:flex md:max-w-[min(52vw,44rem)] md:flex-col">
-            <AutoFitText
-              as="h1"
-              minFontSize={18}
-              maxFontSize={34}
-              maxLines={1}
-              className="font-display font-bold tracking-tight text-white leading-tight"
-            >
-              {activeTitle}
-            </AutoFitText>
-            <p className="text-[10px] font-bold text-indigo-400/60 uppercase tracking-[0.3em] mt-1.5">
-              {t("admin.welcome")}. Visão atualizada
-            </p>
+          <div className="relative order-3 w-full sm:order-none sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+            <input
+              type="search"
+              value={globalSearch}
+              onChange={(e) => setGlobalSearch(e.target.value)}
+              placeholder="Buscar seção, cliente, localizador…"
+              aria-label="Pesquisa rápida do painel"
+              className="min-h-10 w-full rounded-[5px] border border-white/10 bg-slate-950/70 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-white/30 focus:outline-none"
+            />
+            {gq && (searchSections.length > 0 || searchBookings.length > 0) ? (
+              <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-[5px] border border-white/15 bg-slate-900 shadow-2xl">
+                {searchSections.map((sec) => (
+                  <button key={sec.id} type="button" className="flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm text-slate-200 hover:bg-white/10"
+                    onClick={() => { setActiveTab(sec.id); setGlobalSearch(""); }}>
+                    <sec.icon className="h-4 w-4" aria-hidden /> {sec.label}
+                  </button>
+                ))}
+                {searchBookings.map((b: any) => (
+                  <button key={b.id} type="button" className="flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm text-slate-200 hover:bg-white/10"
+                    onClick={() => { openBookingsView({ search: b.referenceCode || b.contactEmail, bookingId: b.id }); setGlobalSearch(""); }}>
+                    <Plane className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 truncate">{b.contactEmail} {b.referenceCode ? `· #${b.referenceCode}` : ""}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {gq && searchSections.length === 0 && searchBookings.length === 0 ? (
+              <div className="absolute inset-x-0 top-full z-30 mt-1 rounded-[5px] border border-white/15 bg-slate-900 px-3 py-2 text-xs text-slate-400">
+                Nada encontrado para “{globalSearch}”.
+              </div>
+            ) : null}
           </div>
-          
-          <div className="flex min-w-0 items-center gap-3 md:gap-5">
-            <div className="group hidden items-center rounded-2xl border border-white/5 bg-white/5 px-4 py-2 transition-all focus-within:border-indigo-500/50 lg:flex lg:min-w-[13rem] lg:max-w-[16rem] xl:min-w-[16rem]">
-              <Search className="h-4 w-4 text-slate-500 group-focus-within:text-indigo-400 transition-colors" />
-              <input 
-                type="text" 
-                placeholder="Pesquisa rápida..." 
-                className="w-full border-none bg-transparent px-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-0"
-              />
-            </div>
-
-            <Button 
-              data-testid="button-admin-live-chat" 
-              onClick={() => setLocation("/admin/live-chat")} 
-              className="gap-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-6 font-bold text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all whitespace-nowrap hover:scale-[1.02] hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] sm:px-6"
-            >
-              <MessageSquare className="h-4.5 w-4.5" />
-              <span className="hidden sm:inline">Assistência ao Vivo</span>
-            </Button>
-            
-            <div className="md:hidden">
-              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-400 hover:text-white hover:bg-white/5 rounded-2xl h-11 w-11">
-                <LogOut className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
+          <Button
+            data-testid="button-admin-live-chat"
+            onClick={() => setLocation("/admin/live-chat")}
+            className="min-h-10 gap-2 rounded-[5px] bg-slate-100 px-3 font-bold text-slate-950 hover:bg-white"
+          >
+            <MessageSquare className="h-[18px] w-[18px]" aria-hidden />
+            <span className="hidden sm:inline">Espaço de Vendas</span><span className="sm:hidden">Vendas</span>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Encerrar sessão" className="min-h-10 min-w-10 rounded-[5px] text-slate-300 hover:bg-white/10 hover:text-white md:hidden">
+            <LogOut className="h-5 w-5" aria-hidden />
+          </Button>
         </header>
 
-        {/* Main Area Header & Stats */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-10 scrollbar-none">
-          <div className="mx-auto w-full max-w-[1920px] animate-in fade-in slide-in-from-bottom-6 duration-700 pb-10">
-            
-            {/* Premium Aesthetic Values Card */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-              <div className="relative group overflow-hidden rounded-[32px] bg-slate-900/40 border border-white/5 p-8 backdrop-blur-2xl transition-all hover:border-indigo-500/30">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 blur-[60px] -mr-16 -mt-16 group-hover:bg-indigo-500/20 transition-all" />
-                <div className="relative z-10">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="h-10 w-10 bg-indigo-500/20 rounded-xl border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-                      <DollarSign className="h-5 w-5" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Volume Bruto (Global)</span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-5xl font-black text-white font-display tracking-tighter leading-none mb-2">
-                      ${((stats as any)?.totalRevenue ?? 0).toLocaleString()}
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
-                      <TrendingUp className="h-3 w-3" /> +12.5% em relação ao período anterior
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="relative group overflow-hidden rounded-[32px] bg-slate-900/40 border border-white/5 p-8 backdrop-blur-2xl transition-all hover:border-cyan-500/30">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 blur-[60px] -mr-16 -mt-16 group-hover:bg-cyan-500/20 transition-all" />
-                <div className="relative z-10">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="h-10 w-10 bg-cyan-500/20 rounded-xl border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                      <Zap className="h-5 w-5" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Taxa de Conversão Concierge</span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-5xl font-black text-white font-display tracking-tighter leading-none mb-2">
-                      84.2%
-                    </span>
-                    <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
-                      <Activity className="h-3 w-3" /> Eficiência de Fechamento via IA
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="relative group overflow-hidden rounded-[32px] bg-gradient-to-br from-indigo-600/20 to-purple-600/20 border border-white/10 p-8 backdrop-blur-2xl transition-all hover:border-white/20">
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="relative z-10">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="h-10 w-10 bg-white/10 rounded-xl border border-white/20 flex items-center justify-center text-white">
-                      <Users className="h-5 w-5" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40">Comissões Acumuladas</span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-5xl font-black text-white font-display tracking-tighter leading-none mb-2">
-                      ${((stats as any)?.totalCommission ?? 0).toLocaleString()}
-                    </span>
-                    <span className="text-[10px] font-bold text-white/60 uppercase tracking-widest flex items-center gap-2">
-                      <CheckCircle2 className="h-3 w-3 text-emerald-400" /> Disponível para Liquidação
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div className="flex-1 overflow-y-auto p-3 pb-24 md:p-5 md:pb-8">
+          <div className="mx-auto w-full max-w-[1920px] space-y-4">
+            {/* Honest KPI strip — real stats only; unknown renders indisponível */}
+            <KpiStrip>
+              <Kpi label="Volume bruto (global)" testId="kpi-revenue"
+                value={(stats as any)?.totalRevenue != null ? `$${Number((stats as any).totalRevenue).toLocaleString()}` : null}
+                sub={(stats as any)?.revenueToday != null ? `Hoje $${Number((stats as any).revenueToday).toLocaleString()}` : "hoje: indisponível"} />
+              <Kpi label="Comissões acumuladas" testId="kpi-commission" tone="good"
+                value={(stats as any)?.totalCommission != null ? `$${Number((stats as any).totalCommission).toLocaleString()}` : null}
+                sub="liquidação: confirmar" />
+              <Kpi label="Reservas (total)" testId="kpi-bookings"
+                value={(stats as any)?.totalBookings ?? bookingCounts.all}
+                sub={`${bookingCounts.pending} pendentes · ${bookingCounts.confirmed} confirmadas`} />
+              <Kpi label="Buscas hoje" testId="kpi-searches" tone="coral"
+                value={(stats as any)?.searchesToday ?? null}
+                sub={(stats as any)?.recentSearches != null ? `Recentes: ${(stats as any).recentSearches}` : "recentes: indisponível"} />
+            </KpiStrip>
 
             {activeTab === "command" && (
               <div className="animate-in fade-in duration-300">
@@ -501,15 +443,16 @@ export default function AdminDashboard() {
                           <CardTitle className="text-white font-display uppercase tracking-widest text-sm font-black">Performance de Receita & Comissões</CardTitle>
                         </div>
                         <div className="flex items-center gap-2 bg-slate-950/40 p-1 rounded-xl border border-white/5">
-                           <Button variant="ghost" size="sm" className="h-7 rounded-lg text-[10px] font-black text-indigo-400 bg-indigo-500/15 uppercase tracking-widest">30D</Button>
-                           <Button variant="ghost" size="sm" className="h-7 rounded-lg text-[10px] font-black text-slate-500 uppercase tracking-widest">Macro</Button>
+                           {(["7", "30"] as const).map((r) => (
+                             <Button key={r} variant="ghost" size="sm" onClick={() => setChartRange(r)} aria-pressed={chartRange === r} className={`h-7 rounded-lg text-[10px] font-black uppercase tracking-widest ${chartRange === r ? "text-white bg-white/15" : "text-slate-400"}`}>{r}D</Button>
+                           ))}
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pt-10">
                       <div className="h-[350px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                          <ComposedChart data={chartData}>
+                          <ComposedChart data={visibleChartData}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                             <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{fill: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: 700}} tickFormatter={(str) => str.slice(5)} />
                             <YAxis axisLine={false} tickLine={false} tick={{fill: 'rgba(255,255,255,0.4)', fontSize: 10}} tickFormatter={(value) => `$${value}`} />
@@ -598,7 +541,7 @@ export default function AdminDashboard() {
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Transações de Alta Prioridade</p>
                     </div>
                     <Button variant="ghost" className="rounded-xl font-bold text-[10px] uppercase tracking-widest text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/10 px-5" onClick={() => setActiveTab("bookings")}>
-                      Acessar Arquivo Glogal
+                      Acessar arquivo global
                     </Button>
                   </CardHeader>
                   <CardContent className="p-0">
@@ -606,7 +549,7 @@ export default function AdminDashboard() {
                       {bookings?.slice(0, 8).map((booking: any) => {
                         const flightOrigin = (booking.flightData as any)?.origin || '';
                         const flightDest = (booking.flightData as any)?.destination || '';
-                        const routeLabel = flightOrigin && flightDest ? `${flightOrigin} → ${flightDest}` : 'Atendimento Manual';
+                        const routeLabel = flightOrigin && flightDest ? `${flightOrigin} → ${flightDest}` : 'Rota: confirmar';
                         return (
                           <div 
                             key={booking.id} 
@@ -674,7 +617,7 @@ export default function AdminDashboard() {
                   <CardContent className="p-4 md:p-8 space-y-8">
                     <div className="flex flex-col lg:flex-row gap-6">
                       <div className="relative flex-1 group">
-                        <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-500 group-focus-within:text-indigo-400 transition-colors" />
+                        <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-slate-500 group-focus-within:text-indigo-400 transition-colors" />
                         <Input
                           data-testid="input-booking-search"
                           placeholder="Localizar por ID, Email ou Localizador..."
@@ -685,10 +628,10 @@ export default function AdminDashboard() {
                       </div>
                       <div className="flex items-center gap-3 bg-slate-950/40 p-1.5 rounded-[20px] border border-white/5">
                         {[
-                          { id: "all", label: "Global" },
-                          { id: "pending", label: "Pendente" },
-                          { id: "confirmed", label: "Sucesso" },
-                          { id: "cancelled", label: "Retido" }
+                          { id: "all", label: `Global ${bookingCounts.all}` },
+                          { id: "pending", label: `Pendente ${bookingCounts.pending}` },
+                          { id: "confirmed", label: `Sucesso ${bookingCounts.confirmed}` },
+                          { id: "cancelled", label: `Retido ${bookingCounts.cancelled}` }
                         ].map((s) => (
                           <Button
                             key={s.id}
@@ -705,24 +648,31 @@ export default function AdminDashboard() {
                           </Button>
                         ))}
                       </div>
+                      <SortSelect value={bookingSort} onChange={setBookingSort} options={[
+                        { value: "recent", label: "Mais recentes" },
+                        { value: "value", label: "Maior valor" },
+                        { value: "departure", label: "Data de ida" },
+                      ]} />
                     </div>
+                    <p className="text-xs font-semibold text-slate-400">{filteredBookings.length} jornada(s) no filtro atual · responsável não vem da fonte: confirmar</p>
 
-                    <div className="rounded-[28px] border border-white/5 overflow-hidden bg-slate-950/20 shadow-inner">
+                    <div className="overflow-x-auto rounded-[5px] border border-white/10 bg-slate-950/20">
                       <Table>
                         <TableHeader className="bg-slate-950/40 border-b border-white/5">
                           <TableRow className="border-0 hover:bg-transparent">
                             <TableHead className="w-[80px] text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500 px-8">REF ID</TableHead>
-                            <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Atendimento / Cliente</TableHead>
+                            <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Cliente</TableHead>
                             <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Rota Estratégica</TableHead>
                             <TableHead className="text-right text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500">Investment</TableHead>
                             <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500 text-center">Status</TableHead>
+                            <TableHead className="text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500 text-center">Responsável</TableHead>
                             <TableHead className="w-[120px] text-[10px] h-12 md:h-14 uppercase tracking-widest font-black text-slate-500 text-right px-8">Ações</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {filteredBookings.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={6} className="text-center py-24">
+                              <TableCell colSpan={7} className="text-center py-16">
                                 <Activity className="h-10 w-10 text-slate-800 mx-auto mb-4" />
                                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">Nenhuma jornada detectada</p>
                               </TableCell>
@@ -740,11 +690,11 @@ export default function AdminDashboard() {
                                     className={`border-b border-white/5 hover:bg-white/[0.02] transition-colors cursor-pointer group/row ${isExpanded ? "bg-indigo-500/[0.03]" : ""}`} 
                                     onClick={() => setExpandedBookingId(isExpanded ? null : booking.id)}
                                   >
-                                    <TableCell className="px-8 font-mono text-[10px] font-black text-slate-500 uppercase tracking-tighter">#{booking.id}</TableCell>
+                                    <TableCell className="px-3 md:px-8 font-mono text-[10px] font-black text-slate-500 uppercase tracking-tighter">#{booking.id}</TableCell>
                                     <TableCell>
                                       <div>
                                         <p className="text-sm font-bold text-white opacity-90">{booking.contactEmail}</p>
-                                        <p className="text-[10px] font-medium text-slate-500 mt-0.5">{booking.contactPhone || "No terminal phone"}</p>
+                                        <p className="text-[10px] font-medium text-slate-500 mt-0.5">{booking.contactPhone || "telefone: confirmar"}</p>
                                       </div>
                                     </TableCell>
                                     <TableCell>
@@ -771,7 +721,8 @@ export default function AdminDashboard() {
                                           </span>
                                        </div>
                                     </TableCell>
-                                    <TableCell className="text-right px-8">
+                                    <TableCell className="text-center"><OwnerDot owner="confirmar" label="confirmar" /></TableCell>
+                                    <TableCell className="text-right px-4 md:px-8">
                                       <div className="flex items-center justify-end gap-2">
                                         <Button
                                           size="icon"
@@ -792,15 +743,15 @@ export default function AdminDashboard() {
                                   </TableRow>
                                   {isExpanded && (
                                     <TableRow key={`${booking.id}-details`} className="bg-indigo-950/10 hover:bg-indigo-950/10 border-b border-white/5">
-                                      <TableCell colSpan={6} className="p-8">
+                                      <TableCell colSpan={7} className="p-4 md:p-6">
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 animate-in slide-in-from-top-2 duration-500">
                                           <div className="space-y-4">
                                             <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.25em] flex items-center gap-2">
-                                              <MapPin className="h-3.5 w-3.5" /> Itinerário do Cliente
+                                              <MapPin className="h-3.5 w-3.5" /> Itinerário
                                             </h4>
                                             <div className="space-y-2 p-5 rounded-2xl bg-white/5 border border-white/5">
-                                              <p className="text-xs text-slate-400 font-medium">Companhia: <span className="text-white font-bold">{(booking.flightData as any).airline || 'N/A'}</span></p>
-                                              <p className="text-xs text-slate-400 font-medium">Equipamento/Voo: <span className="text-white font-bold">{(booking.flightData as any).flightNumber || 'N/A'}</span></p>
+                                              <p className="text-xs text-slate-400 font-medium">Companhia: <span className="text-white font-bold">{(booking.flightData as any)?.airline || 'confirmar'}</span></p>
+                                              <p className="text-xs text-slate-400 font-medium">Equipamento/Voo: <span className="text-white font-bold">{(booking.flightData as any)?.flightNumber || 'confirmar'}</span></p>
                                               <p className="text-xs text-slate-400 font-medium">Rota: <span className="text-white font-bold">{routeLabel}</span></p>
                                             </div>
                                           </div>
@@ -810,7 +761,7 @@ export default function AdminDashboard() {
                                             </h4>
                                             <div className="space-y-2 p-5 rounded-2xl bg-white/5 border border-white/5">
                                               <p className="text-xs text-slate-400 font-medium">Locator: <span className="text-indigo-400 font-mono font-bold tracking-tight uppercase">#{booking.referenceCode || '---'}</span></p>
-                                              <p className="text-[10px] text-slate-500 font-mono break-all leading-tight opacity-40">Duffel-X: {booking.duffelOrderId || 'Untracked'}</p>
+                                              <p className="text-[10px] text-slate-500 font-mono break-all leading-tight opacity-40">Duffel-X: {booking.duffelOrderId || 'indisponível'}</p>
                                               {booking.ticketNumber && <p className="text-xs text-slate-400 font-medium">ETKT/DOC: <span className="text-white font-mono">{booking.ticketNumber}</span></p>}
                                               <p className="text-[10px] text-slate-600 font-bold uppercase tracking-widest mt-2">{booking.createdAt && format(parseISO(booking.createdAt), 'PPPP')}</p>
                                             </div>
@@ -853,9 +804,13 @@ export default function AdminDashboard() {
             )}
 
             {activeTab === "settings" && (
-              <div className="animate-in fade-in duration-300 space-y-8">
-                <TestModeControl />
-                <CommissionControl />
+              <div className="animate-in fade-in duration-300 space-y-4">
+                <TerminalSection title="Ambiente e controles críticos" subtitle="Alternância de ambiente, comissão, ofertas e escaladas — fechamento e cobrança sempre com Michel." owner="michel">
+                  <div className="space-y-4">
+                    <TestModeControl />
+                    <CommissionControl />
+                  </div>
+                </TerminalSection>
                 <FeaturedDealsManager />
                 <VoiceEscalations />
               </div>
@@ -863,6 +818,35 @@ export default function AdminDashboard() {
 
           </div>
         </div>
+
+        {/* Mobile navigation — every section reachable at 390px, incl. Ajustes */}
+        <nav aria-label="Seções do painel (celular)" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-slate-900/95 backdrop-blur-xl md:hidden">
+          <div className="grid grid-cols-9">
+            {sections.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setActiveTab(sec.id)}
+                aria-current={activeTab === sec.id ? "page" : undefined}
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[9px] font-bold leading-tight ${
+                  activeTab === sec.id ? "text-white" : "text-slate-400"
+                }`}
+                style={activeTab === sec.id ? { boxShadow: "inset 0 3px 0 #FA5F52" } : undefined}
+              >
+                <sec.icon className="h-5 w-5" aria-hidden />
+                <span className="max-w-full truncate">{sec.label.replace("Inteligência Estratégica", "Dados").replace("Monitoramento Sênior", "Sênior").replace("Painel Concierge", "Painel").replace("Clientes & CRM", "CRM").replace("Treinamento (IA)", "IA").replace("Estúdio de Marketing", "Ads").replace("Ajustes da Agência", "Ajustes")}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setLocation("/admin/live-chat")}
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[9px] font-bold leading-tight text-slate-200"
+            >
+              <MessageSquare className="h-5 w-5" aria-hidden />
+              <span>Vendas</span>
+            </button>
+          </div>
+        </nav>
       </main>
     </div>
   );

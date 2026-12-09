@@ -16,6 +16,7 @@ import {
   X, RefreshCw, Sparkles 
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { FilterChip, Kpi, KpiStrip, OwnerDot, SortSelect, StatePanel } from "@/components/admin-terminal";
 
 export function FeaturedDealsManager() {
   const { data: deals = [], isLoading } = useAdminFeaturedDeals();
@@ -25,6 +26,9 @@ export function FeaturedDealsManager() {
   const { toast } = useToast();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [dealSearch, setDealSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [dealSort, setDealSort] = useState("price");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<any>({
     origin: "",
@@ -105,14 +109,20 @@ export function FeaturedDealsManager() {
     }
   };
 
-  if (isLoading) return <div className="h-96 animate-pulse bg-white/5 rounded-[32px]" />;
+  const visibleDeals = deals
+    .filter((d: any) => (activeFilter === "all" || (activeFilter === "active" ? d.isActive : !d.isActive)) &&
+      (!dealSearch.trim() || `${d.originCity} ${d.destinationCity} ${d.origin} ${d.destination} ${d.headline || ""}`.toLowerCase().includes(dealSearch.toLowerCase())))
+    .sort((a: any, b: any) => dealSort === "route"
+      ? `${a.destinationCity}`.localeCompare(`${b.destinationCity}`)
+      : parseFloat(a.price || 0) - parseFloat(b.price || 0));
+  if (isLoading) return <StatePanel kind="loading" title="Carregando ofertas" detail="Fonte: GET /api/admin/featured-deals" />;
 
   return (
     <Card className="glass-card border-white/5 overflow-hidden shadow-2xl">
-      <CardHeader className="p-8 border-b border-white/5 bg-gradient-to-br from-cyan-500/10 to-transparent flex flex-row items-center justify-between">
+      <CardHeader className="p-4 border-b border-white/10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="text-xl font-bold text-white font-display uppercase tracking-tight">Gerente de Ofertas</CardTitle>
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Cards em Destaque na Página Principal</p>
+          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Cards de oferta na página principal · preço sempre confirmado antes de publicar</p>
         </div>
         <Button 
           onClick={() => setIsEditing(true)} 
@@ -124,7 +134,23 @@ export function FeaturedDealsManager() {
         </Button>
       </CardHeader>
       
-      <CardContent className="p-8">
+      <CardContent className="p-4 space-y-4">
+        <div className="flex flex-wrap items-center gap-2"><OwnerDot owner="michel" label="Michel · publica a oferta" /></div>
+        <KpiStrip>
+          <Kpi label="Ofertas" value={deals.length} sub="na fonte" />
+          <Kpi label="Ativas" value={deals.filter((d: any) => d.isActive).length} tone="good" sub="visíveis na home" />
+          <Kpi label="Inativas" value={deals.filter((d: any) => !d.isActive).length} sub="fora da home" />
+          <Kpi label="Menor preço" value={deals.length ? `$${Math.min(...deals.map((d: any) => parseFloat(d.price || 0))).toLocaleString()}` : null} sub="confirmar antes de vender" />
+        </KpiStrip>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {[["all","Todas"],["active","Ativas"],["inactive","Inativas"]].map(([id,label]) => (
+            <FilterChip key={id} active={activeFilter === id} onClick={() => setActiveFilter(id)}
+              count={id === "all" ? deals.length : deals.filter((d: any) => id === "active" ? d.isActive : !d.isActive).length}>{label}</FilterChip>
+          ))}
+          <input type="search" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)} placeholder="Buscar oferta…" aria-label="Buscar oferta"
+            className="min-h-10 flex-1 rounded-[5px] border border-white/10 bg-slate-950/70 px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none sm:max-w-xs" />
+          <SortSelect value={dealSort} onChange={setDealSort} options={[{value:"price",label:"Menor preço"},{value:"route",label:"Destino"}]} />
+        </div>
         {isEditing && (
           <div className="mb-12 p-8 rounded-[32px] border border-indigo-500/20 bg-indigo-500/5 space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
             <div className="flex items-center justify-between mb-4">
@@ -192,13 +218,13 @@ export function FeaturedDealsManager() {
         )}
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {deals.length === 0 ? (
+          {visibleDeals.length === 0 ? (
             <div className="col-span-full py-20 text-center border border-dashed border-white/10 rounded-[32px]">
               <Plane className="h-12 w-12 text-slate-800 mx-auto mb-4" />
-              <p className="text-slate-500 text-sm font-bold uppercase tracking-widest">Nenhuma oferta ativa no momento</p>
+              <p className="text-slate-300 text-sm font-bold uppercase tracking-widest">{deals.length === 0 ? "Nenhuma oferta no momento" : "Nenhuma oferta neste filtro"}</p>
             </div>
           ) : (
-            deals.map((deal: any) => (
+            visibleDeals.map((deal: any) => (
               <div key={deal.id} className="group relative rounded-[28px] border border-white/5 bg-white/5 overflow-hidden hover:border-indigo-500/30 transition-all duration-500">
                 <div className="h-32 w-full relative overflow-hidden">
                   <img src={deal.imageUrl || "/images/hero-jet-sunset.jpg"} className="w-full h-full object-cover opacity-40 group-hover:scale-110 transition-transform duration-700" alt="" />

@@ -22,6 +22,8 @@ import { useAdminCommandCenter, useAdminOwnerDesk, type AdminCommandCenterData, 
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { fetchCityDetails, type CityHighlights } from "@/lib/travel-service";
+import { formatBytes } from "@/lib/formatBytes";
+import { ActivityLog, OwnerDot, StatePanel } from "@/components/admin-terminal";
 
 
 interface AdminCommandCenterProps {
@@ -213,9 +215,12 @@ const replyMacros = [
 export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSettings }: AdminCommandCenterProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, error } = useAdminCommandCenter();
+  const { data, isLoading, isError, error, refetch } = useAdminCommandCenter();
   const ownerDeskQuery = useAdminOwnerDesk();
   const [selectedThreadId, setSelectedThreadId] = useState<number | null>(null);
+  const [threadSearch, setThreadSearch] = useState("");
+  const [threadLimit, setThreadLimit] = useState(15);
+  const [rescueSort, setRescueSort] = useState("urgency");
   const [replyText, setReplyText] = useState("");
   const [dealDraft, setDealDraft] = useState<QuickDealDraft | null>(null);
   const [dealOffers, setDealOffers] = useState<DealSearchOffer[]>([]);
@@ -564,42 +569,54 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
 
   if (isLoading) {
     return (
-      <Card className="border border-gray-200 shadow-sm">
-        <CardContent className="flex items-center justify-center p-8">
-          <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
-        </CardContent>
-      </Card>
+      <StatePanel kind="loading" title="Carregando Painel Concierge" detail="Fonte: GET /api/admin/command-center" />
     );
   }
 
   if (isError || !data) {
     return (
-      <Card className="border border-red-200 bg-red-50 shadow-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-red-700">
-            <AlertTriangle className="h-5 w-5" />
-            Command center unavailable
-          </CardTitle>
-          <CardDescription className="text-red-600">
-            {(error as Error | undefined)?.message || "The operation layer could not be loaded."}
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <StatePanel
+        kind="error"
+        title="Painel Concierge indisponível"
+        detail={`Fonte: GET /api/admin/command-center. ${(error as Error | undefined)?.message || "A camada de operação não carregou."} Nenhum número foi estimado no lugar.`}
+        onRetry={() => refetch()}
+      />
     );
   }
 
   // LEI 5: O layout utiliza Glassmorphism e Gradients para estética Premium (Requisito de Design).
   // LEI 6: A lógica de estado (activeTab) reside no AdminDashboard, mantendo este componente focado em Operações.
+  const degraded = data.degradedSources || [];
+  const rescueBookings = [...data.urgentBookings].sort((a, b) =>
+    rescueSort === "value" ? b.totalPrice - a.totalPrice : b.urgency - a.urgency || b.totalPrice - a.totalPrice);
+  const visibleThreads = threads.filter((t) => {
+    const q = threadSearch.trim().toLowerCase();
+    return !q || t.subject?.toLowerCase().includes(q) || t.userName?.toLowerCase().includes(q) || t.userEmail?.toLowerCase().includes(q);
+  });
+
   return (
-    <div className="space-y-8 pb-10">
+    <div className="space-y-4 pb-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerDot owner="michel" label="Michel · dono da operação" />
+        <OwnerDot owner="ai" label="Dot de IA · copiloto, nunca fecha/cobra" />
+        <span className="text-[11px] font-semibold text-slate-400">Atualizado {formatMoment(data.generatedAt)}</span>
+        <Button size="sm" variant="ghost" onClick={() => refetch()} className="ml-auto min-h-9 rounded-[5px] border border-white/10 text-[11px] font-black uppercase tracking-widest text-slate-200">
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Atualizar
+        </Button>
+      </div>
+      {degraded.length > 0 ? (
+        <div role="alert" className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200">
+          Fontes indisponíveis agora: {degraded.join(", ")}. Os painéis dessas fontes mostram o que há — trate os números ligados a elas como confirmar, não como zero real.
+        </div>
+      ) : null}
       <Card className={`overflow-hidden border border-white/5 bg-slate-900/40 backdrop-blur-xl shadow-2xl rounded-[32px]`}>
         <CardContent className="p-0">
-          <div className="relative grid gap-8 overflow-hidden p-8 sm:p-10 xl:grid-cols-[minmax(0,1.8fr)_minmax(360px,0.95fr)] 2xl:grid-cols-[minmax(0,1.95fr)_minmax(380px,0.9fr)]">
+          <div className="relative flex flex-col gap-4 overflow-hidden p-4 sm:p-6 md:flex-row">
             {/* Ambient background glows */}
             <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-500/10 blur-[120px] pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-cyan-500/10 blur-[120px] pointer-events-none" />
 
-            <div className="relative z-10 min-w-0">
+            <div className="relative z-10 min-w-0 md:flex-[3]">
               <div className="flex flex-wrap items-center gap-3">
                 <Badge className="border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-bold px-3 py-1 rounded-full uppercase tracking-widest text-[10px]">
                   Mission Control Pro
@@ -613,8 +630,8 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
               </div>
               <AutoFitText
                 as="h2"
-                minFontSize={30}
-                maxFontSize={76}
+                minFontSize={24}
+                maxFontSize={44}
                 maxLines={2}
                 containerClassName="mt-8 max-w-[min(100%,42rem)]"
                 className="font-display font-bold tracking-tight text-white leading-[0.92]"
@@ -662,32 +679,32 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
               </div>
             </div>
 
-            <div className="relative z-10 grid w-full gap-4 rounded-[32px] border border-white/10 bg-white/5 p-6 shadow-inner shadow-white/5 backdrop-blur xl:max-w-[31rem] xl:justify-self-end">
+            <div className="relative z-10 grid w-full gap-3 rounded-[5px] border border-white/10 bg-white/5 p-3 sm:p-4 backdrop-blur md:flex-[2]">
               <div className="grid grid-cols-2 gap-4 h-full">
-                <div className="rounded-2xl border border-white/5 bg-slate-950/40 p-6 flex flex-col justify-center">
+                <div className="rounded-[5px] border border-white/5 bg-slate-950/40 p-3 sm:p-4 flex min-w-0 flex-col justify-center">
                   <p className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 mb-2">Revenue Today</p>
-                  <p className="text-3xl font-bold text-white font-display tracking-tight">{formatCurrency(data.revenue.today)}</p>
+                  <p className="truncate text-xl sm:text-2xl font-bold text-white font-display tracking-tight tabular-nums">{formatCurrency(data.revenue.today)}</p>
                   <div className="mt-4 flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
                     <TrendingUp className="h-3.5 w-3.5" />
                     Fluxo Positivo
                   </div>
                 </div>
-                <div className="rounded-2xl border border-white/5 bg-slate-950/40 p-6 flex flex-col justify-center">
+                <div className="rounded-[5px] border border-white/5 bg-slate-950/40 p-3 sm:p-4 flex min-w-0 flex-col justify-center">
                   <p className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 mb-2">Exposure At Risk</p>
-                  <p className="text-3xl font-bold text-rose-400 font-display tracking-tight">{formatCurrency(data.revenue.atRisk)}</p>
+                  <p className="truncate text-xl sm:text-2xl font-bold text-rose-300 font-display tracking-tight tabular-nums">{formatCurrency(data.revenue.atRisk)}</p>
                   <div className="mt-4 flex items-center gap-1.5 text-[10px] font-bold text-rose-500/60 uppercase tracking-widest">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Precisa Resgate
                   </div>
                 </div>
-                <div className="rounded-2xl border border-white/5 bg-slate-950/40 p-6 flex flex-col justify-center">
+                <div className="rounded-[5px] border border-white/5 bg-slate-950/40 p-3 sm:p-4 flex min-w-0 flex-col justify-center">
                   <p className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 mb-2">Bookings (24h)</p>
-                  <p className="text-3xl font-bold text-white font-display tracking-tight">{data.counters.todayBookings}</p>
+                  <p className="truncate text-xl sm:text-2xl font-bold text-white font-display tracking-tight tabular-nums">{data.counters.todayBookings}</p>
                   <p className="mt-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Atividade de Venda</p>
                 </div>
-                <div className="rounded-2xl border border-white/5 bg-slate-950/40 p-6 flex flex-col justify-center">
+                <div className="rounded-[5px] border border-white/5 bg-slate-950/40 p-3 sm:p-4 flex min-w-0 flex-col justify-center">
                   <p className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 mb-2">Searches (24h)</p>
-                  <p className="text-3xl font-bold text-cyan-400 font-display tracking-tight">{data.counters.todaySearches}</p>
+                  <p className="truncate text-xl sm:text-2xl font-bold text-cyan-300 font-display tracking-tight tabular-nums">{data.counters.todaySearches}</p>
                   <p className="mt-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Intenção de Compra</p>
                 </div>
               </div>
@@ -709,8 +726,8 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
           foram expurgados para garantir simplicidade técnica (Lei 9) e evitar crashes por dependências inexistentes.
       */}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Card className="glass-card border-white/5 shadow-2xl overflow-hidden group">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="glass-card border-white/5 shadow-2xl overflow-hidden group lg:col-span-1">
           <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 blur-[30px] -mr-12 -mt-12 pointer-events-none" />
           <CardHeader className="pb-4 border-b border-white/5">
             <CardTitle className="flex items-center gap-3 text-white font-display tracking-tight text-base">
@@ -759,14 +776,29 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
             ) : !systemHealthLoading ? (
               <div className="flex items-center gap-2 text-rose-400 text-[10px] font-black uppercase tracking-widest">
                 <AlertTriangle className="h-4 w-4" />
-                Erro Critical no Telemetria
+                Telemetria indisponível — confirmar
               </div>
             ) : null}
           </CardContent>
         </Card>
+        <Card className="glass-card border-white/5 shadow-2xl overflow-hidden lg:col-span-2">
+          <CardHeader className="pb-3 border-b border-white/5">
+            <CardTitle className="text-white font-display tracking-tight text-base">Registro de atividade</CardTitle>
+            <CardDescription className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
+              Somente eventos com data na fonte — sem registro, indisponível
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-4">
+            <ActivityLog entries={[
+              { at: data.generatedAt, text: `Painel gerado · saúde ${data.health.score} (${data.health.level})` },
+              ...data.urgentBookings.slice(0, 3).map((b) => ({ at: b.createdAt, text: `Resgate: ${b.route} · ${b.reason}` })),
+              ...data.liveRequests.slice(0, 2).map((r: any) => ({ at: r.createdAt, text: `Pedido ao vivo aguardando humano${r.customerName ? `: ${r.customerName}` : ""}` })),
+            ]} />
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <QueueCard
           title="Pending bookings"
           value={data.counters.pendingBookings}
@@ -816,14 +848,21 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                   Reservas de Risco que Demandam Resgate Imediato
                 </CardDescription>
               </div>
-              <Button 
-                variant="ghost" 
-                className="rounded-xl font-bold text-[10px] uppercase tracking-widest text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/10 px-5 h-11 transition-all" 
-                onClick={() => onOpenBookings({ status: "pending" })}
-              >
-                Ativar Arquivo Global
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={rescueSort} onChange={(e) => setRescueSort(e.target.value)} aria-label="Ordenar resgates"
+                  className="min-h-10 rounded-[5px] border border-white/10 bg-slate-900 px-2 text-xs font-bold text-white">
+                  <option value="urgency">Urgência</option>
+                  <option value="value">Maior valor</option>
+                </select>
+                <Button
+                  variant="ghost"
+                  className="rounded-[5px] font-bold text-[10px] uppercase tracking-widest text-slate-200 border border-white/15 hover:bg-white/10 px-4 min-h-10"
+                  onClick={() => onOpenBookings({ status: "pending" })}
+                >
+                  Arquivo global
+                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="p-8 space-y-4">
               {data.urgentBookings.length === 0 ? (
@@ -832,7 +871,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/60">Controle Operacional Total - Sem Riscos Detectados</p>
                 </div>
               ) : (
-                data.urgentBookings.map((booking) => (
+                rescueBookings.map((booking) => (
                   <div key={booking.id} className="rounded-3xl border border-white/5 bg-slate-950/40 p-6 hover:bg-white/5 transition-colors group/item">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="space-y-3">
@@ -924,7 +963,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                 </div>
                 <div className="rounded-[24px] border border-white/5 bg-slate-950/40 p-6 flex flex-col justify-center">
                   <p className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-500 mb-2">Posts Publicados</p>
-                  <p className="text-3xl font-bold text-cyan-400 font-display tracking-tight">{data.counters.publishedPosts}</p>
+                  <p className="truncate text-xl sm:text-2xl font-bold text-cyan-300 font-display tracking-tight tabular-nums">{data.counters.publishedPosts}</p>
                 </div>
               </div>
 
@@ -1167,19 +1206,25 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
               <div className="grid gap-0 lg:grid-cols-[280px,1fr] min-h-[500px]">
                 {/* Sidebar - Thread List */}
                 <div className="border-r border-white/5 bg-slate-950/20 max-h-[600px] overflow-y-auto custom-scrollbar">
-                  {threads.length === 0 ? (
-                    <div className="p-8 text-center text-[10px] font-bold text-slate-600 uppercase tracking-widest">
-                      Nenhuma Conversa Detectada
+                  <div className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 p-2">
+                    <input type="search" value={threadSearch} onChange={(e) => setThreadSearch(e.target.value)}
+                      placeholder="Buscar conversa…" aria-label="Buscar conversa"
+                      className="min-h-10 w-full rounded-[5px] border border-white/10 bg-slate-900 px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none" />
+                    <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">{visibleThreads.length} conversa(s)</p>
+                  </div>
+                  {visibleThreads.length === 0 ? (
+                    <div className="p-8 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      Nenhuma conversa {threadSearch ? "para esta busca" : "detectada"}
                     </div>
                   ) : (
-                    threads.slice(0, 15).map((thread) => {
+                    visibleThreads.slice(0, threadLimit).map((thread) => {
                       const unreadCount = Number(thread.unreadCount || 0);
                       const isActive = thread.id === selectedThreadId;
                       return (
                         <button
                           key={thread.id}
                           type="button"
-                          onClick={() => setSelectedThreadId(thread.id)}
+                          onClick={() => { setSelectedThreadId(thread.id); document.getElementById("inbox-chat-pane")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}
                           className={`w-full p-5 text-left transition-all relative border-b border-white/[0.03] ${
                             isActive
                               ? "bg-indigo-500/10"
@@ -1204,10 +1249,16 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                       );
                     })
                   )}
+                  {visibleThreads.length > threadLimit ? (
+                    <button type="button" onClick={() => setThreadLimit((n) => n + 15)}
+                      className="min-h-11 w-full border-t border-white/10 text-[11px] font-black uppercase tracking-widest text-slate-200 hover:bg-white/5">
+                      Mostrar mais ({visibleThreads.length - threadLimit} restantes)
+                    </button>
+                  ) : null}
                 </div>
 
                 {/* Chat Area */}
-                <div className="bg-slate-900/40 flex flex-col h-full max-h-[600px]">
+                <div id="inbox-chat-pane" className="bg-slate-900/40 flex flex-col h-full max-h-[600px]">
                   {!selectedThread ? (
                     <div className="flex flex-1 items-center justify-center p-10">
                       <div className="text-center">
@@ -1233,7 +1284,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                               className="h-10 w-10 rounded-xl border border-white/10 text-slate-400 hover:text-white hover:bg-white/10"
                               onClick={() => openEmail(selectedThread.userEmail)}
                             >
-                              <Mail className="h-4.5 w-4.5" />
+                              <Mail className="h-[18px] w-[18px]" />
                             </Button>
                           )}
                         </div>
@@ -1303,7 +1354,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                               replyMutation.mutate({ threadId: selectedThreadId, content: replyText.trim() });
                             }}
                           >
-                            {replyMutation.isPending ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <Send className="h-4.5 w-4.5" />}
+                            {replyMutation.isPending ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <Send className="h-[18px] w-[18px]" />}
                             Relay
                           </Button>
                         </div>

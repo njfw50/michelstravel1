@@ -20,6 +20,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 import { useToast } from "@/hooks/use-toast";
+import { FilterChip, Kpi, KpiStrip, OwnerDot, SortSelect, StatePanel } from "@/components/admin-terminal";
 import { apiRequest } from "@/lib/queryClient";
 
 export function AdminCustomerInsights() {
@@ -27,10 +28,12 @@ export function AdminCustomerInsights() {
   const [transactionSearch, setTransactionSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
   const [notes, setNotes] = useState("");
+  const [customerSort, setCustomerSort] = useState("bookings");
+  const [tierFilter, setTierFilter] = useState("all");
   const { toast } = useToast();
   const qc = useQueryClient();
 
-  const { data: customers, isLoading: loadingCustomers } = useQuery<any[]>({
+  const { data: customers, isLoading: loadingCustomers, isError: customersError, refetch: refetchCustomers } = useQuery<any[]>({
     queryKey: ["/api/admin/customers"],
   });
 
@@ -53,10 +56,19 @@ export function AdminCustomerInsights() {
     }
   });
 
-  const filteredCustomers = customers?.filter(c => 
-    c.fullName?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-    c.email?.toLowerCase().includes(customerSearch.toLowerCase())
-  );
+  const filteredCustomers = (customers || [])
+    .filter(c =>
+      (c.fullName?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+       c.email?.toLowerCase().includes(customerSearch.toLowerCase())) &&
+      (tierFilter === "all" ||
+        ((c.totalBookings || 0) >= 5 ? "PLATINUM" : (c.totalBookings || 0) >= 3 ? "VIP GOLD" : "NEW LEAD") === tierFilter)
+    )
+    .sort((a, b) =>
+      customerSort === "name"
+        ? String(a.fullName || "").localeCompare(String(b.fullName || ""))
+        : customerSort === "recent"
+          ? new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+          : (b.totalBookings || 0) - (a.totalBookings || 0));
 
   const filteredTransactions = transactions?.filter(t => 
     t.bookingId?.toString().includes(transactionSearch) ||
@@ -75,27 +87,27 @@ export function AdminCustomerInsights() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Page Header Area */}
-      <div className="flex justify-between items-end">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 shadow-[0_0_20px_rgba(99,102,241,0.1)]">
-              <Users className="h-5 w-5 text-indigo-400" />
-            </div>
-            <h2 className="text-3xl font-black tracking-tight text-white font-display uppercase">Intelligence CRM</h2>
-          </div>
-          <p className="text-slate-500 font-bold text-sm uppercase tracking-widest">Arquitetura de dados orientada ao cliente 360°</p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerDot owner="michel" label="Michel · dono do relacionamento" />
+        <OwnerDot owner="ai" label="Dot de IA · copiloto de follow-up" />
       </div>
+      <KpiStrip>
+        <Kpi label="Clientes na base" value={customers ? customers.length : null} sub="fonte: /api/admin/customers" />
+        <Kpi label="Com reserva" value={customers ? customers.filter((c) => (c.totalBookings || 0) > 0).length : null} sub="totalBookings > 0" />
+        <Kpi label="Transações" value={transactions ? transactions.length : null} sub="fonte: /api/admin/transactions" />
+        <Kpi label="Receita confirmada" tone="good"
+          value={transactions ? `$${transactions.filter((t) => t.status === "succeeded").reduce((a, t) => a + parseFloat(t.amount || "0"), 0).toLocaleString()}` : null}
+          sub="soma das transações succeeded" />
+      </KpiStrip>
 
       <Tabs defaultValue="crm" className="w-full">
-        <TabsList className="bg-slate-900/40 backdrop-blur-md p-1.5 border border-white/5 rounded-2xl max-w-[420px] mb-8">
-          <TabsTrigger value="crm" className="flex items-center gap-2 px-8 py-3 rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white transition-all font-black text-[10px] uppercase tracking-widest">
+        <TabsList className="mb-4 flex w-full max-w-full overflow-x-auto bg-slate-900/60 p-1.5 border border-white/10 rounded-[5px] sm:max-w-[420px]">
+          <TabsTrigger value="crm" className="flex flex-1 items-center justify-center gap-2 px-3 py-3 rounded-[5px] data-[state=active]:bg-slate-700 data-[state=active]:text-white transition-all font-black text-[10px] uppercase tracking-widest">
             <Users className="h-4 w-4" />
             Central de Clientes
           </TabsTrigger>
-          <TabsTrigger value="finance" className="flex items-center gap-2 px-8 py-3 rounded-xl data-[state=active]:bg-cyan-600 data-[state=active]:text-white transition-all font-black text-[10px] uppercase tracking-widest">
+          <TabsTrigger value="finance" className="flex flex-1 items-center justify-center gap-2 px-3 py-3 rounded-[5px] data-[state=active]:bg-slate-700 data-[state=active]:text-white transition-all font-black text-[10px] uppercase tracking-widest">
             <DollarSign className="h-4 w-4" />
             Ledger Financeiro
           </TabsTrigger>
@@ -103,23 +115,36 @@ export function AdminCustomerInsights() {
 
         <TabsContent value="crm" className="mt-0 space-y-6">
           <Card className="bg-slate-900/40 backdrop-blur-xl border-white/5 shadow-2xl overflow-hidden rounded-[32px]">
-            <CardHeader className="flex flex-row items-center justify-between p-8 border-b border-white/5">
+            <CardHeader className="flex flex-col gap-3 p-4 border-b border-white/10 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
-                <CardTitle className="text-xl font-black text-white tracking-tight uppercase">Perfis Unificados</CardTitle>
-                <CardDescription className="text-slate-500 font-bold text-[10px] uppercase tracking-widest">Rastreamento inteligente de visitantes e LTV</CardDescription>
+                <CardTitle className="text-base font-black text-white tracking-tight uppercase">Perfis unificados</CardTitle>
+                <CardDescription className="text-slate-400 font-bold text-[10px] uppercase tracking-widest">Reservas e pontos reais · valor por cliente: indisponível na fonte</CardDescription>
               </div>
-              <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 group-focus-within:text-indigo-400 transition-colors" />
+              <div className="relative group w-full sm:w-auto">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   placeholder="Pesquisar por nome ou e-mail..."
-                  className="pl-12 h-12 w-80 bg-slate-950/40 border-white/10 rounded-2xl focus:border-indigo-500/50 focus:ring-indigo-500/20 text-white placeholder:text-slate-600 font-medium"
+                  className="pl-12 h-12 w-full sm:w-80 bg-slate-950/40 border-white/10 rounded-[5px] text-white placeholder:text-slate-500 font-medium"
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
                 />
               </div>
             </CardHeader>
+            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-4 py-2">
+              {["all", "PLATINUM", "VIP GOLD", "NEW LEAD"].map((tier) => (
+                <FilterChip key={tier} active={tierFilter === tier} onClick={() => setTierFilter(tier)}
+                  count={tier === "all" ? (customers || []).length : (customers || []).filter((c) => ((c.totalBookings || 0) >= 5 ? "PLATINUM" : (c.totalBookings || 0) >= 3 ? "VIP GOLD" : "NEW LEAD") === tier).length}>
+                  {tier === "all" ? "Todos" : tier}
+                </FilterChip>
+              ))}
+              <span className="ml-auto"><SortSelect value={customerSort} onChange={setCustomerSort} options={[
+                { value: "bookings", label: "Mais reservas" }, { value: "recent", label: "Mais recentes" }, { value: "name", label: "Nome" },
+              ]} /></span>
+            </div>
             <CardContent className="p-0">
-              {loadingCustomers ? (
+              {customersError ? (
+                <div className="p-4"><StatePanel kind="error" title="Clientes indisponíveis" detail="Fonte: GET /api/admin/customers." onRetry={() => refetchCustomers()} /></div>
+              ) : loadingCustomers ? (
                 <div className="flex justify-center p-32">
                   <Loader2 className="h-12 w-12 animate-spin text-indigo-500" />
                 </div>
@@ -131,7 +156,7 @@ export function AdminCustomerInsights() {
                         <TableHead className="text-slate-500 font-black py-6 px-8 text-[10px] uppercase tracking-widest">CLIENTE</TableHead>
                         <TableHead className="text-slate-500 font-black py-6 px-8 text-[10px] uppercase tracking-widest text-center">STATUS / TIER</TableHead>
                         <TableHead className="text-slate-500 font-black py-6 px-8 text-[10px] uppercase tracking-widest">LOCALIZAÇÃO</TableHead>
-                        <TableHead className="text-slate-500 font-black py-6 px-8 text-[10px] uppercase tracking-widest">LTV (ESTIMADO)</TableHead>
+                        <TableHead className="text-slate-500 font-black py-6 px-8 text-[10px] uppercase tracking-widest">RESERVAS · PONTOS</TableHead>
                         <TableHead className="text-right text-slate-500 font-black py-6 px-8 text-[10px] uppercase tracking-widest">AÇÕES</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -160,13 +185,13 @@ export function AdminCustomerInsights() {
                             <TableCell className="py-6 px-8">
                               <div className="flex items-center gap-2 text-slate-400 font-bold text-xs">
                                 <MapPin className="h-3.5 w-3.5 text-slate-600" />
-                                {c.region || "Global Access"}
+                                {c.region || "região: confirmar"}
                               </div>
                             </TableCell>
                             <TableCell className="py-6 px-8">
                               <div className="flex flex-col">
-                                <span className="text-sm font-black text-white">${((c.totalBookings || 0) * 850).toLocaleString()}</span>
-                                <span className="text-[9px] font-bold text-indigo-400/60 uppercase mt-0.5 tracking-widest">{c.totalBookings || 0} CONVERSÕES</span>
+                                <span className="text-sm font-black text-white tabular-nums">{c.totalBookings || 0} reserva(s)</span>
+                                <span className="text-[9px] font-bold text-slate-400 uppercase mt-0.5 tracking-widest">{c.loyaltyPoints ?? 0} pontos · valor: indisponível</span>
                               </div>
                             </TableCell>
                             <TableCell className="py-6 px-8 text-right">
@@ -210,13 +235,13 @@ export function AdminCustomerInsights() {
           </div>
 
           <Card className="bg-slate-900/40 backdrop-blur-xl border-white/5 shadow-2xl rounded-[32px] overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between p-8 border-b border-white/5">
-              <CardTitle className="text-white font-display text-xl font-black uppercase tracking-tight">Ledger Global de Vendas</CardTitle>
+            <CardHeader className="flex flex-col gap-3 p-4 border-b border-white/10 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle className="text-white font-display text-base font-black uppercase tracking-tight">Ledger global de vendas</CardTitle>
               <div className="relative group">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 group-focus-within:text-cyan-400 transition-colors" />
                 <Input
                   placeholder="Filtrar ID ou status..."
-                  className="pl-12 h-12 w-80 bg-slate-950/40 border-white/10 rounded-2xl focus:border-cyan-500/50 focus:ring-cyan-500/20 text-white font-medium"
+                  className="pl-12 h-12 w-full sm:w-80 bg-slate-950/40 border-white/10 rounded-[5px] text-white font-medium"
                   value={transactionSearch}
                   onChange={(e) => setTransactionSearch(e.target.value)}
                 />
@@ -301,11 +326,11 @@ export function AdminCustomerInsights() {
                    <div className="flex items-center gap-3 mt-1.5">
                      <span className="text-xs font-bold text-slate-500">{selectedCustomer.email || "Sem e-mail"}</span>
                      <span className="h-1 w-1 rounded-full bg-slate-700" />
-                     <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">{selectedCustomer.region || "Global Access"}</span>
+                     <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">{selectedCustomer.region || "região: confirmar"}</span>
                    </div>
                  </div>
                  <Badge className="bg-indigo-500/10 text-indigo-400 border-indigo-500/20 px-4 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest">
-                    LTV: ${((selectedCustomer.totalBookings || 0) * 850).toLocaleString()}
+                    Valor do cliente: indisponível na fonte
                  </Badge>
                </div>
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin, Volume2, VolumeX, MessageCircle } from "lucide-react";
+import { Phone, Plane, Calendar, CheckCircle2, Mic, ArrowRight, User, MapPin, Volume2, VolumeX, MessageCircle, PanelLeft, PanelRight, Sparkles } from "lucide-react";
+import { interpretSeniorText, plainConfirmation, type SeniorProposal } from "@/lib/senior-dynamic-ai";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 import PaymentForm from "@/components/PaymentForm";
@@ -600,6 +601,16 @@ export default function SeniorTerminal() {
   // Terminal calava em silêncio quando o navegador não tinha voz
   // instalada (re-QA 7: "Nothing played" no Chrome do PC).
   const [voiceOn, setVoiceOn] = useState(true);
+  // Part C/D (2026-12-09): compact adaptive shell + dynamic AI layer.
+  const [showLeftPanel, setShowLeftPanel] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
+  const [showRightPanel, setShowRightPanel] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
+  const [fontScale, setFontScale] = useState(1);
+  const [aiText, setAiText] = useState("");
+  const [aiProposals, setAiProposals] = useState<SeniorProposal[]>([]);
+  const [aiSource, setAiSource] = useState<"ai" | "local" | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [confirmedNeeds, setConfirmedNeeds] = useState<Array<{ kind: string; label: string; evidence: string }>>([]);
+  const [confirmedFields, setConfirmedFields] = useState<Array<{ key: string; label: string }>>([]);
   const [voiceSlow, setVoiceSlow] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
 
@@ -1075,6 +1086,82 @@ export default function SeniorTerminal() {
     ],
   }));
 
+  // Part D: interpret free speech/text into proposals. AI endpoint first;
+  // honest labeled local fallback. Nothing applies until confirmed.
+  const runDynamicAi = async () => {
+    const text = aiText.trim();
+    if (!text || aiBusy) return;
+    setAiBusy(true);
+    let proposals: SeniorProposal[] = [];
+    let source: "ai" | "local" = "local";
+    try {
+      const res = await fetch("/api/senior/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          transcript: text,
+          currentStep: step,
+          language: lang,
+          state: { originQuery, destQuery, travelDate, returnDate, adults, children, infants, cabinClass, tripType, confirmedNeeds, confirmedFields },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.understood) {
+        source = "ai";
+        const f = data.fields || {};
+        const mk = (key: string, label: string, value?: string): SeniorProposal =>
+          ({ id: `ai-${key}`, kind: "field", key, label, value, evidence: `“${text}”` });
+        if (f.origin) proposals.push(mk("origin", `Vai sair de ${f.origin}`, String(f.origin)));
+        if (f.destination) proposals.push(mk("destination", `Quer ir para ${f.destination}`, String(f.destination)));
+        if (f.travelMonth) proposals.push(mk("travelMonth", f.travelDay ? `Quer viajar dia ${f.travelDay}/${f.travelMonth} (ano: confirmar)` : `Quer viajar no mês ${f.travelMonth} (dia e ano: confirmar)`, f.travelDay ? `${f.travelMonth}/${f.travelDay}` : String(f.travelMonth)));
+        if (f.passengers) proposals.push(mk("passengers", `São ${f.passengers} viajante(s)`, String(f.passengers)));
+        if (f.cabinClass) proposals.push(mk("cabinClass", `Classe: ${f.cabinClass}`, String(f.cabinClass)));
+        if (f.tripType) proposals.push(mk("tripType", f.tripType === "round-trip" ? "Quer ida e volta" : "Quer só ida", String(f.tripType)));
+        for (const n of data.needs || []) {
+          proposals.push({ id: `ai-need-${n.kind}`, kind: "need", key: n.kind, label: n.label, evidence: n.evidence || `“${text}”` });
+        }
+        if (data.confirmation) speak(String(data.confirmation));
+      }
+    } catch {
+      // fall through to local interpreter
+    }
+    if (!proposals.length) {
+      proposals = interpretSeniorText(text);
+      source = "local";
+      if (proposals.length) speak(plainConfirmation(proposals));
+    }
+    setAiProposals(proposals);
+    setAiSource(proposals.length ? source : null);
+    setAiBusy(false);
+    if (!proposals.length) {
+      toast({
+        title: lang === "pt" ? "Não entendi ainda" : lang === "es" ? "Aún no entendí" : "I did not understand yet",
+        description: lang === "pt"
+          ? "Sem problema: continue pelo cartão guiado, um passo de cada vez, ou fale com uma pessoa no WhatsApp."
+          : "Please continue with the guided card, one step at a time, or talk to a person on WhatsApp.",
+      });
+    }
+  };
+
+  const confirmProposal = (proposal: SeniorProposal) => {
+    if (proposal.kind === "need") {
+      setConfirmedNeeds((prev) => prev.some((n) => n.kind === proposal.key) ? prev : [...prev, { kind: proposal.key, label: proposal.label, evidence: proposal.evidence }]);
+    } else {
+      setConfirmedFields((prev) => [...prev.filter((f) => f.key !== proposal.key), { key: proposal.key, label: proposal.label }]);
+      const v = proposal.value || "";
+      if (proposal.key === "origin") { setOriginQuery(v); if (/^[A-Z]{3}$/.test(v)) setOriginIata(v); }
+      if (proposal.key === "destination") { setDestQuery(v); if (/^[A-Z]{3}$/.test(v)) setDestIata(v); }
+      if (proposal.key === "passengers") setAdults(Math.max(1, Math.min(9, Number(v) || 1)));
+      if (proposal.key === "cabinClass") setCabinClass(v);
+      if (proposal.key === "tripType") setTripType(v as "one-way" | "round-trip");
+      // travelMonth stays a confirmed note until the client picks the day
+      // in the guided calendar — never invent a day.
+    }
+    setAiProposals((prev) => prev.filter((x) => x.id !== proposal.id));
+  };
+
+
   const displayedFlights = React.useMemo(() => {
     if ((tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice) {
       const uniqueOutbounds = new Map();
@@ -1162,140 +1249,191 @@ export default function SeniorTerminal() {
     );
   };
 
+  const answerRows: Array<{ label: string; value: string }> = [
+    { label: STEP_LABELS[lang].ask_origin, value: originQuery || originIata || "" },
+    { label: STEP_LABELS[lang].destination, value: destQuery || destIata || "" },
+    { label: STEP_LABELS[lang].dates, value: travelDate ? formatFlightDateOnly(travelDate, lang) : "" },
+    { label: STEP_LABELS[lang].return_date, value: returnDate ? formatFlightDateOnly(returnDate, lang) : "" },
+    { label: STEP_LABELS[lang].ask_passengers, value: `${adults + children + infants}` },
+    { label: STEP_LABELS[lang].ask_class, value: cabinClass },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-between font-sans selection:bg-blue-500/30">
-      <header className="px-4 py-2.5 sm:px-6 sm:py-3.5 flex justify-between items-center border-b border-slate-800 bg-slate-900/90 backdrop-blur-sm sticky top-0 z-50">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">Michels Travel</h1>
-          <p className="text-sm sm:text-xl text-blue-400 font-medium">Senior Express</p>
+    <div className="flex h-dvh flex-col overflow-hidden bg-slate-900 font-sans selection:bg-blue-500/30">
+      {/* Slim top bar — brand, progress, language, text size, panels, exit */}
+      <header className="z-50 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-800 bg-slate-950/90 px-3 py-2 sm:px-4">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-lg font-extrabold tracking-tight text-white">Michels Travel</h1>
+          <p className="text-sm font-semibold text-blue-300">Senior Express</p>
         </div>
-        <div className="flex items-center gap-2">
-          {(['pt','en','es'] as Lang[]).map(l => (
-            <button key={l} onClick={() => setGlobalLang(l)} className={`px-3 py-2 rounded-xl text-sm font-bold uppercase border transition-all ${
-              lang === l ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-            }`}>{l.toUpperCase()}</button>
-          ))}
-        </div>
-        {(step !== "greeting") && (
-          <Button onClick={handleExit} className="h-12 sm:h-16 px-4 sm:px-8 text-sm sm:text-xl bg-slate-800 hover:bg-slate-700 text-white rounded-xl border border-slate-700 shadow-md">
-            {t.exit as string}
-          </Button>
-        )}
-      </header>
-
-      {/* Rodada 8: barra de controle de voz — visível em todos os
-          passos. Antes não existia nenhum controle na página. */}
-      <div className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-800 bg-slate-950/80 px-4 py-2">
-        <button
-          onClick={() => {
-            if (voiceOn) {
-              stopNaturalSpeech();
-              setVoiceOn(false);
-            } else {
-              setVoiceOn(true);
-            }
-          }}
-          className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-base font-bold transition-all ${
-            voiceOn ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-300"
-          }`}
-        >
-          {voiceOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-          {voiceOn ? (t.voiceOn as string) : (t.voiceOff as string)}
-        </button>
-        <button
-          onClick={() => setVoiceSlow((v) => !v)}
-          disabled={!voiceOn}
-          className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-base font-bold transition-all disabled:opacity-40 ${
-            voiceSlow ? "border-emerald-500 bg-emerald-600 text-white" : "border-slate-700 bg-slate-800 text-slate-300"
-          }`}
-        >
-          {voiceSlow ? (t.voiceSlow as string) : (t.voiceNormal as string)}
-        </button>
-        {/* Rodada 9 — Fase A item 5: "Ouvir de novo" em cada tela — repete
-            em voz alta a pergunta da etapa atual. */}
-        <button
-          onClick={() => {
-            if (!voiceOn) setVoiceOn(true);
-            speak(stepPromptText(step));
-          }}
-          disabled={voiceStatus !== null && !voiceStatus.supported}
-          className="flex h-12 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 text-base font-bold text-slate-300 transition-all hover:bg-slate-700 disabled:opacity-40"
-        >
-          <Volume2 className="h-5 w-5" />
-          {t.listenAgain as string}
-        </button>
-        {/* Rodada 9 — Fase A item (e): voz com fallback de texto. A rodada 8
-            já mostrava o aviso âmbar; agora ele diz claramente que o fluxo
-            continua 100% por texto e oferece o WhatsApp humano. */}
-        {voiceStatus && (!voiceStatus.supported || voiceStatus.langVoices === 0) && (
-          <div className="w-full text-center">
-            <p className="text-sm font-semibold text-amber-400">
-              {!voiceStatus.supported ? (t.voiceUnavailable as string) : (t.voiceNoLang as string)}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-amber-200/90">
-              {t.voiceFallbackHelp as string}{" "}
-              <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 underline">
-                {t.talkHuman as string}
-              </a>
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Rodada 9 — Fase A: "Passo X de 13" + Voltar em todas as etapas.
-          Antes o idoso não sabia quanto faltava nem podia voltar um passo. */}
-      <div className="border-b border-slate-800 bg-slate-900 px-4 py-3">
-        <div className="mx-auto flex max-w-5xl items-center gap-3">
+        <div className="order-3 flex w-full items-center gap-2 lg:order-none lg:w-auto lg:flex-1 lg:px-4">
           {canGoBack ? (
-            <button
-              onClick={goBack}
-              className="flex h-12 shrink-0 items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-4 text-base font-bold text-white transition-all hover:bg-slate-700"
-            >
+            <button onClick={goBack} className="flex min-h-11 shrink-0 items-center gap-1 rounded-[5px] border border-slate-600 bg-slate-800 px-3 text-base font-bold text-white hover:bg-slate-700">
               ← {t.back as string}
             </button>
-          ) : (
-            <span className="w-[104px] shrink-0" aria-hidden="true" />
-          )}
-          <p className="flex-1 text-center text-lg font-bold text-white sm:text-xl">
+          ) : null}
+          <p className="shrink-0 text-base font-bold text-white">
             {(t.stepOf as any)(stepNumber)} — {STEP_LABELS[lang][step]}
           </p>
-          <span className="w-[104px] shrink-0" aria-hidden="true" />
+          <div className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuenow={stepNumber} aria-valuemin={1} aria-valuemax={13} aria-label={(t.stepOf as any)(stepNumber)}>
+            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(stepNumber / 13) * 100}%` }} />
+          </div>
         </div>
-        <div className="mx-auto mt-2 h-2 max-w-5xl overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuenow={stepNumber} aria-valuemin={1} aria-valuemax={13}>
-          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(stepNumber / 13) * 100}%` }} />
+        <div className="ml-auto flex items-center gap-1.5">
+          <button onClick={() => setShowLeftPanel((v) => !v)} aria-pressed={showLeftPanel} aria-label="Progresso e respostas"
+            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2.5 text-sm font-bold ${showLeftPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+            <PanelLeft className="h-5 w-5" aria-hidden /><span className="hidden xl:inline">Progresso</span>
+          </button>
+          <button onClick={() => setShowRightPanel((v) => !v)} aria-pressed={showRightPanel} aria-label="Voz e ajuda"
+            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2.5 text-sm font-bold ${showRightPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+            <PanelRight className="h-5 w-5" aria-hidden /><span className="hidden xl:inline">Voz e ajuda</span>
+          </button>
+          <div className="flex items-center" role="group" aria-label="Tamanho do texto">
+            {[1, 1.125, 1.25].map((scale, i) => (
+              <button key={scale} onClick={() => setFontScale(scale)} aria-pressed={fontScale === scale}
+                className={`min-h-11 min-w-10 border px-1 font-bold ${i === 0 ? "rounded-l-[5px]" : ""} ${i === 2 ? "rounded-r-[5px]" : ""} ${fontScale === scale ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}
+                style={{ fontSize: `${14 + i * 3}px` }}>A</button>
+            ))}
+          </div>
+          {(['pt','en','es'] as Lang[]).map(l => (
+            <button key={l} onClick={() => setGlobalLang(l)} aria-pressed={lang === l} className={`min-h-11 rounded-[5px] border px-2.5 text-sm font-bold uppercase ${
+              lang === l ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+            }`}>{l.toUpperCase()}</button>
+          ))}
+          {step !== "greeting" && (
+            <Button onClick={handleExit} className="min-h-11 rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-bold text-white hover:bg-slate-700">
+              {t.exit as string}
+            </Button>
+          )}
         </div>
-      </div>
+      </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-4 sm:px-6 sm:py-6 overflow-hidden relative pb-28">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        {/* Left panel: progress + answers + seller summary (collapsible) */}
+        {showLeftPanel && (
+          <aside className="shrink-0 space-y-4 border-b border-slate-800 bg-slate-950/60 p-3 lg:w-[260px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[280px]" aria-label="Progresso e suas respostas">
+            <section>
+              <h2 className="text-sm font-black uppercase tracking-widest text-slate-300">Progresso</h2>
+              <ol className="mt-2 grid grid-cols-2 gap-1 lg:grid-cols-1">
+                {STEP_ORDER.map((sKey, i) => (
+                  <li key={sKey} className={`flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-base ${sKey === step ? "bg-blue-600/25 font-bold text-white" : i + 1 < stepNumber ? "text-emerald-300" : "text-slate-400"}`}>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-black tabular-nums">
+                      {i + 1 < stepNumber ? "✓" : i + 1}
+                    </span>
+                    {STEP_LABELS[lang][sKey]}
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section>
+              <h2 className="text-sm font-black uppercase tracking-widest text-slate-300">Suas respostas</h2>
+              <dl className="mt-2 space-y-1.5">
+                {answerRows.map((row) => (
+                  <div key={row.label} className="flex items-baseline justify-between gap-2 text-base">
+                    <dt className="text-slate-400">{row.label}</dt>
+                    <dd className="text-right font-bold text-white">{row.value || <span className="font-medium text-slate-500">ainda não informado</span>}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            {(confirmedFields.length > 0 || confirmedNeeds.length > 0) && (
+              <section className="rounded-[5px] border border-emerald-500/30 bg-emerald-500/10 p-3" aria-label="Resumo para o vendedor">
+                <h2 className="text-sm font-black uppercase tracking-widest text-emerald-200">Resumo para o vendedor</h2>
+                <p className="mt-1 text-sm text-emerald-100/80">Só entra aqui o que você confirmou.</p>
+                <ul className="mt-2 space-y-1.5 text-base text-white">
+                  {confirmedFields.map((f) => <li key={f.key}>✓ {f.label}</li>)}
+                  {confirmedNeeds.map((n) => <li key={n.kind}>✓ {n.label}</li>)}
+                </ul>
+              </section>
+            )}
+          </aside>
+        )}
+
+        {/* Center: one card, one question */}
+        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-3 py-3 sm:px-5" style={{ zoom: fontScale } as React.CSSProperties}>
+          {/* Part D: dynamic AI — tell it in your own words */}
+          <section className="mb-3 w-full max-w-3xl rounded-2xl border border-blue-500/30 bg-slate-800/60 p-3 sm:p-4" aria-label="Conte com suas palavras">
+            <label htmlFor="senior-ai-text" className="flex items-center gap-2 text-lg font-bold text-white">
+              <Sparkles className="h-5 w-5 text-blue-300" aria-hidden />
+              {lang === "pt" ? "Conte com suas palavras" : lang === "es" ? "Cuénteme con sus palabras" : "Tell me in your own words"}
+            </label>
+            <p className="mt-1 text-base text-slate-300">
+              {lang === "pt"
+                ? "Exemplo: “quero ir em março para São Paulo, com mala despachada, preciso de cadeira de rodas”. Eu confirmo com você antes de valer."
+                : "Tell me what you need; I will confirm with you before anything counts."}
+            </p>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <Input
+                id="senior-ai-text"
+                value={aiText}
+                onChange={(e) => setAiText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") runDynamicAi(); }}
+                placeholder={lang === "pt" ? "Escreva aqui o que você precisa…" : "Write what you need here…"}
+                className="min-h-14 flex-1 rounded-[5px] border-slate-600 bg-slate-900 text-lg text-white placeholder:text-slate-400"
+              />
+              <Button onClick={runDynamicAi} disabled={aiBusy || !aiText.trim()}
+                className="min-h-14 rounded-[5px] bg-blue-600 px-5 text-lg font-bold text-white hover:bg-blue-500">
+                {aiBusy ? "Entendendo…" : lang === "pt" ? "Entender" : "Understand"}
+              </Button>
+            </div>
+            {aiProposals.length > 0 && (
+              <div className="mt-3 space-y-2" role="group" aria-label="Confirme o que entendi">
+                <p className="text-base font-bold text-white">
+                  {plainConfirmation(aiProposals)}
+                  <span className="ml-2 text-sm font-semibold text-slate-400">
+                    ({aiSource === "ai" ? "assistente IA" : "interpretação local — assistente indisponível"})
+                  </span>
+                </p>
+                {aiProposals.map((proposal) => (
+                  <div key={proposal.id} className="flex flex-col gap-2 rounded-[5px] border border-slate-600 bg-slate-900/80 p-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-lg font-bold text-white">{proposal.label}</p>
+                      <p className="truncate text-sm text-slate-400">Você disse: {proposal.evidence}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <Button onClick={() => confirmProposal(proposal)} className="min-h-12 rounded-[5px] bg-emerald-600 px-4 text-base font-bold text-white hover:bg-emerald-500">
+                        ✓ {lang === "pt" ? "Confirmar" : "Confirm"}
+                      </Button>
+                      <Button onClick={() => setAiProposals((prev) => prev.filter((x) => x.id !== proposal.id))}
+                        className="min-h-12 rounded-[5px] border border-slate-600 bg-slate-800 px-4 text-base font-bold text-white hover:bg-slate-700">
+                        {lang === "pt" ? "Corrigir" : "Fix"}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+          <div className="flex w-full flex-1 flex-col items-center justify-center">
         
          {step === "greeting" && (
            <div className="w-full max-w-2xl text-center space-y-4 sm:space-y-5 mt-senior-step">
-             <div className="h-16 w-16 sm:h-20 sm:w-20 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 border-2 border-blue-500/30 shadow-lg">
+             <div className="h-14 w-14 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 border-2 border-blue-500/30 shadow-lg">
                <Plane className="h-8 w-8 sm:h-10 sm:w-10" />
              </div>
-             <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">{t.routeReady as string}</h2>
+             <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold text-white leading-tight">{t.routeReady as string}</h2>
              <p className="text-base sm:text-lg text-slate-300">{t.routeDesc as string}</p>
-             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full h-14 sm:h-16 text-lg sm:text-2xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
+             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full min-h-14 text-lg sm:text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
                {t.startBuy as string} <ArrowRight className="ml-2 h-8 w-8 inline" />
              </Button>
            </div>
          )}
   
          {step === "ask_class" && (
-           <div className="w-full max-w-5xl text-center space-y-6 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-6">{t.chooseClass as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.chooseClass as string}</h2>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <Button onClick={() => { setCabinClass("economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-blue-600 text-white border border-slate-700 shadow-md">{t.economy as string}</Button>
-               <Button onClick={() => { setCabinClass("premium_economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-emerald-600 text-white border border-slate-700 shadow-md">{t.premiumEconomy as string}</Button>
-               <Button onClick={() => { setCabinClass("business"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-purple-600 text-white border border-slate-700 shadow-md">{t.business as string}</Button>
-               <Button onClick={() => { setCabinClass("first"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-amber-600 text-white border border-slate-700 shadow-md">{t.first as string}</Button>
+               <Button onClick={() => { setCabinClass("economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-slate-800 hover:bg-blue-600 text-white border border-slate-700 shadow-md">{t.economy as string}</Button>
+               <Button onClick={() => { setCabinClass("premium_economy"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-slate-800 hover:bg-emerald-600 text-white border border-slate-700 shadow-md">{t.premiumEconomy as string}</Button>
+               <Button onClick={() => { setCabinClass("business"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-slate-800 hover:bg-purple-600 text-white border border-slate-700 shadow-md">{t.business as string}</Button>
+               <Button onClick={() => { setCabinClass("first"); setStep("ask_return_intention"); speak(t.v_askReturn as string); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-slate-800 hover:bg-amber-600 text-white border border-slate-700 shadow-md">{t.first as string}</Button>
              </div>
            </div>
          )}
 
          {step === "ask_passengers" && (
-           <div className="w-full max-w-5xl text-center space-y-8 mt-senior-step">
-              <h2 className="text-3xl sm:text-5xl font-bold text-white mb-6">{t.howMany as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
+              <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.howMany as string}</h2>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                  {[
@@ -1316,7 +1454,7 @@ export default function SeniorTerminal() {
                           variant="ghost" 
                           className="w-14 h-14 rounded-full border-2 border-slate-600 text-white hover:bg-slate-700 text-3xl font-bold"
                         >-</Button>
-                        <span className="text-5xl font-black text-white w-12">{p.val}</span>
+                        <span className="text-4xl font-black text-white w-12 tabular-nums">{p.val}</span>
                         <Button 
                           onClick={() => p.setter(p.val + 1)}
                           variant="ghost" 
@@ -1330,7 +1468,7 @@ export default function SeniorTerminal() {
               <div className="flex justify-center mt-8">
                  <Button 
                    onClick={() => setConfirmKind("passengers")}
-                   className="h-16 sm:h-20 px-12 sm:px-16 text-xl sm:text-2xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-xl"
+                   className="min-h-14 px-8 text-lg sm:text-xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-xl"
                  >
                    {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
                  </Button>
@@ -1339,8 +1477,8 @@ export default function SeniorTerminal() {
          )}
 
          {step === "ask_origin" && (
-           <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-4">{currentLeg > 1 ? (t.fromCityN as any)(currentLeg) : t.fromCity as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-4">{currentLeg > 1 ? (t.fromCityN as any)(currentLeg) : t.fromCity as string}</h2>
              <div className="relative">
                 <Input value={originQuery} onChange={(e) => { setOriginQuery(e.target.value); setOriginIata(""); }} placeholder={t.originPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-blue-400" />
                 {originResults.length > 0 && !originIata && (
@@ -1361,8 +1499,8 @@ export default function SeniorTerminal() {
          )}
 
          {step === "destination" && (
-           <div className="w-full max-w-4xl text-center space-y-6 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-4">{currentLeg > 1 ? (t.toCityN as any)(currentLeg) : t.toCity as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-4">{currentLeg > 1 ? (t.toCityN as any)(currentLeg) : t.toCity as string}</h2>
              <div className="relative">
                <Input value={destQuery} onChange={(e) => { setDestQuery(e.target.value); setDestIata(""); }} placeholder={t.destPH as string} className="h-14 sm:h-16 text-lg sm:text-2xl md:text-2xl text-center rounded-2xl border-2 border-slate-600 bg-slate-800 text-white focus:border-emerald-400" />
                {destResults.length > 0 && !destIata && (
@@ -1383,8 +1521,8 @@ export default function SeniorTerminal() {
          )}
 
          {step === "dates" && (
-           <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{currentLeg > 1 ? (t.dateN as any)(currentLeg) : t.dateIda as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{currentLeg > 1 ? (t.dateN as any)(currentLeg) : t.dateIda as string}</h2>
              <SeniorDateInput value={travelDate} onChange={setTravelDate} lang={lang} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
              <Button onClick={() => { if (travelDate) setConfirmKind("dates"); }} disabled={!travelDate} className="h-16 px-12 text-xl font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
@@ -1393,18 +1531,18 @@ export default function SeniorTerminal() {
          )}
 
          {step === "ask_return_intention" && (
-           <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-6">{t.wantReturn as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.wantReturn as string}</h2>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <Button onClick={() => { setTripType("round-trip"); setStep("return_date"); speak(t.v_yesReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-md">{t.yesReturn as string}</Button>
-               <Button onClick={() => { setTripType("one-way"); setStep("ask_multi_intention"); speak(t.v_noReturn as string); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 shadow-md">{t.noReturn as string}</Button>
+               <Button onClick={() => { setTripType("round-trip"); setStep("return_date"); speak(t.v_yesReturn as string); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-md">{t.yesReturn as string}</Button>
+               <Button onClick={() => { setTripType("one-way"); setStep("ask_multi_intention"); speak(t.v_noReturn as string); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 shadow-md">{t.noReturn as string}</Button>
              </div>
            </div>
          )}
 
          {step === "return_date" && (
-           <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{t.returnDate as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.returnDate as string}</h2>
              <SeniorDateInput value={returnDate} onChange={setReturnDate} lang={lang} labels={{ day: t.day as string, month: t.month as string, year: t.year as string, calendarBtn: t.calendarBtn as string, hint: t.dateHint as string, invalid: t.dateInvalid as string }} />
              <Button onClick={() => { if (returnDate) setConfirmKind("return_date"); }} disabled={!returnDate} className="h-16 px-12 text-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-lg">
                {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
@@ -1413,28 +1551,28 @@ export default function SeniorTerminal() {
          )}
 
          {step === "ask_multi_intention" && (
-            <div className="w-full max-w-4xl text-center space-y-8 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-6">{(t.multiQ as any)(destIata)}</h2>
+            <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{(t.multiQ as any)(destIata)}</h2>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <Button onClick={() => { setTripType("multi-city"); setLegs(prev => [...prev, { originQuery, originIata, destQuery, destIata, travelDate }]); setCurrentLeg(c => c + 1); setStep("destination"); setOriginIata(destIata); setOriginQuery(destQuery); setDestIata(""); setDestQuery(""); setTravelDate(""); speak((t.v_multiNext as any)(destIata)); }} className="h-24 text-2xl font-bold rounded-2xl bg-purple-600 hover:bg-purple-500 text-white shadow-md">{t.yesMulti as string}</Button>
-               <Button onClick={() => { if (currentLeg > 1) setLegs(prev => [...prev, { originQuery, originIata, destQuery, destIata, travelDate }]); handleSearchFlights(); }} className="h-24 text-2xl font-bold rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 shadow-md">{t.noMulti as string}</Button>
+               <Button onClick={() => { setTripType("multi-city"); setLegs(prev => [...prev, { originQuery, originIata, destQuery, destIata, travelDate }]); setCurrentLeg(c => c + 1); setStep("destination"); setOriginIata(destIata); setOriginQuery(destQuery); setDestIata(""); setDestQuery(""); setTravelDate(""); speak((t.v_multiNext as any)(destIata)); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-purple-600 hover:bg-purple-500 text-white shadow-md">{t.yesMulti as string}</Button>
+               <Button onClick={() => { if (currentLeg > 1) setLegs(prev => [...prev, { originQuery, originIata, destQuery, destIata, travelDate }]); handleSearchFlights(); }} className="min-h-16 lg:min-h-[4.5rem] text-xl font-bold rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 shadow-md">{t.noMulti as string}</Button>
              </div>
            </div>
          )}
 
          {step === "searching" && (
-           <div className="w-full max-w-2xl text-center space-y-12 mt-senior-step">
+           <div className="w-full max-w-2xl text-center space-y-5 mt-senior-step">
              <div className="relative h-32 w-32 sm:h-48 sm:w-48 mx-auto flex items-center justify-center">
                <Plane className="h-12 w-12 sm:h-20 sm:w-20 text-blue-400 animate-pulse" />
              </div>
-             <h2 className="text-3xl sm:text-4xl font-bold text-white">{t.searching as string}</h2>
+             <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-bold text-white">{t.searching as string}</h2>
              <p className="text-lg sm:text-2xl text-slate-400">{t.searchDesc as string}</p>
            </div>
          )}
 
          {step === "offer" && fetchedFlights.length > 0 && (
-           <div className="w-full max-w-[1400px] text-center space-y-8 mt-senior-step pb-20">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">
+           <div className="w-full max-w-[1400px] text-center space-y-4 mt-senior-step pb-4">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">
                {(tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice ? t.chooseOutbound as string : (tripType === "round-trip" || tripType === "multi-city") && selectedOutboundSlice ? t.chooseReturn as string : t.chooseFlight as string}
              </h2>
 
@@ -1447,7 +1585,7 @@ export default function SeniorTerminal() {
                       </div>
                       <div className="text-center md:text-right md:border-l-2 border-slate-700 md:pl-8">
                          <p className="text-slate-400 font-medium">{t.estTotal as string}</p>
-                         <p className="text-blue-400 font-black text-3xl sm:text-5xl capitalize">{selectedOutboundSlice.currency} {selectedOutboundSlice.price}</p>
+                         <p className="text-blue-400 font-black text-[clamp(1.55rem,3vw,2.25rem)] leading-tight capitalize">{selectedOutboundSlice.currency} {selectedOutboundSlice.price}</p>
                       </div>
                    </div>
                 </div>
@@ -1470,14 +1608,14 @@ export default function SeniorTerminal() {
                      <div className="bg-slate-900/30 -mx-8 px-8 py-2 border-y border-slate-700/50 my-6">
                         {displaySliceTimes(activeSlice, activeSlice.segments[0], activeSlice.segments[activeSlice.segments.length-1], false, sliceIndex === 1 ? returnDate : travelDate)}
                      </div>
-                     <div className="mb-6">
+                     <div className="mb-3">
                        <p className="text-base text-slate-400 font-medium">{t.price as string}</p>
                        <p className="text-3xl font-extrabold text-emerald-400">{flight.currency} {flight.price}</p>
                      </div>
-                     <div className="bg-slate-900 rounded-2xl p-4 flex-1 border border-slate-700 shadow-inner mb-6">
+                     <div className="bg-slate-900 rounded-2xl p-4 flex-1 border border-slate-700 shadow-inner mb-3">
                         <FlightBaggageHighlights flight={flight} />
                      </div>
-                     <Button onClick={() => handleSelectFlightOption(flight)} className="w-full h-16 sm:h-20 text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl shadow-xl">
+                     <Button onClick={() => handleSelectFlightOption(flight)} className="w-full min-h-14 text-lg font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl shadow-xl">
                        {(!selectedOutboundSlice && (tripType === "round-trip" || tripType === "multi-city")) ? t.selectGo as string : t.buyFlight as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
                      </Button>
                    </div>
@@ -1494,13 +1632,13 @@ export default function SeniorTerminal() {
          )}
 
          {step === "collect_details" && (
-           <div className="w-full max-w-3xl mt-senior-step pb-20">
-             <div className="flex justify-center mb-6">
+           <div className="w-full max-w-3xl mt-senior-step pb-4">
+             <div className="flex justify-center mb-3">
                <div className="h-20 w-20 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center border-4 border-blue-500/30 shadow-lg">
                  <User className="h-10 w-10" />
                </div>
              </div>
-             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-6 text-center leading-tight">{t.yourName as string}</h2>
+             <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-bold text-white mb-6 text-center leading-tight">{t.yourName as string}</h2>
              <div className="flex flex-col gap-6 bg-slate-800/50 p-6 sm:p-10 rounded-[32px] border border-slate-700 shadow-xl">
                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                  <Input placeholder={t.firstName as string} value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-16 text-xl rounded-2xl border-2 border-slate-600 bg-slate-900 text-white focus:border-blue-400 font-bold" />
@@ -1518,7 +1656,7 @@ export default function SeniorTerminal() {
                  <p className="text-slate-400 font-bold ml-1">{t.enterPhone as string}</p>
                  <Input placeholder={t.phonePlaceholder as string} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className="h-16 text-xl rounded-2xl border-2 border-slate-600 bg-slate-900 text-white focus:border-blue-400 font-bold" />
                </div>
-               <Button onClick={() => createBooking(selectedFlight)} disabled={!firstName || !lastName || !dobDay || !dobMonth || !dobYear || dobYear.length < 4 || phoneNumber.length < 7} className="h-16 sm:h-20 text-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-lg shadow-emerald-500/20">
+               <Button onClick={() => createBooking(selectedFlight)} disabled={!firstName || !lastName || !dobDay || !dobMonth || !dobYear || dobYear.length < 4 || phoneNumber.length < 7} className="min-h-14 text-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-lg shadow-emerald-500/20">
                  {t.continue as string} <ArrowRight className="ml-2 h-6 w-6 inline" />
                </Button>
              </div>
@@ -1526,8 +1664,8 @@ export default function SeniorTerminal() {
          )}
 
          {step === "checkout" && bookingData && (
-           <div className="w-full max-w-3xl text-center space-y-12 mt-senior-step">
-             <h2 className="text-3xl sm:text-5xl font-bold text-white mb-8">{t.cardData as string}</h2>
+           <div className="w-full max-w-3xl text-center space-y-5 mt-senior-step">
+             <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.cardData as string}</h2>
              <div className="bg-white rounded-[40px] p-8 border-4 border-emerald-500 text-left shadow-2xl">
                <PaymentForm 
                  clientSecret={bookingData.clientSecret} bookingId={bookingData.bookingId} referenceCode={bookingData.referenceCode} amount={bookingData.amount} currency={bookingData.currency}
@@ -1544,85 +1682,87 @@ export default function SeniorTerminal() {
              </div>
            </div>
          )}
-      </main>
+          </div>
+        </main>
 
-      {/* Rodada 9 — Fase A: rodapé real. Antes: "© 2026 O seu terminal de
-          alta performance está pronto." (placeholder). */}
-      <footer className="w-full pt-8 sm:pt-12 pb-56 sm:pb-60 bg-slate-950 border-t border-slate-800/50 relative z-10">
-        <div className="max-w-[1400px] mx-auto px-8 flex flex-col sm:flex-row justify-between items-center gap-6">
-          <div className="text-center sm:text-left">
-            <p className="text-xl font-black text-white">Michels Travel</p>
-            <p className="text-slate-400 font-medium">
-              {t.footerContact as string}{" "}
-              <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 hover:text-emerald-300 underline">
-                {AGENCY_WHATSAPP_DISPLAY}
+        {/* Right panel: voice + human help (collapsible) */}
+        {showRightPanel && (
+          <aside className="shrink-0 space-y-4 border-t border-slate-800 bg-slate-950/60 p-3 lg:w-[280px] lg:overflow-y-auto lg:border-l lg:border-t-0 xl:w-[300px]" aria-label="Voz e ajuda">
+            <section>
+              <h2 className="text-sm font-black uppercase tracking-widest text-slate-300">Voz</h2>
+              <div className="mt-2 grid gap-2">
+                <button
+                  onClick={() => { if (voiceOn) { stopNaturalSpeech(); setVoiceOn(false); } else { setVoiceOn(true); } }}
+                  aria-pressed={voiceOn}
+                  className={`flex min-h-12 items-center gap-2 rounded-[5px] border px-3 text-base font-bold ${voiceOn ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+                  {voiceOn ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
+                  {voiceOn ? (t.voiceOn as string) : (t.voiceOff as string)}
+                </button>
+                <button onClick={() => setVoiceSlow((v) => !v)} disabled={!voiceOn} aria-pressed={voiceSlow}
+                  className={`flex min-h-12 items-center gap-2 rounded-[5px] border px-3 text-base font-bold disabled:opacity-40 ${voiceSlow ? "border-emerald-500 bg-emerald-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+                  {voiceSlow ? (t.voiceSlow as string) : (t.voiceNormal as string)}
+                </button>
+                <button
+                  onClick={() => { if (!voiceOn) setVoiceOn(true); speak(stepPromptText(step)); }}
+                  disabled={voiceStatus !== null && !voiceStatus.supported}
+                  className="flex min-h-12 items-center gap-2 rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40">
+                  <Volume2 className="h-5 w-5" aria-hidden /> {t.listenAgain as string}
+                </button>
+                <Button onClick={startVoiceRecognition}
+                  className={`min-h-14 rounded-[5px] border text-lg font-bold shadow-lg ${isListening ? "border-blue-400 bg-blue-600 text-white animate-pulse" : "border-white bg-white text-slate-900 hover:bg-slate-100"}`}>
+                  <Mic className={`mr-2 h-6 w-6 ${isListening ? "text-white" : "text-blue-700"}`} aria-hidden />
+                  {t.speakLabel as string} {t.speakAgent as string}
+                </Button>
+                {voiceStatus && (!voiceStatus.supported || voiceStatus.langVoices === 0) && (
+                  <p className="text-base font-semibold text-amber-300">
+                    {!voiceStatus.supported ? (t.voiceUnavailable as string) : (t.voiceNoLang as string)}{" "}
+                    <span className="text-amber-100">{t.voiceFallbackHelp as string}</span>
+                  </p>
+                )}
+              </div>
+            </section>
+            <section>
+              <h2 className="text-sm font-black uppercase tracking-widest text-slate-300">Ajuda de uma pessoa</h2>
+              <a href={whatsappHref} target="_blank" rel="noreferrer"
+                className="mt-2 flex min-h-14 items-center justify-center gap-2 rounded-[5px] bg-emerald-600 px-3 text-lg font-bold text-white hover:bg-emerald-500">
+                <MessageCircle className="h-6 w-6" aria-hidden /> {t.talkHuman as string}
               </a>
-            </p>
-            <p className="text-slate-500 font-medium">© 2026 Michels Travel</p>
-          </div>
-          <div className="flex gap-8">
-            <Link href="/help">
-              <span className="text-slate-400 hover:text-white transition-colors font-bold uppercase tracking-wider text-xs cursor-pointer">{t.support as string}</span>
-            </Link>
-            <Link href="/privacy">
-              <span className="text-slate-400 hover:text-white transition-colors font-bold uppercase tracking-wider text-xs cursor-pointer">{t.privacy as string}</span>
-            </Link>
-            <Link href="/terms">
-              <span className="text-slate-400 hover:text-white transition-colors font-bold uppercase tracking-wider text-xs cursor-pointer">{t.terms as string}</span>
-            </Link>
-          </div>
-        </div>
+              <p className="mt-2 text-base text-slate-300">
+                {t.footerContact as string}{" "}
+                <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-300 underline">{AGENCY_WHATSAPP_DISPLAY}</a>
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                {lang === "pt"
+                  ? "Um passo de cada vez, sem pressa. Nada é reservado ou cobrado aqui sem a sua confirmação — quem fecha é o Michel."
+                  : "One step at a time. Nothing is booked or charged without your confirmation."}
+              </p>
+            </section>
+          </aside>
+        )}
+      </div>
+
+      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-400 sm:px-4">
+        <p><span className="font-bold text-white">Michels Travel</span> · © 2026</p>
+        <nav className="flex gap-4 font-bold uppercase tracking-wider">
+          <Link href="/help"><span className="cursor-pointer hover:text-white">{t.support as string}</span></Link>
+          <Link href="/privacy"><span className="cursor-pointer hover:text-white">{t.privacy as string}</span></Link>
+          <Link href="/terms"><span className="cursor-pointer hover:text-white">{t.terms as string}</span></Link>
+        </nav>
       </footer>
-
-      {/* Rodada 9 — Fase A: "Falar com uma pessoa" fixo (verde, h-16)
-          acima do botão de microfone. Rodada 11 (defeito f): fora do
-          hero — na saudação os dois botões cobriam o botão "Iniciar
-          Busca" (e o microfone é no-op ali: a voz retorna sem fazer
-          nada no step greeting). O WhatsApp segue no cabeçalho. */}
-      {step !== "greeting" && (
-        <>
-      <div className="fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-[100] w-full max-w-sm px-4">
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-16 w-full items-center justify-center gap-3 rounded-full bg-emerald-500 text-lg sm:text-xl font-bold text-white shadow-2xl transition-all hover:bg-emerald-400"
-        >
-          <MessageCircle className="h-8 w-8" />
-          <span>{t.talkHuman as string}</span>
-        </a>
-      </div>
-
-      {/* Floating Mic Button */}
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] w-full max-w-sm px-4">
-        <Button 
-          onClick={startVoiceRecognition} 
-          className={`w-full h-16 sm:h-20 rounded-full text-lg sm:text-xl font-bold gap-4 border shadow-2xl transition-all ${
-            isListening 
-              ? 'bg-blue-600 border-blue-400 text-white animate-pulse' 
-              : 'bg-white text-slate-900 border-white hover:bg-slate-100'
-          }`}
-        >
-          <Mic className={`h-8 w-8 ${isListening ? 'text-white' : 'text-blue-600'}`} />
-          <span>{t.speakLabel as string} {t.speakAgent as string}</span>
-        </Button>
-      </div>
-        </>
-      )}
 
       {/* Rodada 9 — Fase A item 4: confirmação falada antes de avançar.
           A voz do Terminal lê a pergunta em voz alta (useEffect em
           confirmKind) e o idoso toca Sim p/ continuar ou Não p/ corrigir. */}
       {confirmKind && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/80 p-4">
-          <div className="w-full max-w-2xl rounded-[32px] border-4 border-blue-500 bg-slate-900 p-8 text-center shadow-2xl">
+          <div className="w-full max-w-xl rounded-2xl border-2 border-blue-500 bg-slate-900 p-5 text-center shadow-2xl">
             <p className="text-lg font-bold uppercase tracking-wider text-blue-400">{t.confirmCheck as string}</p>
-            <h2 className="mt-4 text-3xl sm:text-4xl font-bold text-white leading-tight">{confirmText(confirmKind)}</h2>
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Button onClick={confirmYes} className="h-20 text-2xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl shadow-xl">
+            <h2 className="mt-4 text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-bold text-white leading-tight">{confirmText(confirmKind)}</h2>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Button onClick={confirmYes} className="min-h-14 text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl shadow-xl">
                 {t.confirmYes as string}
               </Button>
-              <Button onClick={confirmNo} className="h-20 text-2xl font-extrabold bg-slate-700 hover:bg-slate-600 text-white rounded-2xl border border-slate-600 shadow-xl">
+              <Button onClick={confirmNo} className="min-h-14 text-xl font-extrabold bg-slate-700 hover:bg-slate-600 text-white rounded-2xl border border-slate-600 shadow-xl">
                 {t.confirmNo as string}
               </Button>
             </div>

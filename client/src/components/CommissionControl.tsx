@@ -53,7 +53,7 @@ export function CommissionControl() {
 
   return (
     <Card className="glass-card border-white/5 overflow-hidden shadow-2xl">
-      <CardHeader className="p-8 border-b border-white/5 bg-gradient-to-br from-indigo-500/10 to-transparent">
+      <CardHeader className="p-4 border-b border-white/10">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-xl font-bold text-white font-display uppercase tracking-tight">Ajustes de Comissão</CardTitle>
