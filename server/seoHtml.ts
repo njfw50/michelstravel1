@@ -63,8 +63,12 @@ function isNoindexPath(path: string): boolean {
 }
 
 function getPreferredOrigin(req: Request): string {
-  if (process.env.APP_URL) {
-    return process.env.APP_URL.replace(/\/$/, "");
+  const rawAppUrl = process.env.APP_URL?.trim();
+  if (rawAppUrl) {
+    const normalizedAppUrl = /^https?:\/\//i.test(rawAppUrl)
+      ? rawAppUrl
+      : `https://${rawAppUrl}`;
+    return normalizedAppUrl.replace(/\/$/, "");
   }
 
   const protocol = req.headers["x-forwarded-proto"] || req.protocol || "https";
