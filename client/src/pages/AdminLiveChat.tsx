@@ -614,7 +614,7 @@ function LiveSalesPanel() {
   }, [selectedSessionId, sessionContext]);
 
   useEffect(() => {
-    liveMsgEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    liveMsgEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [sessionDetail?.messages]);
 
   const handleAcceptSession = async (id: string) => {
@@ -1142,15 +1142,15 @@ function LiveSalesPanel() {
   return (
     <div className="h-full min-h-0 bg-[#070B18] text-slate-50 overflow-hidden flex flex-col tabular-nums rounded-[5px]">
       {/* ===== Top bar: presença humano ⇄ IA dot, SLA ===== */}
-      <div className="min-h-[52px] flex flex-wrap items-center gap-2 px-3 py-2 bg-gradient-to-r from-[#0D1430] to-[#131C40] border-b border-[#26315C]">
+      <div className="min-h-[52px] flex flex-nowrap overflow-x-auto items-center gap-2 px-3 py-2 bg-gradient-to-r from-[#0D1430] to-[#131C40] border-b border-[#26315C]">
         <div className="leading-tight">
           <p className="font-extrabold tracking-wide text-sm">MICHEL'S <span className="text-[#FA5F52]">TRAVEL</span></p>
           <p className="text-[10px] tracking-[0.18em] text-[#A9B6D8] font-semibold">TERMINAL DE VENDAS · LIVE CHAT</p>
         </div>
         <span className={chipCls}><span className="h-2 w-2 rounded-full bg-emerald-400" /> Sessão <b className="text-white">{selectedSessionId ? `#${String(selectedSessionId).slice(0, 8)}` : "nenhuma"}</b></span>
         <span className={chipCls}>SLA <b className={slaClass}>{slaLabel}</b></span>
-        <span className={chipCls}>Cliente aguardando <b className="text-white">{waitingMinutes === null ? "—" : `há ${waitingMinutes} min`}</b></span>
-        <span className={chipCls}>{effectiveServiceMode === "senior" ? "CONCIERGE SÊNIOR" : "STANDARD"}</span>
+        <span className={`${chipCls} hidden xl:inline-flex`}>Cliente aguardando <b className="text-white">{waitingMinutes === null ? "—" : `há ${waitingMinutes} min`}</b></span>
+        <span className={`${chipCls} hidden xl:inline-flex`}>{effectiveServiceMode === "senior" ? "CONCIERGE SÊNIOR" : "STANDARD"}</span>
         <div className="flex-1" />
         <div className="flex items-center gap-2 bg-[#111830] border border-[#26315C] rounded-[5px] px-2.5 py-1.5">
           <span className="h-7 w-7 rounded-[5px] bg-[#3D4EAB] grid place-items-center font-extrabold text-[11px] text-white">MS</span>
@@ -1390,7 +1390,7 @@ function LiveSalesPanel() {
                     onClick={() => { setFocusIdx(idx); setExpandedId(expanded ? null : flight.id); }}>
                     <input type="checkbox" checked={compareIds.includes(flight.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggleCompare(flight.id)} className="accent-[#FA5F52] h-4 w-4" aria-label={`Comparar ${flight.airline} ${flight.flightNumber}`} />
                     <div className="min-w-0">
-                      <p className="font-extrabold text-[13px] truncate flex items-center gap-1.5">
+                      <p className="font-extrabold text-[13px] flex items-center gap-1.5 flex-wrap">
                         {flight.logoUrl ? <img src={flight.logoUrl} alt="" className="h-4 w-4 object-contain shrink-0" /> : null}
                         {flight.airline}
                         {flight.id === bestPriceId && <span className="text-[10px] font-extrabold px-1.5 py-px rounded-[5px] bg-[#0B3D2C] text-[#2FE6A8]">MELHOR PREÇO</span>}
