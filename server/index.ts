@@ -27,12 +27,31 @@ export function log(message: string, source = "express") {
   console.log(`${formattedTime} [${source}] ${message}`);
 }
 
+export interface StripeInitDiag {
+  ok: boolean;
+  webhookUrl: string | null;
+  errorMessage: string | null;
+  errorCode: string | null;
+  ranAt: string;
+}
+
+const setStripeInitDiag = (diag: StripeInitDiag): void => {
+  (globalThis as { __stripeInitDiag?: StripeInitDiag }).__stripeInitDiag = diag;
+};
+
 // Initialize Stripe schema and sync data on startup
 async function initStripe() {
   const databaseUrl = process.env.DATABASE_URL;
 
   if (!databaseUrl) {
     console.warn('DATABASE_URL environment variable is not set. Stripe integration skipped.');
+    setStripeInitDiag({
+      ok: false,
+      webhookUrl: null,
+      errorMessage: 'DATABASE_URL environment variable is not set',
+      errorCode: 'MISSING_DATABASE_URL',
+      ranAt: new Date().toISOString(),
+    });
     return;
   }
 
@@ -49,13 +68,27 @@ async function initStripe() {
     // Set up managed webhook
     console.log('Setting up managed webhook...');
     const webhookBaseUrl = (process.env.APP_URL || `http://127.0.0.1:${process.env.PORT || "5000"}`).replace(/\/$/, "");
-    const webhookResult = await stripeSync.findOrCreateManagedWebhook(
-      `${webhookBaseUrl}/api/stripe/webhook`);
+    const targetWebhookUrl = `${webhookBaseUrl}/api/stripe/webhook`;
+    const webhookResult = await stripeSync.findOrCreateManagedWebhook(targetWebhookUrl);
     
     if (webhookResult && webhookResult.webhook) {
         console.log(`Webhook configured: ${webhookResult.webhook.url}`);
+        setStripeInitDiag({
+          ok: true,
+          webhookUrl: typeof webhookResult.webhook.url === 'string' ? webhookResult.webhook.url : targetWebhookUrl,
+          errorMessage: null,
+          errorCode: null,
+          ranAt: new Date().toISOString(),
+        });
     } else {
         console.warn('Webhook configuration returned no webhook object. This might be expected in some dev environments or if already configured.');
+        setStripeInitDiag({
+          ok: false,
+          webhookUrl: targetWebhookUrl,
+          errorMessage: 'findOrCreateManagedWebhook returned no webhook object',
+          errorCode: 'NO_WEBHOOK_RETURNED',
+          ranAt: new Date().toISOString(),
+        });
     }
 
     // Sync all existing Stripe data
@@ -68,8 +101,15 @@ async function initStripe() {
       .catch((err: any) => {
         console.error('Error syncing Stripe data:', err);
       });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to initialize Stripe:', error);
+    setStripeInitDiag({
+      ok: false,
+      webhookUrl: null,
+      errorMessage: typeof error?.message === 'string' ? error.message.slice(0, 500) : String(error).slice(0, 500),
+      errorCode: typeof error?.code === 'string' ? error.code : (typeof error?.type === 'string' ? error.type : null),
+      ranAt: new Date().toISOString(),
+    });
     // Don't throw error to allow app to start without Stripe if misconfigured
   }
 }

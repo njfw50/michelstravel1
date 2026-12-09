@@ -2419,11 +2419,21 @@ export function registerRoutes(app: Express) {
     const settings = await storage.getSiteSettings();
     const testModeActive = settings?.testMode ?? true;
     setTestModeCache(testModeActive);
+    const stripeInit = (globalThis as {
+      __stripeInitDiag?: {
+        ok: boolean;
+        webhookUrl: string | null;
+        errorMessage: string | null;
+        errorCode: string | null;
+        ranAt: string;
+      };
+    }).__stripeInitDiag ?? null;
     res.json({ 
       testMode: testModeActive, 
       activeTokenIsTest: activeTokenIsTest(),
       hasLiveToken: hasLiveToken(),
       hasTestToken: hasTestToken(),
+      stripeInit,
     });
   });
 
