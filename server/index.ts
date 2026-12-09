@@ -76,11 +76,11 @@ async function initStripe() {
     const targetWebhookUrl = `${webhookBaseUrl}/api/stripe/webhook`;
     const webhookResult = await stripeSync.findOrCreateManagedWebhook(targetWebhookUrl);
     
-    if (webhookResult && webhookResult.webhook) {
-        console.log(`Webhook configured: ${webhookResult.webhook.url}`);
+    if (webhookResult && typeof webhookResult.url === 'string') {
+        console.log(`Webhook configured: ${webhookResult.url}`);
         setStripeInitDiag({
           ok: true,
-          webhookUrl: typeof webhookResult.webhook.url === 'string' ? webhookResult.webhook.url : targetWebhookUrl,
+          webhookUrl: webhookResult.url,
           errorMessage: null,
           errorCode: null,
           ranAt: new Date().toISOString(),
