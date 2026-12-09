@@ -27,20 +27,87 @@ export function log(message: string, source = "express") {
   console.log(`${formattedTime} [${source}] ${message}`);
 }
 
+export interface StripeLiveAccountDiag {
+  accountId: string | null;
+  livemode: boolean | null;
+  businessName: string | null;
+  country: string | null;
+  errorMessage: string | null;
+  errorCode: string | null;
+}
+
 export interface StripeInitDiag {
   ok: boolean;
   webhookUrl: string | null;
   errorMessage: string | null;
   errorCode: string | null;
   ranAt: string;
+  liveAccount?: StripeLiveAccountDiag;
 }
 
+let liveAccountDiag: StripeLiveAccountDiag | undefined;
+
 const setStripeInitDiag = (diag: StripeInitDiag): void => {
-  (globalThis as { __stripeInitDiag?: StripeInitDiag }).__stripeInitDiag = diag;
+  (globalThis as { __stripeInitDiag?: StripeInitDiag }).__stripeInitDiag = {
+    ...diag,
+    liveAccount: liveAccountDiag,
+  };
 };
+
+// Identify which Stripe account STRIPE_LIVE_SECRET_KEY belongs to.
+// Records identity only — never the key or any fragment of it.
+async function identifyLiveAccount(): Promise<void> {
+  const liveKey = process.env.STRIPE_LIVE_SECRET_KEY?.trim();
+  if (!liveKey) {
+    liveAccountDiag = {
+      accountId: null,
+      livemode: null,
+      businessName: null,
+      country: null,
+      errorMessage: 'STRIPE_LIVE_SECRET_KEY is not set',
+      errorCode: 'MISSING_LIVE_KEY',
+    };
+    return;
+  }
+  try {
+    const res = await fetch('https://api.stripe.com/v1/account', {
+      headers: { Authorization: `Bearer ${liveKey}` },
+    });
+    const body: any = await res.json().catch(() => null);
+    if (!res.ok || !body?.id) {
+      liveAccountDiag = {
+        accountId: null,
+        livemode: null,
+        businessName: null,
+        country: null,
+        errorMessage: typeof body?.error?.message === 'string' ? body.error.message.slice(0, 500) : `Stripe account lookup failed with HTTP ${res.status}`,
+        errorCode: typeof body?.error?.code === 'string' ? body.error.code : `HTTP_${res.status}`,
+      };
+      return;
+    }
+    liveAccountDiag = {
+      accountId: body.id,
+      livemode: liveKey.startsWith('sk_live_') || liveKey.startsWith('rk_live_'),
+      businessName: body.business_profile?.name ?? body.settings?.dashboard?.display_name ?? null,
+      country: body.country ?? null,
+      errorMessage: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    liveAccountDiag = {
+      accountId: null,
+      livemode: null,
+      businessName: null,
+      country: null,
+      errorMessage: typeof error?.message === 'string' ? error.message.slice(0, 500) : String(error).slice(0, 500),
+      errorCode: typeof error?.code === 'string' ? error.code : null,
+    };
+  }
+}
 
 // Initialize Stripe schema and sync data on startup
 async function initStripe() {
+  await identifyLiveAccount();
   const databaseUrl = process.env.DATABASE_URL;
 
   if (!databaseUrl) {
