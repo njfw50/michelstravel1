@@ -1,69 +1,136 @@
-/* Voz natural do Terminal Senior (Rodada 6, 26/nov).
+/* Voz do Terminal Senior — feminina, fluente e natural (2026-12-09).
  *
- * Pipeline real: só Web Speech API do navegador
- * (window.speechSynthesis + SpeechSynthesisUtterance). Não há TTS
- * de servidor: o /api/senior/chat devolve TEXTO e o navegador fala.
- * O problema: o speak antigo não escolhia voz (caía na voz padrão
- * do sistema, em geral robótica), rate fixo 0.95 sem pitch, e cada
- * frase saía de uma vez, sem respiração — soava mecânico.
+ * Ordem do Michel: voz de mulher, fluente e humana, nos três idiomas
+ * (pt-BR, en, es) — nada de voz robótica. Pipeline: só Web Speech API
+ * do navegador (speechSynthesis); não há TTS de servidor contratado e
+ * nenhuma dependência paga nova. O teto honesto: a qualidade final é a
+ * da melhor voz instalada no aparelho — em Chrome/Edge recentes há
+ * vozes neurais femininas excelentes (Francisca/Maria no pt-BR,
+ * Aria/Jenny no en-US, Elvira/Dalia no es); num aparelho só com voz
+ * sintética antiga, ela ainda soa robótica, e a tela avisa isso.
  *
- * Recomendação Gemini (gemini-3.5-flash, 26/nov — única chamada que
- * respondeu; a de cor falhou 4x):
- *  - pt-BR rate 0.85 / pitch 1.0; es-ES rate 0.80 / pitch 1.0;
- *    en-US rate 0.85 / pitch 0.98 (espanhol é mais denso por
- *    segundo; inglês levemente mais grave soa acolhedor).
- *  - Voz: preferir Natural/Neural > Google > Microsoft > Luciana
- *    (iOS) > primeira do idioma; aguardar `voiceschanged` — o
- *    Chrome devolve [] na primeira chamada a getVoices().
- *  - Pausas: fim de frase (. ! ? ;) = 500ms; vírgula/dois-pontos =
- *    250ms; falar em sequência (onend + setTimeout), nunca tudo
- *    de uma vez. O fatiamento também contorna o bug do Chrome que
- *    trava utterances longas (>~15s) — cada trecho é curto.
- *  - Desvio declarado: o hífen NÃO é ponto de pausa (Gemini
- *    sugeria 250ms), para não partir palavras hifenizadas
- *    ("bem-vindo"); vírgula e dois-pontos cobrem os respiros.
- *
- * O que NÃO foi feito (pendente de decisão do dono): voz neural de
- * servidor (Google Cloud TTS / ElevenLabs / OpenAI) — seria a voz
- * mais humana de verdade, mas exige serviço pago + chave nova, e
- * nada foi contratado. Ver ata da rodada 6.
+ * O que mudou vs. a seleção anterior (que soava robótica/masculina):
+ *  - Antes: primeira voz com "natural/neural/google/microsoft" no nome,
+ *    sem olhar gênero — em Windows pt-BR isso cai em Microsoft Antonio
+ *    (masculina); rate 0.80–0.85 (arrastado) e pausa de 250ms em TODA
+ *    vírgula + 500ms em toda frase = fala picotada, mecânica.
+ *  - Agora: pontuação por voz — locale exato, nome feminino conhecido
+ *    do idioma, marcadores neural/natural/online/premium; nomes
+ *    masculinos conhecidos são penalizados. Rate fluente (~0.95–0.98),
+ *    pitch natural, frases inteiras numa utterance só (a prosódia de
+ *    vírgula é do motor), pausa curta só entre frases; trechos longos
+ *    quebram em fronteira de oração. Texto é preparado p/ fala: sem
+ *    "(EWR)", sem "✓", "US$" vira "dólares".
+ *  - Seletor de voz na tela (persistido por idioma) + controle de
+ *    velocidade mantidos; padrão = melhor feminina natural do idioma.
  */
 
 export type VoiceLang = "pt-BR" | "en-US" | "es-ES";
 
 const VOICE_PARAMS: Record<VoiceLang, { rate: number; pitch: number }> = {
-  "pt-BR": { rate: 0.85, pitch: 1.0 },
-  "es-ES": { rate: 0.8, pitch: 1.0 },
-  "en-US": { rate: 0.85, pitch: 0.98 },
+  "pt-BR": { rate: 0.96, pitch: 1.02 },
+  "es-ES": { rate: 0.95, pitch: 1.02 },
+  "en-US": { rate: 0.97, pitch: 1.0 },
 };
 
-const VOICE_PREFERENCE = ["natural", "neural", "google", "microsoft", "luciana"];
+/* Nomes femininos conhecidos por idioma (Microsoft Edge/Windows,
+   Google Chrome, Apple iOS/macOS, Android). Ordem = preferência. */
+const FEMALE_NAMES: Record<string, string[]> = {
+  pt: ["francisca", "maria", "luciana", "camila", "thalita", "fernanda", "vitória", "vitoria", "joana", "catarina", "ines", "inês", "google português", "google portugues"],
+  en: ["aria", "jenny", "michelle", "ana", "emma", "ava", "samantha", "zira", "susan", "catherine", "libby", "sonia", "hazel", "serena", "allison", "joanna", "salli", "kendra", "google us english", "google uk english female"],
+  es: ["elvira", "dalia", "paloma", "helena", "mónica", "monica", "paulina", "lucia", "lucía", "laura", "sabina", "camila", "google español", "google espanol"],
+};
+
+/* Nomes masculinos conhecidos — penalizados (a escolha do Michel é
+   voz feminina; só entram se não houver nenhuma outra voz). */
+const MALE_NAMES: Record<string, string[]> = {
+  pt: ["antonio", "antônio", "daniel", "felipe", "ricardo", "jorge", "joão", "joao", "paulo", "duarte", "nicolau"],
+  en: ["andrew", "christopher", "eric", "guy", "david", "daniel", "brian", "matthew", "justin", "joey", "alex", "fred", "google uk english male"],
+  es: ["álvaro", "alvaro", "jorge", "raúl", "raul", "pablo", "diego", "carlos", "miguel"],
+};
+
+const NATURAL_MARKERS = ["natural", "neural", "online", "premium", "enhanced", "siri", "wavenet", "journey", "studio"];
+
+export interface ScoredVoice {
+  voice: SpeechSynthesisVoice;
+  score: number;
+  /** nome feminino conhecido do idioma */
+  female: boolean;
+  /** marcador de voz neural/natural (ou voz Google, neural no Chrome) */
+  natural: boolean;
+}
+
+export function scoreVoice(voice: SpeechSynthesisVoice, lang: VoiceLang): ScoredVoice {
+  const base = lang.slice(0, 2).toLowerCase();
+  const name = voice.name.toLowerCase();
+  const vlang = voice.lang.replace("_", "-").toLowerCase();
+  let score = 0;
+  if (vlang === lang.toLowerCase()) score += 40;
+  else if (vlang.startsWith(base)) score += 18;
+  else score -= 100;
+
+  const femaleIdx = (FEMALE_NAMES[base] || []).findIndex((n) => name.includes(n));
+  const female = femaleIdx >= 0 || /\bfemale\b|feminina|mujer/.test(name);
+  if (femaleIdx >= 0) score += 60 - femaleIdx; // nomes mais preferidos primeiro
+  else if (female) score += 45;
+
+  const natural = NATURAL_MARKERS.some((m) => name.includes(m)) || name.includes("google");
+  if (natural) score += 35;
+  if (name.includes("microsoft")) score += 6;
+
+  if ((MALE_NAMES[base] || []).some((n) => name.includes(n)) || /\bmale\b/.test(name)) score -= 80;
+  if (voice.default) score += 2;
+  return { voice, score, female, natural };
+}
 
 type Chunk = { text: string; pauseAfterMs: number };
 
-/* Divide o texto em trechos com pausas naturais. Protege números
-   decimais ("2.130,40", "13.5") para o ponto/vírgula decimal não
-   virar ponto de respiração. */
-function chunkText(text: string): Chunk[] {
-  const PROT = "\u0001"; // caractere de controle, nunca aparece em texto normal
-  const shielded = text
-    .replace(/(\d)\.(\d)/g, `$1${PROT}$2`)
-    .replace(/(\d),(\d)/g, `$1${PROT}$2`);
-  const restore = (s: string) => s.split(PROT).join("");
+/* Prepara o texto para ser FALADO: código de aeroporto entre parênteses
+   e símbolos não se falam; "US$ 826" fala-se "826 dólares". */
+export function prepareSpokenText(text: string, lang: VoiceLang): string {
+  let s = text
+    .replace(/[✓✔•·]/g, " ")
+    .replace(/\(([A-Z]{3})\)/g, "")
+    .replace(/US\$\s*([\d.,]+)/g, lang === "en-US" ? "$1 dollars" : "$1 dólares")
+    .replace(/\$\s*([\d.,]+)/g, lang === "en-US" ? "$1 dollars" : "$1 dólares")
+    .replace(/\s*[—–]\s*/g, ", ")
+    .replace(/\s+([.,!?;:])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  return s;
+}
 
+/* Frases inteiras numa utterance (prosódia natural do motor); só
+   quebra trechos muito longos em fronteira de oração, com pausa
+   curta entre frases. Protege decimais ("2.130,40"). */
+function chunkText(text: string): Chunk[] {
+  const PROT = "\u0001";
+  const shielded = text
+    .replace(/(\d)\.(\d)/g, `$1${PROT}.$2`)
+    .replace(/(\d),(\d)/g, `$1${PROT},$2`);
+  const restore = (s: string) => s.split(PROT).join("");
   const sentences = shielded.match(/[^.!?;]+[.!?;]+|[^.!?;]+$/g) ?? [shielded];
   const chunks: Chunk[] = [];
-  sentences.forEach((sentence) => {
-    const subs = sentence.match(/[^,:]+[,:]?/g) ?? [sentence];
-    subs.forEach((sub, i) => {
-      const trimmed = restore(sub.trim());
-      if (!trimmed) return;
-      const last = trimmed[trimmed.length - 1];
-      const isLastOfSentence = i === subs.length - 1;
-      const pauseAfterMs = isLastOfSentence ? (".!?;".includes(last) ? 500 : 0) : 250;
-      chunks.push({ text: trimmed, pauseAfterMs });
-    });
-  });
+  for (const sentence of sentences) {
+    const clean = restore(sentence.trim());
+    if (!clean) continue;
+    if (clean.length <= 190) {
+      chunks.push({ text: clean, pauseAfterMs: 320 });
+      continue;
+    }
+    // Frase longa: quebra em vírgula/dois-pontos perto do meio, sem
+    // picotar cada vírgula (era o que soava robótico).
+    let rest = clean;
+    while (rest.length > 190) {
+      const window = rest.slice(0, 190);
+      const cut = Math.max(window.lastIndexOf(", "), window.lastIndexOf(": "), window.lastIndexOf(" — "));
+      if (cut < 60) break;
+      chunks.push({ text: rest.slice(0, cut + 1).trim(), pauseAfterMs: 160 });
+      rest = rest.slice(cut + 1).trim();
+    }
+    if (rest) chunks.push({ text: rest, pauseAfterMs: 320 });
+  }
+  if (chunks.length) chunks[chunks.length - 1].pauseAfterMs = 0;
   return chunks;
 }
 
@@ -78,30 +145,36 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
     voicesReady = new Promise((resolve) => {
       const done = () => resolve(synth.getVoices());
       synth.addEventListener("voiceschanged", done, { once: true });
-      // Se o evento nunca chegar, fala com o que houver.
       window.setTimeout(done, 1500);
     });
   }
   return voicesReady;
 }
 
-// Aquece o carregamento das vozes na montagem do Terminal — o
-// Chrome só popula getVoices() depois do primeiro acesso.
 if (typeof window !== "undefined" && window.speechSynthesis) {
   void loadVoices();
 }
 
-export async function pickBestVoice(lang: VoiceLang): Promise<SpeechSynthesisVoice | null> {
+/** Vozes do idioma, melhores primeiro (feminina natural no topo). */
+export async function listVoicesForLang(lang: VoiceLang): Promise<ScoredVoice[]> {
   const voices = await loadVoices();
   const base = lang.slice(0, 2).toLowerCase();
-  const sameLang = voices.filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith(base));
-  const exact = sameLang.filter((v) => v.lang.replace("_", "-").toLowerCase() === lang.toLowerCase());
-  const pool = exact.length > 0 ? exact : sameLang;
-  for (const pref of VOICE_PREFERENCE) {
-    const hit = pool.find((v) => v.name.toLowerCase().includes(pref));
-    if (hit) return hit;
+  return voices
+    .filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith(base))
+    .map((v) => scoreVoice(v, lang))
+    .sort((a, b) => b.score - a.score);
+}
+
+export async function pickBestVoice(
+  lang: VoiceLang,
+  preferredName?: string | null,
+): Promise<SpeechSynthesisVoice | null> {
+  const ranked = await listVoicesForLang(lang);
+  if (preferredName) {
+    const chosen = ranked.find((r) => r.voice.name === preferredName);
+    if (chosen) return chosen.voice;
   }
-  return pool[0] ?? null;
+  return ranked[0]?.voice ?? null;
 }
 
 export type VoiceStatus = {
@@ -109,23 +182,27 @@ export type VoiceStatus = {
   totalVoices: number;
   langVoices: number;
   bestVoiceName: string | null;
+  /** há voz feminina natural/neural neste aparelho p/ o idioma */
+  naturalFemale: boolean;
+  /** nomes das vozes do idioma, melhores primeiro (p/ o seletor) */
+  voiceNames: string[];
 };
 
-/* Diagnóstico de voz (rodada 8): o Terminal falhava em silêncio
-   quando o navegador não tinha nenhuma voz instalada (Chrome no
-   Linux do Cloud PC: getVoices() = [] para sempre) — a utterance
-   sem voz dispara onerror na hora e os trechos avançam mudos, sem
-   nenhum aviso na tela (foi o que o re-QA 7 viu: "Nothing played").
-   O Terminal mostra o resultado deste check em vez de calar. */
 export async function checkVoiceAvailable(lang: VoiceLang): Promise<VoiceStatus> {
   if (typeof window === "undefined" || !window.speechSynthesis) {
-    return { supported: false, totalVoices: 0, langVoices: 0, bestVoiceName: null };
+    return { supported: false, totalVoices: 0, langVoices: 0, bestVoiceName: null, naturalFemale: false, voiceNames: [] };
   }
   const voices = await loadVoices();
-  const base = lang.slice(0, 2).toLowerCase();
-  const sameLang = voices.filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith(base));
-  const best = await pickBestVoice(lang);
-  return { supported: true, totalVoices: voices.length, langVoices: sameLang.length, bestVoiceName: best?.name ?? null };
+  const ranked = await listVoicesForLang(lang);
+  const best = ranked[0] ?? null;
+  return {
+    supported: true,
+    totalVoices: voices.length,
+    langVoices: ranked.length,
+    bestVoiceName: best?.voice.name ?? null,
+    naturalFemale: Boolean(best && best.female && best.natural),
+    voiceNames: ranked.map((r) => r.voice.name),
+  };
 }
 
 let speakToken = 0;
@@ -142,20 +219,19 @@ export function stopNaturalSpeech(): void {
   }
 }
 
-/* Fala o texto em trechos com pausas naturais, na melhor voz do
-   idioma. Um speak novo cancela o anterior (mesma semântica do
-   cancel() que o Terminal já usava). onEnd só dispara se a fala
-   terminar sem cancelamento. */
+/* Fala fluente: melhor voz feminina natural do idioma (ou a escolhida
+   no seletor), frases inteiras, pausa curta entre frases. Um speak
+   novo cancela o anterior. */
 export function speakNaturally(
   text: string,
   lang: VoiceLang,
-  opts?: { onEnd?: () => void; rateScale?: number },
+  opts?: { onEnd?: () => void; rateScale?: number; voiceName?: string | null },
 ): void {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const synth = window.speechSynthesis;
   const token = ++speakToken;
   synth.cancel();
-  const chunks = chunkText(text);
+  const chunks = chunkText(prepareSpokenText(text, lang));
   const params = VOICE_PARAMS[lang] ?? VOICE_PARAMS["pt-BR"];
   let index = 0;
 
@@ -167,11 +243,11 @@ export function speakNaturally(
     }
     const chunk = chunks[index++];
     const utter = new SpeechSynthesisUtterance(chunk.text);
-    utter.lang = lang;
+    utter.lang = voice?.lang || lang;
     if (voice) utter.voice = voice;
-    // Rodada 8: rateScale (controle "Fala lenta" do Terminal, 0.8).
     utter.rate = params.rate * (opts?.rateScale ?? 1);
     utter.pitch = params.pitch;
+    utter.volume = 1;
     const next = () => {
       if (token !== speakToken) return;
       pendingTimer = window.setTimeout(() => speakChunk(voice), chunk.pauseAfterMs);
@@ -181,9 +257,7 @@ export function speakNaturally(
     synth.speak(utter);
   };
 
-  // A voz pode ainda estar carregando — espera o voiceschanged
-  // antes de falar, para o primeiro trecho já sair na voz certa.
-  void pickBestVoice(lang).then((voice) => {
+  void pickBestVoice(lang, opts?.voiceName).then((voice) => {
     if (token !== speakToken) return;
     speakChunk(voice);
   });

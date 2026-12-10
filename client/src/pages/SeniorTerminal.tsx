@@ -13,9 +13,14 @@ import { useI18n } from "@/lib/i18n";
 import { speakNaturally, stopNaturalSpeech, checkVoiceAvailable, type VoiceLang, type VoiceStatus } from "@/lib/senior-voice";
 import { formatFlightDate, formatFlightDateOnly, formatFlightTime, formatIsoDuration } from "@/lib/senior-flight";
 import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
-import { searchLocalAirports, resolveSpokenAirport } from "@/lib/airports";
+import {
+  searchLocalAirports,
+  resolveSpokenAirports,
+  resolveAirportCode,
+  PlaceSuggestion,
+} from "@/lib/airports";
 
-type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "offer" | "collect_details" | "checkout";
+type FlowStep = "greeting" | "ask_class" | "ask_passengers" | "ask_origin" | "destination" | "dates" | "ask_return_intention" | "return_date" | "ask_multi_intention" | "searching" | "search_error" | "offer" | "collect_details" | "checkout";
 
 type Leg = { originQuery: string; originIata: string; destQuery: string; destIata: string; travelDate: string };
 
@@ -120,7 +125,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_searching: "Nossa inteligência está procurando os melhores voos para você. Aguarde um momento.",
     v_foundFlights: "Encontramos excelentes voos. Escolha o seu preferido.",
     v_foundRT: "Encontramos excelentes opções. Primeiro, escolha o voo de ida.",
-    v_noFlights: "Desculpe, não encontrei voos para esta rota. Vamos tentar novamente?",
+    v_noFlights: "Não encontrei voos disponíveis para essa data e rota. Quer tentar outra data ou aeroporto?",
+    v_providerError: "Não consegui consultar as tarifas agora. Tente de novo em instantes ou fale com a gente no WhatsApp (862) 350-1161.",
+    v_invalidQuery: "Preciso confirmar o aeroporto exato de saída e chegada antes de buscar os voos.",
+    retrySearchBtn: "Tentar buscar novamente",
     v_selectReturn: "Excelente. Agora escolha o seu voo de volta.",
     v_payment: "Conectando ao sistema de pagamento seguro.",
     v_cardReady: "Pronto. Agora insira os dados do cartão para concluir.",
@@ -238,7 +246,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_searching: "Searching the best flights for you now. Please wait.",
     v_foundFlights: "Found great options. Choose your favorite.",
     v_foundRT: "Great options. Choose your outbound flight first.",
-    v_noFlights: "No flights found. Try again?",
+    v_noFlights: "I didn't find any available flights for that route and date. Would you like to try another date or airport?",
+    v_providerError: "I couldn't check flight fares right now. Please try again in a moment or message us on WhatsApp at (862) 350-1161.",
+    v_invalidQuery: "I need to confirm the exact departure and arrival airport before searching for flights.",
+    retrySearchBtn: "Try searching again",
     v_selectReturn: "Excellent. Choose your return flight.",
     v_payment: "Connecting to secure payment.",
     v_cardReady: "Enter card details to finish.",
@@ -356,7 +367,10 @@ const T: Record<Lang, Record<string, any>> = {
     v_searching: "Buscando los mejores vuelos. Espere.",
     v_foundFlights: "Encontramos vuelos excelentes.",
     v_foundRT: "Elija primero su vuelo de ida.",
-    v_noFlights: "No hay vuelos. ¿Intentar de nuevo?",
+    v_noFlights: "No encontré vuelos disponibles para esa ruta y fecha. ¿Quieres probar con otra fecha o aeropuerto?",
+    v_providerError: "No pude consultar las tarifas en este momento. Inténtalo de nuevo en unos instantes o escríbenos por WhatsApp al (862) 350-1161.",
+    v_invalidQuery: "Necesito confirmar el aeropuerto exacto de salida y llegada antes de buscar los vuelos.",
+    retrySearchBtn: "Intentar buscar de nuevo",
     v_selectReturn: "Elija su vuelo de regreso.",
     v_payment: "Conectando al sistema seguro.",
     v_cardReady: "Ingrese datos de tarjeta.",
@@ -398,18 +412,21 @@ const STEP_LABELS: Record<Lang, Record<FlowStep, string>> = {
     greeting: "Início", ask_origin: "Origem", destination: "Destino", dates: "Datas",
     ask_passengers: "Viajantes", ask_class: "Classe", ask_return_intention: "Volta",
     return_date: "Data da volta", ask_multi_intention: "Outra cidade", searching: "Buscando",
+    search_error: "Erro na busca",
     offer: "Escolha o voo", collect_details: "Seus dados", checkout: "Pagamento",
   },
   en: {
     greeting: "Start", ask_origin: "Origin", destination: "Destination", dates: "Dates",
     ask_passengers: "Travelers", ask_class: "Class", ask_return_intention: "Return",
     return_date: "Return date", ask_multi_intention: "Another city", searching: "Searching",
+    search_error: "Search error",
     offer: "Choose your flight", collect_details: "Your details", checkout: "Payment",
   },
   es: {
     greeting: "Inicio", ask_origin: "Origen", destination: "Destino", dates: "Fechas",
     ask_passengers: "Viajeros", ask_class: "Clase", ask_return_intention: "Vuelta",
     return_date: "Fecha de vuelta", ask_multi_intention: "Otra ciudad", searching: "Buscando",
+    search_error: "Error de búsqueda",
     offer: "Elija su vuelo", collect_details: "Sus datos", checkout: "Pago",
   },
 };
@@ -425,6 +442,7 @@ const PREV_STEP: Record<FlowStep, FlowStep | null> = {
   return_date: "ask_return_intention",
   ask_multi_intention: "ask_return_intention",
   searching: null,
+  search_error: "ask_origin",
   offer: "ask_multi_intention",
   collect_details: "offer",
   checkout: "collect_details",
@@ -591,6 +609,7 @@ export default function SeniorTerminal() {
   const [offerPage, setOfferPage] = useState(0);
   const [selectedOutboundSlice, setSelectedOutboundSlice] = useState<any>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchErrorMsg, setSearchErrorMsg] = useState<string | null>(null);
   const [bookingData, setBookingData] = useState<{ clientSecret: string; bookingId: number; referenceCode: string; amount: number; currency: string } | null>(null);
 
   const [, setLocation] = useLocation();
@@ -613,6 +632,15 @@ export default function SeniorTerminal() {
   const [confirmedFields, setConfirmedFields] = useState<Array<{ key: string; label: string }>>([]);
   const [voiceSlow, setVoiceSlow] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  // Voz feminina natural (ordem do Michel 2026-12-09): padrão é a
+  // melhor voz feminina do idioma; o seletor guarda a escolha por
+  // idioma no aparelho. "" = automática (recomendada).
+  const [voiceChoice, setVoiceChoice] = useState<string>(() => {
+    try { return localStorage.getItem(`senior_voice_${lang}`) || ""; } catch { return ""; }
+  });
+  useEffect(() => {
+    try { setVoiceChoice(localStorage.getItem(`senior_voice_${lang}`) || ""); } catch { setVoiceChoice(""); }
+  }, [lang]);
 
   // Rodada 6: voz natural (ver @/lib/senior-voice) — melhor voz
   // pt-BR/en-US/es-ES do aparelho (Natural/Neural > Google >
@@ -623,7 +651,7 @@ export default function SeniorTerminal() {
   // Rodada 8: respeita o liga/desliga e a velocidade lenta.
   const speak = (text: string) => {
     if (!voiceOn) return;
-    speakNaturally(text, langVoice[lang] as VoiceLang, { rateScale: voiceSlow ? 0.8 : 1 });
+    speakNaturally(text, langVoice[lang] as VoiceLang, { rateScale: voiceSlow ? 0.82 : 1, voiceName: voiceChoice || null });
   };
 
   // Rodada 8: diagnostica a voz na abertura e quando o idioma muda;
@@ -657,6 +685,133 @@ export default function SeniorTerminal() {
   // e avança direto.
   type ConfirmKind = "origin" | "destination" | "dates" | "return_date" | "passengers";
   const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+
+  const [disambiguateState, setDisambiguateState] = useState<{
+    targetStep: "ask_origin" | "destination";
+    cityLabel: string;
+    options: PlaceSuggestion[];
+    recommendedOption: PlaceSuggestion | null;
+    silenceCount: number;
+  } | null>(null);
+
+  /** Short tap label: "São Paulo/Guarulhos International" -> "Guarulhos"; "LaGuardia" -> "LaGuardia". */
+  const shortAirportLabel = (place: PlaceSuggestion): string => {
+    const afterSlash = (place.name || "").split("/").pop() || place.name;
+    return afterSlash.replace(/ International$/i, "").trim() || place.name;
+  };
+
+  const isInternationalLeg = (
+    targetStep: "ask_origin" | "destination",
+    options: PlaceSuggestion[],
+  ): PlaceSuggestion | null => {
+    const pairedIata = targetStep === "destination" ? originIata : destIata;
+    if (!pairedIata) return null;
+    // Detect cross-border pair (e.g. US origin EWR + Brazilian destination São Paulo -> GRU)
+    const optionCountries = new Set(options.map((o) => (o.countryName || "").toLowerCase()));
+    const pairedLocal = searchLocalAirports(pairedIata, 1)[0];
+    if (
+      pairedLocal &&
+      pairedLocal.countryName &&
+      !optionCountries.has(pairedLocal.countryName.toLowerCase())
+    ) {
+      // International hub heuristic: GRU for São Paulo, JFK for New York, LHR for London
+      const intlHubPriority = ["GRU", "JFK", "LHR", "CDG", "GIG", "EZE"];
+      const hub = options.find((o) => intlHubPriority.includes(o.iataCode.toUpperCase()));
+      return hub || options[0];
+    }
+    return null;
+  };
+
+  const enterDisambiguation = (
+    targetStep: "ask_origin" | "destination",
+    cityLabel: string,
+    options: PlaceSuggestion[],
+  ) => {
+    setOriginResults([]);
+    setDestResults([]);
+    const recommended = isInternationalLeg(targetStep, options);
+    setDisambiguateState({
+      targetStep,
+      cityLabel,
+      options,
+      recommendedOption: recommended,
+      silenceCount: 0,
+    });
+
+    if (recommended) {
+      const prompt =
+        lang === "pt"
+          ? `Para voos internacionais, o aeroporto é ${shortAirportLabel(recommended)} (${recommended.iataCode}). Tudo bem seguir com ${recommended.iataCode}?`
+          : lang === "es"
+            ? `Para vuelos internacionales, el aeropuerto es ${shortAirportLabel(recommended)} (${recommended.iataCode}). ¿Seguimos con ${recommended.iataCode}?`
+            : `For international flights, the airport is ${shortAirportLabel(recommended)} (${recommended.iataCode}). Is it okay to continue with ${recommended.iataCode}?`;
+      speak(prompt);
+    } else {
+      const listText = options.map((o) => `${shortAirportLabel(o)} (${o.iataCode})`).join(", ");
+      const prompt =
+        lang === "pt"
+          ? `${cityLabel} tem mais de um aeroporto principal: ${listText}. Qual você prefere?`
+          : lang === "es"
+            ? `${cityLabel} tiene más de un aeropuerto principal: ${listText}. ¿Cuál prefieres?`
+            : `${cityLabel} has multiple main airports: ${listText}. Which one do you prefer?`;
+      speak(prompt);
+    }
+  };
+
+  const matchDisambiguationChoice = (
+    transcripts: string[],
+    current: NonNullable<typeof disambiguateState>,
+  ): PlaceSuggestion | null => {
+    for (const raw of transcripts) {
+      const norm = raw.toLowerCase().trim();
+      if (!norm) continue;
+      if (
+        current.recommendedOption &&
+        /\b(sim|yes|si|sí|ok|pode|tudo bem|confirm)\b/.test(norm)
+      ) {
+        return current.recommendedOption;
+      }
+      if (
+        current.recommendedOption &&
+        current.options.length === 2 &&
+        /\b(nao|não|no|outro|other)\b/.test(norm)
+      ) {
+        return (
+          current.options.find((o) => o.iataCode !== current.recommendedOption!.iataCode) ||
+          null
+        );
+      }
+      // Only tokens UNIQUE to one option may match. The Gem's version matched
+      // any name token, so "paulo" and "international" (shared by GRU and CGH)
+      // silently picked the first option (GRU) when the user repeated "São Paulo".
+      const optionTokens = current.options.map((o) =>
+        new Set(
+          o.name
+            .toLowerCase()
+            .split(/[\s/()-]+/)
+            .filter((w) => w.length >= 4),
+        ),
+      );
+      const tokenOwners = new Map<string, number>();
+      for (const set of optionTokens) {
+        for (const tok of set) tokenOwners.set(tok, (tokenOwners.get(tok) || 0) + 1);
+      }
+      for (let oi = 0; oi < current.options.length; oi++) {
+        const opt = current.options[oi];
+        const iata = opt.iataCode.toLowerCase();
+        const uniqueTokens = [...optionTokens[oi]].filter((tok) => tokenOwners.get(tok) === 1);
+        if (
+          norm.includes(iata) ||
+          norm.replace(/\s+/g, "").includes(iata) ||
+          (iata === "gru" && norm.includes("cumbica")) ||
+          uniqueTokens.some((tok) => norm.includes(tok))
+        ) {
+          return opt;
+        }
+      }
+    }
+    return null;
+  };
 
   // Monitorar blocos para comandos de voz do admin
   useEffect(() => {
@@ -776,15 +931,51 @@ export default function SeniorTerminal() {
       const transcript = alternatives[0] || "";
       console.log("Reconhecido:", alternatives);
       
+      if (disambiguateState) {
+        const chosen = matchDisambiguationChoice(alternatives, disambiguateState);
+        if (chosen) {
+          const target = disambiguateState.targetStep;
+          setDisambiguateState(null);
+          setConfusionCounter(0);
+          if (target === "ask_origin") {
+            handleOriginSelect(chosen);
+          } else {
+            handleDestSelect(chosen);
+          }
+          return;
+        }
+        const nextSilence = disambiguateState.silenceCount + 1;
+        setDisambiguateState({ ...disambiguateState, silenceCount: nextSilence });
+        if (nextSilence === 1) {
+          const optNames = disambiguateState.options
+            .map((o) => `${shortAirportLabel(o)} (${o.iataCode})`)
+            .join(" ou ");
+          const reprompt =
+            lang === "pt"
+              ? `Não ouvi sua resposta. Toque em ${optNames} na tela, ou diga o nome do aeroporto.`
+              : lang === "es"
+                ? `No escuché su respuesta. Toque ${optNames} en la pantalla, o diga el nombre del aeropuerto.`
+                : `I didn't hear your choice. Tap ${optNames} on screen, or say the airport name.`;
+          speak(reprompt);
+        }
+        // On 2nd non-answer: keep tap buttons pinned on screen with microphone paused (no endless loop)
+        return;
+      }
+
       if (step === "ask_origin" || step === "destination") {
-        const resolvedPlace = resolveSpokenAirport(alternatives);
-        if (resolvedPlace) {
+        const spokenResult = resolveSpokenAirports(alternatives);
+        if (spokenResult.kind === "single") {
           setConfusionCounter(0);
           if (step === "ask_origin") {
-            handleOriginSelect(resolvedPlace);
+            handleOriginSelect(spokenResult.place);
           } else {
-            handleDestSelect(resolvedPlace);
+            handleDestSelect(spokenResult.place);
           }
+          return;
+        }
+        if (spokenResult.kind === "ambiguous") {
+          setConfusionCounter(0);
+          enterDisambiguation(step, spokenResult.cityLabel, spokenResult.options);
           return;
         }
       }
@@ -862,15 +1053,18 @@ export default function SeniorTerminal() {
               }
             } else {
               if (data.response) speak(data.response);
-              if (step === "ask_origin") {
-                const retryPlace = resolveSpokenAirport([transcript]);
-                if (retryPlace) handleOriginSelect(retryPlace);
-                else setOriginQuery(transcript);
-              }
-              if (step === "destination") {
-                const retryPlace = resolveSpokenAirport([transcript]);
-                if (retryPlace) handleDestSelect(retryPlace);
-                else setDestQuery(transcript);
+              if (step === "ask_origin" || step === "destination") {
+                const retryResult = resolveSpokenAirports([transcript]);
+                if (retryResult.kind === "single") {
+                  if (step === "ask_origin") handleOriginSelect(retryResult.place);
+                  else handleDestSelect(retryResult.place);
+                } else if (retryResult.kind === "ambiguous") {
+                  enterDisambiguation(step, retryResult.cityLabel, retryResult.options);
+                } else {
+                  // Never advance or leave raw city text without IATA; keep user on airport step
+                  if (step === "ask_origin") setOriginQuery(transcript);
+                  else setDestQuery(transcript);
+                }
               }
               if (step === "collect_details") setFirstName(transcript);
             }
@@ -916,7 +1110,11 @@ export default function SeniorTerminal() {
       try {
         const res = await fetch(`/api/places/search?query=${encodeURIComponent(query)}`);
         const data = await res.json();
-        const apiResults: any[] = Array.isArray(data) ? data : [];
+        const apiResults: any[] = Array.isArray(data)
+          ? data
+          : data?.status === "ok" && Array.isArray(data.places)
+            ? data.places
+            : [];
         if (apiResults.length > 0) {
           const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
           setter([
@@ -937,7 +1135,11 @@ export default function SeniorTerminal() {
       try {
         const res = await fetch(`/api/places/search?query=${encodeURIComponent(query)}`);
         const data = await res.json();
-        const apiResults: any[] = Array.isArray(data) ? data : [];
+        const apiResults: any[] = Array.isArray(data)
+          ? data
+          : data?.status === "ok" && Array.isArray(data.places)
+            ? data.places
+            : [];
         if (apiResults.length > 0) {
           const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
           setter([
@@ -973,6 +1175,15 @@ export default function SeniorTerminal() {
   };
 
   const handleSearchFlights = async () => {
+    if (!originIata || !destIata) {
+      const msg = t.v_invalidQuery as string;
+      toast({ title: t.toastOops as string, description: msg, variant: "destructive" });
+      speak(msg);
+      setStep(!originIata ? "ask_origin" : "destination");
+      return;
+    }
+
+    setSearchErrorMsg(null);
     setStep("searching");
     setIsSearching(true);
     speak(t.v_searching as string);
@@ -987,18 +1198,52 @@ export default function SeniorTerminal() {
         if (tripType === "round-trip" && returnDate) { url += `&returnDate=${returnDate}`; }
       }
       const res = await fetch(url);
-      const flights = await res.json();
-      if (flights && flights.length > 0) {
+      const payload = await res.json();
+
+      if (payload?.status === "invalid_query") {
+        const msg = t.v_invalidQuery as string;
+        toast({ title: t.toastOops as string, description: msg, variant: "destructive" });
+        speak(msg);
+        setStep(payload.field === "destination" ? "destination" : "ask_origin");
+        return;
+      }
+
+      if (!res.ok || payload?.status === "provider_error") {
+        const errMsg = t.v_providerError as string;
+        setSearchErrorMsg(errMsg);
+        toast({ title: t.toastOops as string, description: errMsg, variant: "destructive" });
+        speak(errMsg);
+        setStep("search_error");
+        return;
+      }
+
+      const flights = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.offers)
+          ? payload.offers
+          : [];
+
+      if (flights.length > 0) {
         setFetchedFlights(flights.sort((a: any, b: any) => parseFloat(a.price) - parseFloat(b.price)));
         setOfferPage(0);
         setSelectedOutboundSlice(null);
         setStep("offer");
         speak(tripType === "round-trip" ? t.v_foundRT as string : t.v_foundFlights as string);
       } else {
-        toast({ title: t.toastOops as string, description: t.v_noFlights as string, variant: "destructive" });
-        setStep("greeting"); speak(t.v_noFlights as string);
+        const noOffersMsg = t.v_noFlights as string;
+        toast({ title: t.toastOops as string, description: noOffersMsg, variant: "destructive" });
+        setStep("ask_origin");
+        speak(noOffersMsg);
       }
-    } catch (e) { setStep("greeting"); } finally { setIsSearching(false); }
+    } catch (e) {
+      const errMsg = t.v_providerError as string;
+      setSearchErrorMsg(errMsg);
+      toast({ title: t.toastOops as string, description: errMsg, variant: "destructive" });
+      speak(errMsg);
+      setStep("search_error");
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   const createBooking = async (flight: any) => {
@@ -1035,7 +1280,9 @@ export default function SeniorTerminal() {
   // Voltar primeiro desfaz a escolha da ida (volta à lista de ida);
   // depois volta à pergunta anterior (data da volta p/ ida-e-volta,
   // "outra cidade?" p/ só ida). Durante a busca não há Voltar.
-  const stepNumber = STEP_ORDER.indexOf(step) + 1;
+  // The error screen is the searching step in an error state, not a 14th
+  // step — keep its number on the searching position instead of 0.
+  const stepNumber = (step === "search_error" ? STEP_ORDER.indexOf("searching") : STEP_ORDER.indexOf(step)) + 1;
   const stepPromptText = (s: FlowStep): string => {
     switch (s) {
       case "greeting": return t.v_welcome as string;
@@ -1048,6 +1295,7 @@ export default function SeniorTerminal() {
       case "return_date": return t.v_yesReturn as string;
       case "ask_multi_intention": return t.v_askMulti as string;
       case "searching": return t.v_searching as string;
+      case "search_error": return t.v_providerError as string;
       case "offer": return t.v_foundFlights as string;
       case "collect_details": return t.v_askName as string;
       case "checkout": return t.v_cardReady as string;
@@ -1144,24 +1392,90 @@ export default function SeniorTerminal() {
     }
   };
 
+  /* Próximo passo ainda não preenchido — a máquina do fluxo guiado.
+     Depois de confirmar o que a IA entendeu, o Terminal AVANÇA para
+     cá (antes ficava parado no Passo 1: bug relatado pelo Michel em
+     2026-12-09 com "quero viajar para São Paulo saindo de Newark").
+     Cidade com mais de um aeroporto (São Paulo GRU/CGH) não é
+     chutada: abre a escolha de aeroporto e só então vai às datas. */
+  const advanceToNextUnfilled = (eff: {
+    originIata: string; originQuery: string; destIata: string; destQuery: string;
+    confirmedKeys: Set<string>; tripType?: string;
+  }) => {
+    const go = (next: FlowStep) => { setStep(next); speak(stepPromptText(next)); };
+    if (!eff.originIata) {
+      const r = eff.originQuery ? resolveSpokenAirports([eff.originQuery]) : null;
+      setStep("ask_origin");
+      if (r?.kind === "ambiguous") enterDisambiguation("ask_origin", r.cityLabel, r.options);
+      else speak(stepPromptText("ask_origin"));
+      return;
+    }
+    if (!eff.destIata) {
+      const r = eff.destQuery ? resolveSpokenAirports([eff.destQuery]) : null;
+      setStep("destination");
+      if (r?.kind === "ambiguous") enterDisambiguation("destination", r.cityLabel, r.options);
+      else speak(stepPromptText("destination"));
+      return;
+    }
+    if (!travelDate) return go("dates");
+    if (!eff.confirmedKeys.has("passengers")) return go("ask_passengers");
+    if (!eff.confirmedKeys.has("cabinClass")) return go("ask_class");
+    if (!eff.confirmedKeys.has("tripType")) return go("ask_return_intention");
+    if ((eff.tripType || tripType) === "round-trip" && !returnDate) return go("return_date");
+    return go("ask_multi_intention");
+  };
+
   const confirmProposal = (proposal: SeniorProposal) => {
+    // Estado efetivo já incluindo esta confirmação (setState é async).
+    let effOriginIata = originIata, effOriginQuery = originQuery;
+    let effDestIata = destIata, effDestQuery = destQuery;
     if (proposal.kind === "need") {
       setConfirmedNeeds((prev) => prev.some((n) => n.kind === proposal.key) ? prev : [...prev, { kind: proposal.key, label: proposal.label, evidence: proposal.evidence }]);
     } else {
       setConfirmedFields((prev) => [...prev.filter((f) => f.key !== proposal.key), { key: proposal.key, label: proposal.label }]);
       const v = proposal.value || "";
-      if (proposal.key === "origin") { setOriginQuery(v); if (/^[A-Z]{3}$/.test(v)) setOriginIata(v); }
-      if (proposal.key === "destination") { setDestQuery(v); if (/^[A-Z]{3}$/.test(v)) setDestIata(v); }
+      if (proposal.key === "origin" || proposal.key === "destination") {
+        // Valor pode vir "EWR", "Newark (EWR)" ou só a cidade ambígua
+        // ("São Paulo") — IATA só quando resolvido com certeza.
+        const iata = resolveAirportCode(v) || (/^[A-Z]{3}$/.test(v) ? v : "");
+        const label = iata && !v.includes("(") && v !== iata ? `${v} (${iata})` : v;
+        if (proposal.key === "origin") { effOriginQuery = label; effOriginIata = iata; setOriginQuery(label); setOriginIata(iata); }
+        else { effDestQuery = label; effDestIata = iata; setDestQuery(label); setDestIata(iata); }
+      }
       if (proposal.key === "passengers") setAdults(Math.max(1, Math.min(9, Number(v) || 1)));
       if (proposal.key === "cabinClass") setCabinClass(v);
       if (proposal.key === "tripType") setTripType(v as "one-way" | "round-trip");
       // travelMonth stays a confirmed note until the client picks the day
       // in the guided calendar — never invent a day.
     }
-    setAiProposals((prev) => prev.filter((x) => x.id !== proposal.id));
+    const remaining = aiProposals.filter((x) => x.id !== proposal.id);
+    setAiProposals(remaining);
+    // Confirmou a última: avança já para a próxima pergunta (datas,
+    // escolha de aeroporto, viajantes…) em vez de ficar no início.
+    if (remaining.length === 0) {
+      setAiText("");
+      const confirmedKeys = new Set(confirmedFields.map((f) => f.key));
+      if (proposal.kind === "field") confirmedKeys.add(proposal.key);
+      advanceToNextUnfilled({
+        originIata: effOriginIata, originQuery: effOriginQuery,
+        destIata: effDestIata, destQuery: effDestQuery, confirmedKeys,
+        tripType: proposal.key === "tripType" ? (proposal.value || tripType) : tripType,
+      });
+    }
   };
 
-
+  const rejectProposal = (proposal: SeniorProposal) => {
+    const remaining = aiProposals.filter((x) => x.id !== proposal.id);
+    setAiProposals(remaining);
+    // Corrigiu o último item: vai direto ao passo que falta corrigir.
+    if (remaining.length === 0 && (confirmedFields.length > 0 || confirmedNeeds.length > 0)) {
+      setAiText("");
+      advanceToNextUnfilled({
+        originIata, originQuery, destIata, destQuery,
+        confirmedKeys: new Set(confirmedFields.map((f) => f.key)),
+      });
+    }
+  };
   const displayedFlights = React.useMemo(() => {
     if ((tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice) {
       const uniqueOutbounds = new Map();
@@ -1279,29 +1593,29 @@ export default function SeniorTerminal() {
             <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(stepNumber / 13) * 100}%` }} />
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="order-2 flex w-full items-center justify-between gap-1 lg:order-none lg:ml-auto lg:w-auto lg:justify-end lg:gap-1.5">
           <button onClick={() => setShowLeftPanel((v) => !v)} aria-pressed={showLeftPanel} aria-label="Progresso e respostas"
-            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2.5 text-sm font-bold ${showLeftPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2 text-sm font-bold sm:px-2.5 ${showLeftPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
             <PanelLeft className="h-5 w-5" aria-hidden /><span className="hidden xl:inline">Progresso</span>
           </button>
           <button onClick={() => setShowRightPanel((v) => !v)} aria-pressed={showRightPanel} aria-label="Voz e ajuda"
-            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2.5 text-sm font-bold ${showRightPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2 text-sm font-bold sm:px-2.5 ${showRightPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
             <PanelRight className="h-5 w-5" aria-hidden /><span className="hidden xl:inline">Voz e ajuda</span>
           </button>
           <div className="flex items-center" role="group" aria-label="Tamanho do texto">
             {[1, 1.125, 1.25].map((scale, i) => (
               <button key={scale} onClick={() => setFontScale(scale)} aria-pressed={fontScale === scale}
-                className={`min-h-11 min-w-10 border px-1 font-bold ${i === 0 ? "rounded-l-[5px]" : ""} ${i === 2 ? "rounded-r-[5px]" : ""} ${fontScale === scale ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}
+                className={`min-h-11 min-w-8 border px-0.5 font-bold sm:min-w-10 sm:px-1 ${i === 0 ? "rounded-l-[5px]" : ""} ${i === 2 ? "rounded-r-[5px]" : ""} ${fontScale === scale ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}
                 style={{ fontSize: `${14 + i * 3}px` }}>A</button>
             ))}
           </div>
           {(['pt','en','es'] as Lang[]).map(l => (
-            <button key={l} onClick={() => setGlobalLang(l)} aria-pressed={lang === l} className={`min-h-11 rounded-[5px] border px-2.5 text-sm font-bold uppercase ${
+            <button key={l} onClick={() => setGlobalLang(l)} aria-pressed={lang === l} className={`min-h-11 rounded-[5px] border px-2 text-sm font-bold uppercase sm:px-2.5 ${
               lang === l ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
             }`}>{l.toUpperCase()}</button>
           ))}
           {step !== "greeting" && (
-            <Button onClick={handleExit} className="min-h-11 rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-bold text-white hover:bg-slate-700">
+            <Button onClick={handleExit} className="min-h-11 rounded-[5px] border border-slate-700 bg-slate-800 px-2 text-sm font-bold text-white hover:bg-slate-700 sm:px-3 sm:text-base">
               {t.exit as string}
             </Button>
           )}
@@ -1350,29 +1664,29 @@ export default function SeniorTerminal() {
         )}
 
         {/* Center: one card, one question */}
-        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-3 py-3 sm:px-5" style={{ zoom: fontScale } as React.CSSProperties}>
+        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-3 py-2 sm:px-5 sm:py-3" style={{ zoom: fontScale } as React.CSSProperties}>
           {/* Part D: dynamic AI — tell it in your own words */}
-          <section className="mb-3 w-full max-w-3xl rounded-2xl border border-blue-500/30 bg-slate-800/60 p-3 sm:p-4" aria-label="Conte com suas palavras">
+          <section className="mb-2 w-full max-w-3xl rounded-[10px] border border-blue-500/30 bg-slate-800/60 p-3 sm:mb-3 sm:p-4" aria-label="Conte com suas palavras">
             <label htmlFor="senior-ai-text" className="flex items-center gap-2 text-lg font-bold text-white">
               <Sparkles className="h-5 w-5 text-blue-300" aria-hidden />
               {lang === "pt" ? "Conte com suas palavras" : lang === "es" ? "Cuénteme con sus palabras" : "Tell me in your own words"}
             </label>
-            <p className="mt-1 text-base text-slate-300">
+            <p className="mt-1 hidden text-base text-slate-300 sm:block">
               {lang === "pt"
                 ? "Exemplo: “quero ir em março para São Paulo, com mala despachada, preciso de cadeira de rodas”. Eu confirmo com você antes de valer."
                 : "Tell me what you need; I will confirm with you before anything counts."}
             </p>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-2 flex flex-row gap-2">
               <Input
                 id="senior-ai-text"
                 value={aiText}
                 onChange={(e) => setAiText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") runDynamicAi(); }}
-                placeholder={lang === "pt" ? "Escreva aqui o que você precisa…" : "Write what you need here…"}
-                className="min-h-14 flex-1 rounded-[5px] border-slate-600 bg-slate-900 text-lg text-white placeholder:text-slate-400"
+                placeholder={lang === "pt" ? "Escreva aqui…" : lang === "es" ? "Escriba aquí…" : "Write here…"}
+                className="min-h-12 min-w-0 flex-1 rounded-[5px] border-slate-600 bg-slate-900 text-lg text-white placeholder:text-slate-400 sm:min-h-14"
               />
               <Button onClick={runDynamicAi} disabled={aiBusy || !aiText.trim()}
-                className="min-h-14 rounded-[5px] bg-blue-600 px-5 text-lg font-bold text-white hover:bg-blue-500">
+                className="min-h-12 shrink-0 rounded-[5px] bg-blue-600 px-4 text-lg font-bold text-white hover:bg-blue-500 sm:min-h-14 sm:px-5">
                 {aiBusy ? "Entendendo…" : lang === "pt" ? "Entender" : "Understand"}
               </Button>
             </div>
@@ -1394,7 +1708,7 @@ export default function SeniorTerminal() {
                       <Button onClick={() => confirmProposal(proposal)} className="min-h-12 rounded-[5px] bg-emerald-600 px-4 text-base font-bold text-white hover:bg-emerald-500">
                         ✓ {lang === "pt" ? "Confirmar" : "Confirm"}
                       </Button>
-                      <Button onClick={() => setAiProposals((prev) => prev.filter((x) => x.id !== proposal.id))}
+                      <Button onClick={() => rejectProposal(proposal)}
                         className="min-h-12 rounded-[5px] border border-slate-600 bg-slate-800 px-4 text-base font-bold text-white hover:bg-slate-700">
                         {lang === "pt" ? "Corrigir" : "Fix"}
                       </Button>
@@ -1404,16 +1718,16 @@ export default function SeniorTerminal() {
               </div>
             )}
           </section>
-          <div className="flex w-full flex-1 flex-col items-center justify-center">
+          <div className="flex w-full flex-1 flex-col items-center justify-start pt-2 sm:justify-center sm:pt-0">
         
          {step === "greeting" && (
            <div className="w-full max-w-2xl text-center space-y-4 sm:space-y-5 mt-senior-step">
-             <div className="h-14 w-14 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 border-2 border-blue-500/30 shadow-lg">
+             <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blue-500/30 bg-blue-600/20 text-blue-400 shadow-lg sm:mb-3 sm:h-14 sm:w-14">
                <Plane className="h-8 w-8 sm:h-10 sm:w-10" />
              </div>
              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold text-white leading-tight">{t.routeReady as string}</h2>
              <p className="text-base sm:text-lg text-slate-300">{t.routeDesc as string}</p>
-             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full min-h-14 text-lg sm:text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
+             <Button onClick={() => advanceToNextUnfilled({ originIata, originQuery, destIata, destQuery, confirmedKeys: new Set(confirmedFields.map((f) => f.key)) })} className="w-full min-h-14 text-lg sm:text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
                {t.startBuy as string} <ArrowRight className="ml-2 h-8 w-8 inline" />
              </Button>
            </div>
@@ -1435,14 +1749,14 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
               <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.howMany as string}</h2>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-3 sm:gap-6 md:grid-cols-3">
                  {[
                    { label: t.adults, desc: t.adultsDesc, val: adults, setter: setAdults, min: 1, icon: <User className="h-8 w-8 text-blue-400" /> },
                    { label: t.children, desc: t.childrenDesc, val: children, setter: setChildren, min: 0, icon: <User className="h-6 w-6 text-emerald-400" /> },
                    { label: t.infants, desc: t.infantsDesc, val: infants, setter: setInfants, min: 0, icon: <User className="h-4 w-4 text-purple-400" /> }
                  ].map((p, i) => (
-                   <div key={i} className="bg-slate-800 p-8 rounded-[40px] border border-slate-700 flex flex-col items-center gap-4">
-                      <div className="bg-slate-900 w-16 h-16 rounded-full flex items-center justify-center mb-2">
+                   <div key={i} className="flex flex-col items-center gap-2 rounded-[10px] border border-slate-700 bg-slate-800 p-4 sm:gap-4 sm:p-8">
+                      <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-slate-900 sm:mb-2 sm:h-16 sm:w-16">
                         {p.icon}
                       </div>
                       <p className="text-2xl font-bold text-white leading-none">{p.label as string}</p>
@@ -1476,7 +1790,7 @@ export default function SeniorTerminal() {
            </div>
          )}
 
-         {step === "ask_origin" && (
+         {step === "ask_origin" && disambiguateState?.targetStep !== "ask_origin" && (
            <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
              <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-4">{currentLeg > 1 ? (t.fromCityN as any)(currentLeg) : t.fromCity as string}</h2>
              <div className="relative">
@@ -1498,7 +1812,7 @@ export default function SeniorTerminal() {
            </div>
          )}
 
-         {step === "destination" && (
+         {step === "destination" && disambiguateState?.targetStep !== "destination" && (
            <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
              <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-4">{currentLeg > 1 ? (t.toCityN as any)(currentLeg) : t.toCity as string}</h2>
              <div className="relative">
@@ -1517,6 +1831,49 @@ export default function SeniorTerminal() {
                  </div>
                )}
              </div>
+           </div>
+         )}
+
+         {disambiguateState && step === disambiguateState.targetStep && (
+           <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
+             <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-bold text-white leading-tight">
+               {disambiguateState.cityLabel} {lang === "pt" ? "tem mais de um aeroporto. Qual você prefere?" : lang === "es" ? "tiene más de un aeropuerto. ¿Cuál prefieres?" : "has more than one airport. Which one do you prefer?"}
+             </h2>
+             <div className="grid grid-cols-1 gap-4">
+               {disambiguateState.options.map((opt) => {
+                 const isRecommended = disambiguateState.recommendedOption?.iataCode === opt.iataCode;
+                 const label = disambiguateState.recommendedOption
+                   ? isRecommended
+                     ? `${lang === "pt" ? "Sim, " : lang === "es" ? "Sí, " : "Yes, "}${shortAirportLabel(opt)} (${opt.iataCode})`
+                     : disambiguateState.options.length === 2
+                       ? `${lang === "pt" ? "Não, " : lang === "es" ? "No, " : "No, "}${shortAirportLabel(opt)} (${opt.iataCode})`
+                       : `${shortAirportLabel(opt)} (${opt.iataCode})`
+                   : `${shortAirportLabel(opt)} (${opt.iataCode})`;
+                 return (
+                   <Button
+                     key={opt.id}
+                     onClick={() => {
+                       const target = disambiguateState.targetStep;
+                       setDisambiguateState(null);
+                       setConfusionCounter(0);
+                       if (target === "ask_origin") handleOriginSelect(opt);
+                       else handleDestSelect(opt);
+                     }}
+                     className={`min-h-[56px] h-auto py-4 px-6 text-xl sm:text-2xl font-extrabold rounded-[10px] shadow-xl ${isRecommended ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-600"}`}
+                   >
+                     {label}
+                   </Button>
+                 );
+               })}
+             </div>
+             {disambiguateState.silenceCount >= 2 && (
+               <p className="text-lg sm:text-2xl text-slate-400">
+                 {lang === "pt" ? "Prefere falar com uma pessoa? " : lang === "es" ? "¿Prefieres hablar con una persona? " : "Prefer to talk to a person? "}
+                 <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 hover:text-emerald-300 underline">
+                   {AGENCY_WHATSAPP_DISPLAY}
+                 </a>
+               </p>
+             )}
            </div>
          )}
 
@@ -1567,6 +1924,20 @@ export default function SeniorTerminal() {
              </div>
              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-bold text-white">{t.searching as string}</h2>
              <p className="text-lg sm:text-2xl text-slate-400">{t.searchDesc as string}</p>
+           </div>
+         )}
+
+         {step === "search_error" && (
+           <div className="w-full max-w-2xl text-center space-y-4 mt-senior-step">
+             <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] leading-tight font-bold text-white leading-tight">{searchErrorMsg || (t.v_providerError as string)}</h2>
+             <Button onClick={handleSearchFlights} className="min-h-[56px] h-auto py-4 px-10 text-2xl font-extrabold bg-blue-600 hover:bg-blue-500 text-white rounded-2xl shadow-xl">
+               {t.retrySearchBtn as string}
+             </Button>
+             <p className="text-lg sm:text-2xl text-slate-400">
+               <a href={whatsappHref} target="_blank" rel="noreferrer" className="font-bold text-emerald-400 hover:text-emerald-300 underline">
+                 {AGENCY_WHATSAPP_DISPLAY}
+               </a>
+             </p>
            </div>
          )}
 
@@ -1708,6 +2079,41 @@ export default function SeniorTerminal() {
                   className="flex min-h-12 items-center gap-2 rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40">
                   <Volume2 className="h-5 w-5" aria-hidden /> {t.listenAgain as string}
                 </button>
+                {voiceStatus && voiceStatus.voiceNames.length > 0 && (
+                  <label className="grid gap-1 text-base font-bold text-slate-200">
+                    {lang === "pt" ? "Voz feminina" : lang === "es" ? "Voz femenina" : "Female voice"}
+                    <select
+                      value={voiceChoice}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setVoiceChoice(v);
+                        try {
+                          if (v) localStorage.setItem(`senior_voice_${lang}`, v);
+                          else localStorage.removeItem(`senior_voice_${lang}`);
+                        } catch { /* aparelho sem storage: vale só nesta visita */ }
+                      }}
+                      className="min-h-12 w-full rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-semibold text-white"
+                      aria-label={lang === "pt" ? "Escolher a voz" : lang === "es" ? "Elegir la voz" : "Choose the voice"}
+                    >
+                      <option value="">
+                        {lang === "pt" ? "Automática — melhor voz feminina" : lang === "es" ? "Automática — mejor voz femenina" : "Automatic — best female voice"}
+                        {voiceStatus.bestVoiceName ? ` (${voiceStatus.bestVoiceName})` : ""}
+                      </option>
+                      {voiceStatus.voiceNames.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {voiceStatus && voiceStatus.supported && voiceStatus.langVoices > 0 && !voiceStatus.naturalFemale && !voiceChoice && (
+                  <p className="text-base font-semibold text-amber-300">
+                    {lang === "pt"
+                      ? "Neste aparelho não há voz feminina natural instalada para este idioma — usando a melhor voz disponível, que pode soar robótica. No Chrome ou Edge atualizado a voz fica bem mais humana."
+                      : lang === "es"
+                        ? "En este dispositivo no hay una voz femenina natural instalada para este idioma; se usa la mejor voz disponible, que puede sonar robótica. En Chrome o Edge actualizado suena mucho más humana."
+                        : "This device has no natural female voice installed for this language — using the best available voice, which may sound robotic. In an up-to-date Chrome or Edge it sounds much more human."}
+                  </p>
+                )}
                 <Button onClick={startVoiceRecognition}
                   className={`min-h-14 rounded-[5px] border text-lg font-bold shadow-lg ${isListening ? "border-blue-400 bg-blue-600 text-white animate-pulse" : "border-white bg-white text-slate-900 hover:bg-slate-100"}`}>
                   <Mic className={`mr-2 h-6 w-6 ${isListening ? "text-white" : "text-blue-700"}`} aria-hidden />
