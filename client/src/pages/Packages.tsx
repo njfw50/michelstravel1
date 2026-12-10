@@ -148,10 +148,10 @@ export default function Packages() {
           <img src="/images/hero-jet-sunset.jpg" alt="" className="h-full w-full object-cover opacity-30" />
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/40 to-slate-950" aria-hidden />
         </div>
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-3 pb-5 pt-4 sm:px-4 md:pb-8 md:pt-6">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-2.5 pb-3 pt-2.5 sm:px-4 md:pb-8 md:pt-6">
           <Link
             href="/"
-            className="mb-4 flex min-h-9 w-fit items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-200 hover:text-white"
+            className="mb-2 flex min-h-8 w-fit items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-200 hover:text-white md:mb-4 md:min-h-9 md:text-[11px]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden /> {t("packages.back_home")}
           </Link>
@@ -159,22 +159,22 @@ export default function Packages() {
             <PackageIcon className="h-3.5 w-3.5" style={{ color: "#FA5F52" }} aria-hidden />
             {t("packages.badge")}
           </span>
-          <h1 className="mt-3 max-w-3xl text-2xl font-black leading-tight tracking-tight text-white md:text-4xl">
+          <h1 className="mt-2 max-w-3xl text-xl font-black leading-tight tracking-tight text-white md:mt-3 md:text-4xl">
             {t("packages.title")}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-slate-100">{t("packages.subtitle")}</p>
-          <p className="mt-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-300">
+          <p className="mt-1 max-w-2xl text-xs font-medium leading-snug text-slate-100 md:mt-2 md:text-sm md:leading-relaxed">{t("packages.subtitle")}</p>
+          <p className="mt-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-300 md:mt-3 md:text-[11px]">
             <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
             {t("packages.provenance_line")}
           </p>
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl space-y-3 px-3 pb-10 pt-3 sm:px-4">
+      <section className="mx-auto w-full max-w-7xl space-y-2 px-2 pb-24 pt-2 sm:px-4 md:space-y-3 md:pb-10 md:pt-3">
         <SectorHook sector="packages" lang={lang} />
 
-        <div className="flex flex-col gap-2 rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-2.5 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={copy.destination}>
+        <div className="flex flex-col gap-1.5 rounded-[5px] border border-white/10 bg-slate-900/60 px-2.5 py-2 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2 lg:py-2.5">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible" role="group" aria-label={copy.destination}>
             <FilterChip active={country === "all"} onClick={() => setCountry("all")} count={packages.length}>
               {copy.allCountries}
             </FilterChip>

@@ -507,7 +507,7 @@ export function SectorHook({ sector, lang }: { sector: "search" | "packages"; la
     <div
       data-sector={sector}
       data-dot-owner="confirmar"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[5px] border border-white/10 bg-slate-950/60 px-3 py-2"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[5px] border border-white/10 bg-slate-950/60 px-2.5 py-1.5 sm:gap-x-3 sm:px-3 sm:py-2"
     >
       <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-300">
         {sector === "search" ? copy.sectorSearch : copy.sectorPackages}
@@ -526,7 +526,7 @@ export function SectorHook({ sector, lang }: { sector: "search" | "packages"; la
         <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: CORAL }} aria-hidden />
         Dot
       </button>
-      <span className="w-full text-[10px] font-medium text-slate-400 sm:w-auto">{copy.dotLater}</span>
+      <span className="hidden text-[10px] font-medium text-slate-400 sm:inline">{copy.dotLater}</span>
     </div>
   );
 }
@@ -720,7 +720,7 @@ export function DenseOfferRow({
       aria-label={`${offer.airline} ${offer.flightNumber} ${formatPrice(offer.price)}`}
       className="overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 hover:border-white/20"
     >
-      <div className="flex flex-col gap-3 px-3 py-3 sm:px-4 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-2 px-2.5 py-2.5 sm:px-4 lg:flex-row lg:items-center lg:gap-3 lg:py-3">
         <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-300">
           <input
             type="checkbox"

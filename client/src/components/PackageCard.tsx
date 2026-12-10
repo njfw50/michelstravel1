@@ -120,7 +120,7 @@ export function PackageCard({
   return (
     <article className="overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60">
       <div className="grid grid-cols-1 sm:grid-cols-[176px_minmax(0,1fr)] lg:grid-cols-[176px_minmax(0,1fr)_240px]">
-        <div className="relative h-32 overflow-hidden bg-slate-800 sm:h-full sm:min-h-[168px]">
+        <div className="relative h-24 overflow-hidden bg-slate-800 sm:h-full sm:min-h-[168px]">
           <img
             src={getPackageImage(pkg)}
             alt=""
@@ -134,9 +134,9 @@ export function PackageCard({
           </span>
         </div>
 
-        <div className="min-w-0 space-y-2 px-3 py-3 sm:px-4">
+        <div className="min-w-0 space-y-1.5 px-2.5 py-2.5 sm:px-4 md:space-y-2 md:py-3">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 className="text-lg font-black tracking-tight text-white">{pkg.destination}</h3>
+            <h3 className="text-base font-black tracking-tight text-white md:text-lg">{pkg.destination}</h3>
             <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: "#FA5F52" }}>
               {pkg.destinationCountry} · {pkg.destinationCode}
             </span>
@@ -187,7 +187,7 @@ export function PackageCard({
           </label>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-white/10 px-3 py-3 sm:col-span-2 sm:px-4 lg:col-span-1 lg:border-l lg:border-t-0">
+        <div className="flex flex-col gap-2 border-t border-white/10 px-2.5 py-2.5 sm:col-span-2 sm:px-4 lg:col-span-1 lg:border-l lg:border-t-0 lg:py-3">
           {fresh ? (
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("packages.total_for_2")}</p>

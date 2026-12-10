@@ -426,3 +426,7 @@
 .mt-admin [class*="rounded-"]:not(.rounded-full) { border-radius: 5px !important; }
 .mt-admin .scrollbar-none { scrollbar-width: none; }
 .mt-admin .scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Owner order 2026-12-09: logo presentation corners at least 10px
+   (too square). Logo artwork itself intact, never redrawn. */
+.mt-logo { border-radius: 12px; }

@@ -168,7 +168,7 @@ function TierCard({
   const expired = isOfferExpired(offer);
   const bookUrl = `/book/${offer.id}${typeof window !== "undefined" ? window.location.search : ""}`;
   return (
-    <article className="flex flex-col gap-3 overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60 px-4 py-3">
+    <article className="flex flex-col gap-2 overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-2.5 md:gap-3 md:px-4 md:py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <span
           className="rounded-[5px] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white"
@@ -641,12 +641,12 @@ export default function SearchResults() {
   return (
     <div className="min-h-screen bg-slate-950">
       <SEO title="Search Results | Michels Travel" path="/search" noindex={true} />
-      <div className="mx-auto w-full max-w-7xl px-3 pb-10 pt-3 sm:px-4 md:pt-5">
+      <div className="mx-auto w-full max-w-7xl px-2 pb-24 pt-2 sm:px-4 md:pb-10 md:pt-5">
         <div className="overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60">
           <FlightSearchForm defaultValues={defaultValues as never} isCompact={true} className="border-none !bg-transparent shadow-none" />
         </div>
 
-        <div className="mt-3 space-y-3">
+        <div className="mt-2 space-y-2 md:mt-3 md:space-y-3">
           <SectorHook sector="search" lang={lang} />
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-2.5 sm:px-4">
@@ -704,14 +704,14 @@ export default function SearchResults() {
               onRetry={() => void refetch()}
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-              <aside className="lg:col-span-3">
-                <div className="rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-3 sm:px-4 lg:sticky lg:top-3">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 lg:gap-3">
+              <aside className="order-2 lg:order-1 lg:col-span-3">
+                <div className="rounded-[5px] border border-white/10 bg-slate-900/60 px-2.5 py-2.5 sm:px-4 lg:sticky lg:top-3">
                   {filterRail}
                 </div>
               </aside>
 
-              <main className="min-w-0 space-y-3 lg:col-span-9">
+              <main className="order-1 min-w-0 space-y-2 lg:order-2 lg:col-span-9 lg:space-y-3">
                 {compareNotice ? (
                   <p role="alert" className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
                     {compareNotice}

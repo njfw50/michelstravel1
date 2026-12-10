@@ -233,16 +233,16 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       {/* Glossy Overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none rounded-[inherit]" />
 
-      <div className={cn(isCompact ? "p-3" : "p-3 md:p-6")}>
+      <div className={cn(isCompact ? "p-2.5 sm:p-3" : "p-2.5 sm:p-3 md:p-6")}>
         {!isCompact && (
-          <div className="mb-3 md:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-6">
+          <div className="mb-2 md:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-6">
             <Tabs value={tripType} onValueChange={setTripType} className="w-full md:w-auto">
-              <TabsList className="flex h-11 md:h-14 w-full md:w-auto justify-between md:justify-start gap-1 overflow-x-auto items-center rounded-[5px] md:rounded-[5px] bg-white/5 p-1 border border-white/5 scrollbar-hide">
+              <TabsList className="flex h-10 md:h-14 w-full md:w-auto justify-between md:justify-start gap-1 overflow-x-auto items-center rounded-[5px] md:rounded-[5px] bg-white/5 p-1 border border-white/5 scrollbar-hide">
                 {["round-trip", "one-way", "multi-city"].map((type) => (
                   <TabsTrigger
                     key={type}
                     value={type}
-                    className="shrink-0 whitespace-nowrap text-nowrap rounded-[5px] md:rounded-[5px] px-2.5 sm:px-3 md:px-5 py-1.5 md:py-2 text-[10.5px] sm:text-[11px] md:text-[12px] font-black uppercase tracking-[0.01em] md:tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
+                    className="min-w-0 flex-1 md:flex-none whitespace-nowrap text-nowrap rounded-[5px] md:rounded-[5px] px-1 sm:px-3 md:px-5 py-1.5 md:py-2 text-[9px] sm:text-[11px] md:text-[12px] font-black uppercase tracking-normal md:tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
                   >
                     {t(`search.${type.replace("-", "_")}`)}
                   </TabsTrigger>
@@ -260,7 +260,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
         )}
 
         {isCompact && (
-          <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("search.pax_class")}>
+          <div className="mb-2 flex flex-nowrap items-center gap-1" role="group" aria-label={t("search.pax_class")}>
             {["round-trip", "one-way", "multi-city"].map((type) => (
               <button
                 key={type}
@@ -268,7 +268,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                 aria-pressed={tripType === type}
                 onClick={() => setTripType(type)}
                 className={cn(
-                  "min-h-9 rounded-[5px] border px-3 text-[10px] font-black uppercase tracking-widest transition-colors focus-visible:ring-2 focus-visible:ring-white/70",
+                  "min-h-9 min-w-0 flex-1 whitespace-nowrap rounded-[5px] border px-1 text-[9px] font-black uppercase tracking-normal transition-colors focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none sm:px-3 sm:text-[10px] sm:tracking-widest",
                   tripType === type
                     ? "border-transparent bg-blue-700 text-white"
                     : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white",
@@ -281,7 +281,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           </div>
         )}
 
-        <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-4" : "space-y-3 md:space-y-8")}>
+        <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-2.5" : "space-y-2.5 md:space-y-8")}>
           {tripType !== "multi-city" ? (
              <div className={cn(
               "grid gap-2.5 md:gap-3.5 items-end",
