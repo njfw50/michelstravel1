@@ -1011,10 +1011,10 @@
     "total_for_2": "Total para 2 personas",
     "verified_on": "Precio verificado el {date}",
     "reconfirm": "Precio a reconfirmar",
-    "reconfirm_desc": "Última verificación: {date}. El precio puede haber cambiado — pide la reconfirmación por WhatsApp antes de decidir.",
+    "reconfirm_desc": "Última verificación: {date}. El precio puede haber cambiado — reconfirma el precio en la búsqueda en línea antes de decidir.",
     "cta_buy": "Quiero comprar",
     "cta_reconfirm": "Pedir reconfirmación",
-    "note": "Aquí no se cobra nada — hablas con nosotros por WhatsApp y confirmas todo antes de pagar."
+    "note": "Aquí no se cobra nada — eliges y confirmas todo en el flujo en línea antes de pagar."
   },
   "security": {
     "badge": "Compra segura",

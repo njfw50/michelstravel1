@@ -10,10 +10,10 @@
    "confirmar" in the detail — never invented.
    ──────────────────────────────────────────────────────────────────── */
 import { useState } from "react";
-import { BadgeCheck, BedDouble, CalendarDays, ChevronDown, MessageCircle, Plane, RefreshCw, Star } from "lucide-react";
+import { ArrowRight, BadgeCheck, BedDouble, CalendarDays, ChevronDown, Plane, RefreshCw, Star } from "lucide-react";
+import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import {
-  buildPackageWhatsAppHref,
   formatPackageDates,
   formatPackagePrice,
   formatVerifiedDate,
@@ -21,7 +21,6 @@ import {
   isPriceFresh,
   type TravelPackage,
 } from "@/lib/packages";
-import type { ContactLanguage } from "@/lib/contact";
 import { TERM_COPY, termLang } from "@/components/search-terminal";
 
 const DETAIL_COPY = {
@@ -38,6 +37,8 @@ const DETAIL_COPY = {
     ] as Array<[string, string]>,
     source: "Fonte",
     travelers: (n: number) => `${n} pessoas`,
+    chooseOnline: "Escolher e reservar online",
+    reconfirmOnline: "Ver voos e reconfirmar online",
   },
   en: {
     details: "Details",
@@ -52,6 +53,8 @@ const DETAIL_COPY = {
     ] as Array<[string, string]>,
     source: "Source",
     travelers: (n: number) => `${n} travelers`,
+    chooseOnline: "Choose and book online",
+    reconfirmOnline: "See flights and reconfirm online",
   },
   es: {
     details: "Detalles",
@@ -66,19 +69,34 @@ const DETAIL_COPY = {
     ] as Array<[string, string]>,
     source: "Fuente",
     travelers: (n: number) => `${n} personas`,
+    chooseOnline: "Elegir y reservar en línea",
+    reconfirmOnline: "Ver vuelos y reconfirmar en línea",
   },
 } as const;
 
+/** Online-flow entry for a package: flight search for its route,
+ *  dates and travelers (Newark origin, as packaged). */
+export function packageSearchHref(pkg: TravelPackage): string {
+  const searchParams = new URLSearchParams({
+    origin: "EWR",
+    destination: pkg.destinationCode,
+    date: pkg.dates.start,
+    returnDate: pkg.dates.end,
+    passengers: String(pkg.travelers),
+    adults: String(pkg.travelers),
+    tripType: "round-trip",
+  });
+  return `/search?${searchParams.toString()}`;
+}
+
 export function PackageCard({
   pkg,
-  quoteId,
   compareChecked,
   onToggleCompare,
   expanded: expandedProp,
   onToggleExpand,
 }: {
   pkg: TravelPackage;
-  quoteId?: string;
   compareChecked?: boolean;
   onToggleCompare?: (pkg: TravelPackage) => void;
   expanded?: boolean;
@@ -88,8 +106,12 @@ export function PackageCard({
   const lang = termLang(language);
   const copy = DETAIL_COPY[lang];
   const fresh = isPriceFresh(pkg);
-  const contactLang = (language || "pt") as ContactLanguage;
-  const href = buildPackageWhatsAppHref(pkg, contactLang, { fresh, quoteId });
+  /* Owner rule 2026-12-09: choosing a package stays in the online
+     flow — never WhatsApp/contact from the sales process. There is
+     no package checkout yet, so the online path is the flight
+     search for the package route/dates/travelers (Newark origin,
+     as packaged), where the normal booking flow continues. */
+  const href = packageSearchHref(pkg);
   const [expandedLocal, setExpandedLocal] = useState(false);
   const [compareLocal, setCompareLocal] = useState(false);
   const expanded = expandedProp ?? expandedLocal;
@@ -198,15 +220,13 @@ export function PackageCard({
               {expanded ? copy.hide : copy.details}
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
             </button>
-            <a
+            <Link
               href={href}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[5px] bg-emerald-700 px-2 text-center text-[10px] font-black uppercase leading-tight tracking-wide text-white hover:bg-emerald-600 focus-visible:ring-2 focus-visible:ring-white/70"
+              className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[5px] bg-blue-700 px-2 text-center text-[10px] font-black uppercase leading-tight tracking-wide text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
             >
-              <MessageCircle className="h-4 w-4 shrink-0" aria-hidden />
-              {fresh ? t("packages.cta_buy") : t("packages.cta_reconfirm")}
-            </a>
+              {fresh ? copy.chooseOnline : copy.reconfirmOnline}
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+            </Link>
           </div>
           <p className="text-[10px] font-medium leading-relaxed text-slate-400">{t("packages.note")}</p>
         </div>

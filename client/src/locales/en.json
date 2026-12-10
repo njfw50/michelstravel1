@@ -1031,10 +1031,10 @@
     "total_for_2": "Total for 2 travelers",
     "verified_on": "Price verified on {date}",
     "reconfirm": "Price to reconfirm",
-    "reconfirm_desc": "Last verified: {date}. The price may have changed — ask for a reconfirmation on WhatsApp before deciding.",
+    "reconfirm_desc": "Last verified: {date}. The price may have changed — reconfirm the price in the online search before deciding.",
     "cta_buy": "I want to buy",
     "cta_reconfirm": "Ask for reconfirmation",
-    "note": "Nothing is charged here — you talk to us on WhatsApp and confirm everything before paying."
+    "note": "Nothing is charged here — you choose and confirm everything in the online flow before paying."
   },
   "security": {
     "badge": "Safe purchase",

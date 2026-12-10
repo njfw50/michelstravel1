@@ -18,7 +18,6 @@ import {
   Briefcase,
   ChevronDown,
   Luggage,
-  MessageCircle,
   RefreshCw,
   ShieldCheck,
   X,
@@ -191,7 +190,7 @@ export const TERM_COPY: Record<
     errorTitle: "Não conseguimos carregar os voos",
     retry: "Tentar de novo",
     emptyTitle: "Nenhum voo encontrado",
-    emptyDetail: "Tente ajustar as datas, os aeroportos ou falar com a gente no WhatsApp.",
+    emptyDetail: "Tente ajustar as datas ou os aeroportos e buscar de novo.",
     filteredTitle: "Nenhuma oferta com esses filtros",
     filteredDetail: "As ofertas existem, mas os filtros atuais escondem todas.",
     clearFilters: "Limpar filtros",
@@ -281,7 +280,7 @@ export const TERM_COPY: Record<
     errorTitle: "We could not load flights",
     retry: "Try again",
     emptyTitle: "No flights found",
-    emptyDetail: "Try adjusting dates or airports, or talk to us on WhatsApp.",
+    emptyDetail: "Try adjusting the dates or airports and search again.",
     filteredTitle: "No offer matches these filters",
     filteredDetail: "Offers exist, but the current filters hide all of them.",
     clearFilters: "Clear filters",
@@ -371,7 +370,7 @@ export const TERM_COPY: Record<
     errorTitle: "No pudimos cargar los vuelos",
     retry: "Intentar de nuevo",
     emptyTitle: "No se encontraron vuelos",
-    emptyDetail: "Prueba ajustar fechas o aeropuertos, o háblanos por WhatsApp.",
+    emptyDetail: "Prueba ajustar las fechas o los aeropuertos y buscar de nuevo.",
     filteredTitle: "Ninguna oferta con esos filtros",
     filteredDetail: "Hay ofertas, pero los filtros actuales las ocultan todas.",
     clearFilters: "Limpiar filtros",
@@ -689,8 +688,6 @@ export interface DenseOfferRowProps {
   expanded: boolean;
   onToggleExpand: (offer: FlightOffer) => void;
   onRecheck?: () => void;
-  whatsappHref?: string;
-  whatsappLabel?: string;
   badge?: string;
   rowRef?: (el: HTMLElement | null) => void;
 }
@@ -704,8 +701,6 @@ export function DenseOfferRow({
   expanded,
   onToggleExpand,
   onRecheck,
-  whatsappHref,
-  whatsappLabel,
   badge,
   rowRef,
 }: DenseOfferRowProps) {
@@ -802,15 +797,6 @@ export function DenseOfferRow({
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden /> {copy.recheck}
               </button>
-            ) : whatsappHref ? (
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-[5px] bg-emerald-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-emerald-600 focus-visible:ring-2 focus-visible:ring-white/70"
-              >
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden /> {whatsappLabel || copy.select}
-              </a>
             ) : (
               <Link
                 href={bookUrl}
@@ -931,6 +917,25 @@ export function CompareOffers({
               {offers.map((o) => (
                 <td key={o.id} className={cell}>{rulesText(o, lang)}</td>
               ))}
+            </tr>
+            <tr>
+              <th scope="row" className={head}>{copy.select}</th>
+              {offers.map((o) =>
+                isOfferExpired(o) ? (
+                  <td key={o.id} className={cell}>
+                    <span className="font-black uppercase tracking-widest text-rose-300">{copy.expired}</span>
+                  </td>
+                ) : (
+                  <td key={o.id} className={cell}>
+                    <Link
+                      href={`/book/${o.id}${typeof window !== "undefined" ? window.location.search : ""}`}
+                      className="inline-flex min-h-10 items-center rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+                    >
+                      {copy.select}
+                    </Link>
+                  </td>
+                ),
+              )}
             </tr>
           </tbody>
         </table>

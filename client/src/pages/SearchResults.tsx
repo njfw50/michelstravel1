@@ -8,23 +8,22 @@
    prices, honest loading/empty/error/expired states, keyboard
    J/K/Enter/C/Esc, 390px responsive, 5px radius, coral never on
    royal. Data/APIs unchanged: useFlightSearch + FlightOffer +
-   selectTiers + WhatsApp quote IDs. Unknown field = "confirmar".
+   selectTiers. Choosing an option goes to the online booking
+   flow (/book/:id) — never to WhatsApp/contact (owner rule
+   2026-12-09: contact lives only in the contacts/footer area).
+   Unknown field = "confirmar".
    Booking flow / Duffel issuance / Stripe: untouched (out of scope).
    ──────────────────────────────────────────────────────────────────── */
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearch, Link } from "wouter";
 import { FlightSearchForm } from "@/components/FlightSearchForm";
 import { useFlightSearch, type FlightSearchQuery } from "@/hooks/use-flights";
-import { ArrowRight, Filter, Info, MessageCircle } from "lucide-react";
+import { ArrowRight, Filter, Info } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { useI18n } from "@/lib/i18n";
 import { SEO } from "@/components/SEO";
 import { parseISO, isValid } from "date-fns";
-import {
-  buildQuoteWhatsAppHref,
-  generateQuoteId,
-  type QuoteTierKey,
-} from "@/lib/contact";
+import type { QuoteTierKey } from "@/lib/contact";
 import {
   formatDurationISO,
   offerHasCheckedBag,
@@ -66,7 +65,6 @@ const TIER_COPY: Record<
     reasons: Record<TierReason, string>;
     vsCheapest: string;
     choose: string;
-    bookOnline: string;
     showAll: (count: number) => string;
     showTiersOnly: string;
   }
@@ -85,7 +83,6 @@ const TIER_COPY: Record<
     },
     vsCheapest: "vs. a mais barata",
     choose: "Escolher esta opção",
-    bookOnline: "ou reservar online",
     showAll: (count) => `Ver todas as ${count} opções`,
     showTiersOnly: "Mostrar só as 3 opções",
   },
@@ -103,7 +100,6 @@ const TIER_COPY: Record<
     },
     vsCheapest: "vs. the cheapest",
     choose: "Choose this option",
-    bookOnline: "or book online",
     showAll: (count) => `See all ${count} options`,
     showTiersOnly: "Show only the 3 options",
   },
@@ -121,7 +117,6 @@ const TIER_COPY: Record<
     },
     vsCheapest: "vs. la más barata",
     choose: "Elegir esta opción",
-    bookOnline: "o reservar en línea",
     showAll: (count) => `Ver todas las ${count} opciones`,
     showTiersOnly: "Mostrar solo las 3 opciones",
   },
@@ -150,30 +145,20 @@ function timeValue(iso: string | undefined): number {
   return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
 }
 
-/** One of the three tiers, dense. WhatsApp + quote ID is the primary
- *  CTA (existing funnel); online booking stays secondary. An expired
- *  tier cannot be chosen — it asks for a recheck instead. */
+/** One of the three tiers, dense. "Escolher esta opção" is the
+ *  primary CTA and goes to the normal online booking flow
+ *  (/book/:id) — no WhatsApp/contact in the sales process (owner
+ *  rule 2026-12-09). An expired tier cannot be chosen — it asks
+ *  for a recheck instead. */
 function TierCard({
   pick,
   lang,
-  quoteId,
   formatPrice,
-  origin,
-  destination,
-  departDate,
-  returnDate,
-  travelers,
   onRecheck,
 }: {
   pick: TierPick;
   lang: TermLang;
-  quoteId: string;
   formatPrice: (amount: number) => string;
-  origin: string;
-  destination: string;
-  departDate?: string;
-  returnDate?: string;
-  travelers: number;
   onRecheck: () => void;
 }) {
   const copy = TIER_COPY[lang];
@@ -181,19 +166,6 @@ function TierCard({
   const { offer } = pick;
   const slices = Array.isArray(offer.slices) ? offer.slices : [];
   const expired = isOfferExpired(offer);
-  const whatsHref = buildQuoteWhatsAppHref(
-    {
-      origin,
-      destination,
-      departDate,
-      returnDate,
-      travelers,
-      tier: pick.key,
-      priceLabel: formatPrice(offer.price),
-      flightSummary: `${offer.airline} · ${stopsText(offer, lang)}`,
-    },
-    { language: lang, quoteId },
-  );
   const bookUrl = `/book/${offer.id}${typeof window !== "undefined" ? window.location.search : ""}`;
   return (
     <article className="flex flex-col gap-3 overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60 px-4 py-3">
@@ -262,23 +234,13 @@ function TierCard({
             {term.recheck}
           </button>
         ) : (
-          <>
-            <a
-              href={whatsHref}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[5px] bg-emerald-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-emerald-600 focus-visible:ring-2 focus-visible:ring-white/70"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden />
-              {copy.choose}
-            </a>
-            <Link
-              href={bookUrl}
-              className="block text-center text-[11px] font-black uppercase tracking-widest text-sky-300 underline-offset-2 hover:text-white hover:underline"
-            >
-              {copy.bookOnline}
-            </Link>
-          </>
+          <Link
+            href={bookUrl}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            {copy.choose}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
         )}
       </div>
     </article>
@@ -448,14 +410,6 @@ export default function SearchResults() {
     [filteredAndSortedFlights],
   );
   const travelersCount = Number(params.adults || 1) + Number(params.children || 0) + Number(params.infants || 0);
-  const tierQuoteIds = useMemo(() => {
-    const ids: Record<string, string> = {};
-    (["economica", "custo-beneficio", "conforto"] as QuoteTierKey[]).forEach((key) => {
-      ids[key] = generateQuoteId();
-    });
-    return ids;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchKey]);
 
   const getOutboundKey = useCallback((flight: FlightOffer) => {
     if (!flight.slices?.[0]) return flight.id;
@@ -821,13 +775,7 @@ export default function SearchResults() {
                               key={pick.key}
                               pick={pick}
                               lang={lang}
-                              quoteId={tierQuoteIds[pick.key]}
                               formatPrice={formatPrice}
-                              origin={params.origin || ""}
-                              destination={params.destination || ""}
-                              departDate={params.date}
-                              returnDate={params.returnDate}
-                              travelers={travelersCount}
                               onRecheck={() => void refetch()}
                             />
                           ))}

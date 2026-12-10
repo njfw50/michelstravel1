@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, BadgeCheck, Package as PackageIcon, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { SEO } from "@/components/SEO";
-import { PackageCard } from "@/components/PackageCard";
+import { PackageCard, packageSearchHref } from "@/components/PackageCard";
 import {
   formatPackageDates,
   formatPackagePrice,
@@ -21,7 +21,6 @@ import {
   isPriceFresh,
   type TravelPackage,
 } from "@/lib/packages";
-import { generateQuoteId } from "@/lib/contact";
 import { FilterChip, SortSelect, StatePanel } from "@/components/admin-terminal";
 import { SectorHook, TERM_COPY, termLang } from "@/components/search-terminal";
 
@@ -78,11 +77,6 @@ export default function Packages() {
   const term = TERM_COPY[lang];
   const copy = COPY[lang];
   const packages = getPackages();
-  const quoteIds = useMemo(
-    () => new Map(packages.map((pkg) => [pkg.id, generateQuoteId()] as const)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
 
   const [country, setCountry] = useState<string>("all");
   const [freshOnly, setFreshOnly] = useState(false);
@@ -338,6 +332,19 @@ export default function Packages() {
                       </td>
                     ))}
                   </tr>
+                  <tr>
+                    <th scope="row" className={head}>{term.select}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={cell}>
+                        <Link
+                          href={packageSearchHref(pkg)}
+                          className="inline-flex min-h-10 items-center rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+                        >
+                          {term.select}
+                        </Link>
+                      </td>
+                    ))}
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -366,7 +373,6 @@ export default function Packages() {
               <PackageCard
                 key={pkg.id}
                 pkg={pkg}
-                quoteId={quoteIds.get(pkg.id)}
                 compareChecked={compareIds.includes(pkg.id)}
                 onToggleCompare={toggleCompare}
                 expanded={expandedId === pkg.id}
