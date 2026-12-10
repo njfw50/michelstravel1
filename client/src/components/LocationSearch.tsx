@@ -102,7 +102,7 @@ export function LocationSearch({
       const res = await fetch(`/api/places/search?query=${encodeURIComponent(searchQuery)}`);
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
-      const apiResults: Place[] = Array.isArray(data) ? data : [];
+      const apiResults: Place[] = Array.isArray(data) ? data : data?.status === "ok" && Array.isArray(data.places) ? data.places : [];
       if (apiResults.length > 0) {
         const seen = new Set(apiResults.map((p) => (p.iataCode || "").toUpperCase()));
         setResults([
@@ -176,7 +176,7 @@ export function LocationSearch({
         dark 
           ? "bg-slate-950/40 border-white/10 hover:bg-white/5 hover:border-blue-500/50 focus-within:bg-white/5 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/10" 
           : "bg-slate-50 border-slate-50 hover:bg-white hover:border-blue-200 focus-within:bg-white focus-within:border-blue-600 focus-within:ring-8 focus-within:ring-blue-600/5",
-        isLarge ? "rounded-[20px] md:rounded-[24px] px-4 md:px-6 h-14 md:h-20 shadow-xl border" : "rounded-xl md:rounded-2xl px-4 md:px-5 h-11 md:h-14 border",
+        isLarge ? "rounded-[5px] rounded-[5px] px-4 md:px-6 h-14 md:h-20 shadow-xl border" : "rounded-[5px] md:rounded-[5px] px-4 md:px-5 h-11 md:h-14 border",
       )}>
         <MapPin className={cn(dark ? "text-blue-400" : "text-blue-500", "shrink-0", isLarge ? "h-6 w-6 mr-4" : "h-5 w-5 mr-3")} />
         <Input 
@@ -225,8 +225,8 @@ export function LocationSearch({
       {isOpen && results.length > 0 && (
         <div className={cn(
           openUp
-            ? "absolute bottom-full left-0 right-0 mb-3 z-[200] max-h-80 overflow-y-auto rounded-3xl p-3 border border-white/10 shadow-2xl backdrop-blur-3xl"
-            : "absolute top-full left-0 right-0 mt-3 z-[200] max-h-80 overflow-y-auto rounded-3xl p-3 border border-white/10 shadow-2xl backdrop-blur-3xl",
+            ? "absolute bottom-full left-0 right-0 mb-3 z-[200] max-h-80 overflow-y-auto rounded-[5px] p-3 border border-white/10 shadow-2xl backdrop-blur-3xl"
+            : "absolute top-full left-0 right-0 mt-3 z-[200] max-h-80 overflow-y-auto rounded-[5px] p-3 border border-white/10 shadow-2xl backdrop-blur-3xl",
           dark ? "bg-slate-950/95 shadow-black/80" : "bg-white/95 border-slate-100 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.15)]"
         )}>
           <div className="space-y-1.5">
@@ -236,12 +236,12 @@ export function LocationSearch({
                 key={place.id}
                 onClick={() => handleSelect(place)}
                 className={cn(
-                  "w-full text-left transition-all flex items-center gap-4 p-3 rounded-2xl group",
+                  "w-full text-left transition-all flex items-center gap-4 p-3 rounded-[5px] group",
                   dark ? "hover:bg-blue-600/20" : "hover:bg-blue-50"
                 )}
               >
                 <div className={cn(
-                  "h-12 w-12 min-w-[48px] rounded-xl flex items-center justify-center transition-colors shadow-lg",
+                  "h-12 w-12 min-w-[48px] rounded-[5px] flex items-center justify-center transition-colors shadow-lg",
                   dark ? "bg-white/5 border border-white/5 group-hover:bg-blue-600 group-hover:border-blue-600" : "bg-slate-50 group-hover:bg-blue-600"
                 )}>
                   {place.type === 'airport'
@@ -251,7 +251,7 @@ export function LocationSearch({
                 <div className="flex-1 truncate">
                   <div className="flex items-center justify-between gap-3">
                     <span className={cn("font-black text-sm truncate", dark ? "text-white" : "text-slate-900")}>{place.name}</span> 
-                    <span className="text-[10px] font-black text-white bg-blue-600 px-2 py-0.5 rounded-md shadow-lg shrink-0">{place.iataCode}</span>
+                    <span className="text-[10px] font-black text-white bg-blue-600 px-2 py-0.5 rounded-[5px] shadow-lg shrink-0">{place.iataCode}</span>
                   </div>
                   <div className={cn(
                     "text-[10px] font-black uppercase tracking-[0.15em] truncate mt-1.5",

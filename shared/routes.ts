@@ -17,24 +17,7 @@ export const errorSchemas = {
   }),
 };
 
-export const api = {
-  flights: {
-    search: {
-      method: 'GET' as const,
-      path: '/api/flights/search' as const,
-      input: z.object({
-        origin: z.string(),
-        destination: z.string(),
-        date: z.string(),
-        returnDate: z.string().optional(),
-        passengers: z.string().optional(),
-        adults: z.string().optional(),
-        children: z.string().optional(),
-        infants: z.string().optional(),
-        cabinClass: z.string().optional(),
-      }),
-      responses: {
-        200: z.array(z.object({
+const flightOfferSchema = z.object({
           id: z.string(),
           airline: z.string(),
           flightNumber: z.string(),
@@ -53,6 +36,22 @@ export const api = {
           cabinClass: z.string().nullable().optional(),
           taxAmount: z.string().nullable().optional(),
           baseAmount: z.string().nullable().optional(),
+          /* Phase 1 (2026-12-09): the server already sends these
+             (server/services/duffel.ts) but zod stripped them, so the
+             client could never show fare expiry or the checked-bag
+             service price. Additive optional fields only. */
+          expiresAt: z.string().nullable().optional(),
+          totalEmissionsKg: z.string().nullable().optional(),
+          availableServices: z.array(z.object({
+            id: z.string(),
+            type: z.string(),
+            totalAmount: z.string(),
+            totalCurrency: z.string(),
+            maxQuantity: z.number(),
+            passengerIds: z.array(z.string()),
+            segmentIds: z.array(z.string()),
+            metadata: z.any().optional(),
+          })).optional(),
           passengerIdentityDocumentsRequired: z.boolean().optional(),
           slices: z.array(z.object({
             duration: z.string(),
@@ -102,7 +101,38 @@ export const api = {
               penaltyCurrency: z.string().optional(),
             }).nullable().optional(),
           }).nullable().optional(),
-        })),
+});
+
+const flightSearchResultSchema = z.object({
+  status: z.enum(["ok", "no_offers", "invalid_query", "provider_error"]),
+  offers: z.array(flightOfferSchema),
+  offerRequestId: z.string().nullable(),
+  liveMode: z.boolean(),
+  code: z.string().optional(),
+  field: z.string().optional(),
+  message: z.string().optional(),
+  retryable: z.boolean().optional(),
+  requestId: z.string().optional(),
+});
+
+export const api = {
+  flights: {
+    search: {
+      method: 'GET' as const,
+      path: '/api/flights/search' as const,
+      input: z.object({
+        origin: z.string(),
+        destination: z.string(),
+        date: z.string(),
+        returnDate: z.string().optional(),
+        passengers: z.string().optional(),
+        adults: z.string().optional(),
+        children: z.string().optional(),
+        infants: z.string().optional(),
+        cabinClass: z.string().optional(),
+      }),
+      responses: {
+        200: flightSearchResultSchema,
         400: errorSchemas.validation,
       },
     },

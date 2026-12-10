@@ -1,93 +1,388 @@
 /* ────────────────────────────────────────────────────────────────────
-   /pacotes — vitrine de pacotes (voo + hotel) da Michel's Travel.
-   Preços vêm de client/src/data/packages.json, cada um com data de
-   verificação no TAAP. Fail-closed (Cân. XXIII): pacote com preço
-   velho NÃO exibe valor — mostra "a reconfirmar". Ver
-   docs/packages-daily-refresh.md (rotina diária de recheck).
+   /pacotes — Phase 1 site reform (2026-12-09, PREVIEW branch only).
+   Sector 5 (Packages) presentation v0.1, sector plan v0.1.
+   Dense terminal listing over the existing verified data
+   (data/packages.json via lib/packages, unchanged): comparable rows,
+   country filter, fresh-price toggle, sort, compare up to 4, detail
+   expansion with honest "confirmar" rows. Fail-closed: a stale price
+   is never shown and never used to order the list.
    ──────────────────────────────────────────────────────────────────── */
 import { Link } from "wouter";
-import { useMemo } from "react";
-import { ArrowLeft, BadgeCheck, Package as PackageIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft, BadgeCheck, Package as PackageIcon, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { SEO } from "@/components/SEO";
-import { PackageCard } from "@/components/PackageCard";
-import { getPackages } from "@/lib/packages";
-import { generateQuoteId } from "@/lib/contact";
+import { PackageCard, packageSearchHref } from "@/components/PackageCard";
+import {
+  formatPackageDates,
+  formatPackagePrice,
+  formatVerifiedDate,
+  getPackages,
+  isPriceFresh,
+  type TravelPackage,
+} from "@/lib/packages";
+import { FilterChip, SortSelect, StatePanel } from "@/components/admin-terminal";
+import { SectorHook, TERM_COPY, termLang } from "@/components/search-terminal";
+
+type PackageSort = "price" | "nights" | "earliest" | "rating";
+
+const COPY = {
+  pt: {
+    allCountries: "Todos",
+    freshOnly: "Preço verificado (fresco)",
+    sortPrice: "Menor preço (verificados primeiro)",
+    sortNights: "Mais noites",
+    sortEarliest: "Saída mais cedo",
+    sortRating: "Nota do hotel",
+    filteredTitle: "Nenhum pacote com esses filtros",
+    filteredDetail: "Há pacotes, mas os filtros atuais escondem todos.",
+    destination: "Destino",
+    dates: "Datas",
+    hotel: "Hotel",
+    verified: "Verificação",
+  },
+  en: {
+    allCountries: "All",
+    freshOnly: "Verified price (fresh)",
+    sortPrice: "Lowest price (verified first)",
+    sortNights: "Most nights",
+    sortEarliest: "Earliest departure",
+    sortRating: "Hotel rating",
+    filteredTitle: "No package matches these filters",
+    filteredDetail: "Packages exist, but the current filters hide all of them.",
+    destination: "Destination",
+    dates: "Dates",
+    hotel: "Hotel",
+    verified: "Verification",
+  },
+  es: {
+    allCountries: "Todos",
+    freshOnly: "Precio verificado (fresco)",
+    sortPrice: "Menor precio (verificados primero)",
+    sortNights: "Más noches",
+    sortEarliest: "Salida más temprana",
+    sortRating: "Nota del hotel",
+    filteredTitle: "Ningún paquete con esos filtros",
+    filteredDetail: "Hay paquetes, pero los filtros actuales los ocultan todos.",
+    destination: "Destino",
+    dates: "Fechas",
+    hotel: "Hotel",
+    verified: "Verificación",
+  },
+} as const;
 
 export default function Packages() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const lang = termLang(language);
+  const term = TERM_COPY[lang];
+  const copy = COPY[lang];
   const packages = getPackages();
-  /* P0-3: um ID de cotação por pacote, estável durante a visita à
-     página — a linha "ID da cotação: MT-XXXXXX" entra na mensagem
-     pré-preenchida do WhatsApp (formato anterior mantido). */
-  const quoteIds = useMemo(
-    () => new Map(packages.map((pkg) => [pkg.id, generateQuoteId()] as const)),
+
+  const [country, setCountry] = useState<string>("all");
+  const [freshOnly, setFreshOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<PackageSort>("price");
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const countries = useMemo(
+    () => Array.from(new Set(packages.map((p) => p.destinationCountry))).sort(),
     [packages],
   );
 
-  return (
-    <div className="min-h-screen bg-[#FBF7EF] text-[#101E42]">
-      <SEO
-        title={t("packages.seo_title")}
-        description={t("packages.seo_desc")}
-        path="/pacotes"
-      />
+  const visible = useMemo(() => {
+    const filtered = packages.filter((pkg) => {
+      if (country !== "all" && pkg.destinationCountry !== country) return false;
+      if (freshOnly && !isPriceFresh(pkg)) return false;
+      return true;
+    });
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case "nights":
+          return b.nights - a.nights || a.destination.localeCompare(b.destination);
+        case "earliest":
+          return a.dates.start.localeCompare(b.dates.start);
+        case "rating":
+          return b.hotel.rating - a.hotel.rating;
+        case "price":
+        default: {
+          /* Fail-closed ordering: fresh prices first by amount; stale
+             packages last, never ordered by their hidden price. */
+          const fa = isPriceFresh(a);
+          const fb = isPriceFresh(b);
+          if (fa && fb) return a.price.amount - b.price.amount;
+          if (fa) return -1;
+          if (fb) return 1;
+          return a.dates.start.localeCompare(b.dates.start);
+        }
+      }
+    });
+  }, [packages, country, freshOnly, sortBy]);
 
-      {/* Hero editorial — foto quente local, título grande, preço como
-          herói fica para os cartões abaixo; aqui a promessa é clara e
-          plana. Rodada 6: o bleed (-mt-20) da rodada 5 está SUPERADO
-          — a barra do topo voltou a ser escura e opaca, então o herói
-          começa abaixo dela (padding 24/24 no celular). */}
-      <section className="relative overflow-hidden bg-[#0B1B3A] pb-6 pt-5 md:pb-12 md:pt-10">
+  const comparePackages = compareIds
+    .map((id) => packages.find((p) => p.id === id))
+    .filter((p): p is TravelPackage => !!p);
+
+  const toggleCompare = (pkg: TravelPackage) => {
+    setCompareNotice(null);
+    setCompareIds((prev) => {
+      if (prev.includes(pkg.id)) return prev.filter((id) => id !== pkg.id);
+      if (prev.length >= 4) {
+        setCompareNotice(term.compareFull);
+        return prev;
+      }
+      return [...prev, pkg.id];
+    });
+  };
+
+  const cell = "min-w-[150px] border-b border-white/5 px-3 py-2 align-top text-xs font-semibold text-slate-100";
+  const head = "min-w-[110px] border-b border-white/5 px-3 py-2 align-top text-[10px] font-black uppercase tracking-widest text-slate-400";
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-white">
+      <SEO title={t("packages.seo_title")} description={t("packages.seo_desc")} path="/pacotes" />
+
+      <section className="relative overflow-hidden bg-[#0B1B3A]">
         <div className="absolute inset-0">
-          <img
-            src="/images/hero-jet-sunset.jpg"
-            alt=""
-            className="h-full w-full object-cover opacity-30"
-          />
-          <div className="mt-hero-scrim absolute inset-0" />
+          <img src="/images/hero-jet-sunset.jpg" alt="" className="h-full w-full object-cover opacity-30" />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/40 to-slate-950" aria-hidden />
         </div>
-        <div className="container relative z-10 mx-auto max-w-6xl px-4">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-2.5 pb-3 pt-2.5 sm:px-4 md:pb-8 md:pt-6">
           <Link
             href="/"
-            className="mb-8 flex w-fit items-center gap-2 text-[12px] font-extrabold uppercase tracking-widest text-slate-300 transition-colors hover:text-white"
+            className="mb-2 flex min-h-8 w-fit items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-200 hover:text-white md:mb-4 md:min-h-9 md:text-[11px]"
           >
-            <ArrowLeft className="h-4 w-4" /> {t("packages.back_home")}
+            <ArrowLeft className="h-4 w-4" aria-hidden /> {t("packages.back_home")}
           </Link>
-          <span className="mt-eyebrow mt-eyebrow--gold">
-            <PackageIcon className="h-4 w-4" />
+          <span className="inline-flex items-center gap-2 rounded-[5px] border border-white/20 bg-slate-950/70 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white">
+            <PackageIcon className="h-3.5 w-3.5" style={{ color: "#FA5F52" }} aria-hidden />
             {t("packages.badge")}
           </span>
-          <h1 className="font-display mt-4 max-w-3xl text-[1.75rem] font-extrabold leading-[1.1] tracking-tight text-white md:text-5xl md:leading-[1.05]">
+          <h1 className="mt-2 max-w-3xl text-xl font-black leading-tight tracking-tight text-white md:mt-3 md:text-4xl">
             {t("packages.title")}
           </h1>
-          <p className="mt-4 max-w-2xl text-sm font-medium leading-snug text-white mt-hero-subtitle md:mt-6 md:text-xl md:leading-relaxed">
-            {t("packages.subtitle")}
-          </p>
-          <p className="mt-provenance mt-8 !text-slate-400">
-            <BadgeCheck className="h-4 w-4 text-[#E8B65D]" />
+          <p className="mt-1 max-w-2xl text-xs font-medium leading-snug text-slate-100 md:mt-2 md:text-sm md:leading-relaxed">{t("packages.subtitle")}</p>
+          <p className="mt-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-300 md:mt-3 md:text-[11px]">
+            <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
             {t("packages.provenance_line")}
           </p>
         </div>
       </section>
 
-      {/* Grade de pacotes */}
-      <section className="mt-section container mx-auto max-w-6xl px-4">
-        {packages.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2">
-            {packages.map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} quoteId={quoteIds.get(pkg.id)} />
+      <section className="mx-auto w-full max-w-7xl space-y-2 px-2 pb-24 pt-2 sm:px-4 md:space-y-3 md:pb-10 md:pt-3">
+        <SectorHook sector="packages" lang={lang} />
+
+        <div className="flex flex-col gap-1.5 rounded-[5px] border border-white/10 bg-slate-900/60 px-2.5 py-2 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2 lg:py-2.5">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible" role="group" aria-label={copy.destination}>
+            <FilterChip active={country === "all"} onClick={() => setCountry("all")} count={packages.length}>
+              {copy.allCountries}
+            </FilterChip>
+            {countries.map((c) => (
+              <FilterChip
+                key={c}
+                active={country === c}
+                onClick={() => setCountry(c)}
+                count={packages.filter((p) => p.destinationCountry === c).length}
+              >
+                {c}
+              </FilterChip>
             ))}
+            <FilterChip active={freshOnly} onClick={() => setFreshOnly((v) => !v)}>
+              {copy.freshOnly}
+            </FilterChip>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-3 lg:ml-auto">
+            <span className="text-[11px] font-black uppercase tracking-widest text-emerald-300">
+              {term.resultsCount(visible.length)}
+            </span>
+            <SortSelect
+              label={term.sort}
+              value={sortBy}
+              onChange={(v) => setSortBy(v as PackageSort)}
+              options={[
+                { value: "price", label: copy.sortPrice },
+                { value: "nights", label: copy.sortNights },
+                { value: "earliest", label: copy.sortEarliest },
+                { value: "rating", label: copy.sortRating },
+              ]}
+            />
+          </div>
+        </div>
+
+        {compareNotice ? (
+          <p role="alert" className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
+            {compareNotice}
+          </p>
+        ) : null}
+
+        {compareIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-[5px] border border-white/15 bg-slate-950/70 px-3 py-2">
+            <span className="text-[11px] font-black uppercase tracking-widest text-white">{term.compareTitle(compareIds.length)}</span>
+            <span className="text-[11px] font-medium text-slate-400">{term.compareHint}</span>
+            <button
+              type="button"
+              onClick={() => setCompareOpen((v) => !v)}
+              aria-expanded={compareOpen}
+              className="ml-auto min-h-9 rounded-[5px] bg-blue-700 px-3 text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-600"
+            >
+              {compareOpen ? term.close : term.compare}
+            </button>
+          </div>
+        ) : null}
+
+        {compareOpen && comparePackages.length > 0 ? (
+          <section aria-label={term.compareTitle(comparePackages.length)} className="overflow-hidden rounded-[5px] border border-white/15 bg-slate-900/80">
+            <header className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2.5 sm:px-4">
+              <h2 className="text-xs font-black uppercase tracking-widest text-white">{term.compareTitle(comparePackages.length)}</h2>
+              <div className="ml-auto flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareIds([]);
+                    setCompareOpen(false);
+                  }}
+                  className="min-h-9 rounded-[5px] border border-white/15 bg-white/5 px-3 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white/10"
+                >
+                  {term.clear}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCompareOpen(false)}
+                  aria-label={term.close}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-[5px] border border-white/15 bg-white/5 px-3 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden /> {term.close}
+                </button>
+              </div>
+            </header>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <tbody>
+                  <tr>
+                    <th scope="row" className={head}>{copy.destination}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={cell}>
+                        <span className="font-black text-white">{pkg.destination}</span>
+                        <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                          {pkg.destinationCountry} · {pkg.destinationCode}
+                        </span>
+                        <button type="button" onClick={() => toggleCompare(pkg)} className="mt-1 text-[10px] font-black uppercase tracking-widest text-rose-300 underline">
+                          {term.remove}
+                        </button>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={head}>{term.price}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={`${cell} tabular-nums`}>
+                        {isPriceFresh(pkg) ? (
+                          <>
+                            <span className="font-black text-white">{formatPackagePrice(pkg, language || "pt")}</span>
+                            <span className="block text-[10px] uppercase tracking-widest text-slate-400">{t("packages.total_for_2")}</span>
+                          </>
+                        ) : (
+                          <span className="font-black uppercase tracking-widest text-rose-300">{t("packages.reconfirm")}</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={head}>{copy.dates}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={`${cell} tabular-nums`}>
+                        {formatPackageDates(pkg, language || "pt")}
+                        <span className="block">
+                          {pkg.nights} {t("packages.nights")} · {pkg.travelers} pax
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={head}>{copy.hotel}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={`${cell} tabular-nums`}>
+                        {pkg.hotel.name}
+                        <span className="block">
+                          {pkg.hotel.stars}★ ·{" "}
+                          {pkg.hotel.rating.toLocaleString(language === "en" ? "en-US" : "pt-BR", {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })}
+                          /{pkg.hotel.ratingScale}
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={head}>{term.baggage} · {term.rules}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={cell}>
+                        <span className="font-bold text-amber-300">{term.confirm}</span>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={head}>{copy.verified}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={`${cell} tabular-nums`}>
+                        {pkg.verifiedSource} · {formatVerifiedDate(pkg, language || "pt")}
+                        {isPriceFresh(pkg) ? null : <span className="block font-black uppercase tracking-widest text-rose-300">{term.expired}</span>}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className={head}>{term.select}</th>
+                    {comparePackages.map((pkg) => (
+                      <td key={pkg.id} className={cell}>
+                        <Link
+                          href={packageSearchHref(pkg)}
+                          className="inline-flex min-h-10 items-center rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+                        >
+                          {term.select}
+                        </Link>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+
+        {packages.length === 0 ? (
+          <StatePanel kind="empty" title={t("packages.empty")} />
+        ) : visible.length === 0 ? (
+          <div className="space-y-2">
+            <StatePanel kind="empty" title={copy.filteredTitle} detail={copy.filteredDetail} />
+            <button
+              type="button"
+              onClick={() => {
+                setCountry("all");
+                setFreshOnly(false);
+              }}
+              className="min-h-10 rounded-[5px] border border-white/15 bg-white/5 px-4 text-[11px] font-black uppercase tracking-widest text-white hover:bg-white/10"
+            >
+              {term.clearFilters}
+            </button>
           </div>
         ) : (
-          <div className="rounded-2xl md:rounded-[26px] border border-dashed border-[#101E42]/15 bg-white/60 py-12 text-center">
-            <p className="text-[12px] font-extrabold uppercase tracking-widest text-[#6B7594]">
-              {t("packages.empty")}
-            </p>
+          <div className="space-y-2">
+            {visible.map((pkg) => (
+              <PackageCard
+                key={pkg.id}
+                pkg={pkg}
+                compareChecked={compareIds.includes(pkg.id)}
+                onToggleCompare={toggleCompare}
+                expanded={expandedId === pkg.id}
+                onToggleExpand={(p) => setExpandedId((prev) => (prev === p.id ? null : p.id))}
+              />
+            ))}
           </div>
         )}
 
-        <p className="mx-auto mt-12 max-w-2xl text-center text-[13px] font-medium leading-relaxed text-[#6B7594]">
+        <p className="mx-auto max-w-2xl pt-2 text-center text-xs font-medium leading-relaxed text-slate-400">
           {t("packages.footer_note")}
         </p>
       </section>

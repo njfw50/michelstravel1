@@ -266,14 +266,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="fixed inset-x-0 top-0 z-40">
         <div className="flex items-center justify-between gap-2 border-b-2 border-[rgba(232,182,93,0.60)] bg-[#0B1B3A] px-4 pb-1.5 pt-[calc(6px+env(safe-area-inset-top,0px))] md:gap-4 md:px-8 md:py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-6 md:gap-8">
-              <Link href="/" className="group flex shrink-0 items-center gap-4">
+              <Link href="/" className="group flex shrink-0 items-center gap-2.5 md:gap-4">
                 {/* Rodada 6: sem halo — a barra é navy escuro opaco e
                     o quadrado azul-marinho do logo se funde com ela. */}
                 <span className="relative flex shrink-0 items-center justify-center">
                   <img
                     src={brandMark}
                     alt="Michels Travel"
-                    className="mt-logo relative z-10 h-[52px] w-[52px] transition-transform duration-700 group-hover:scale-105 md:h-[64px] md:w-[64px]"
+                    className="mt-logo relative z-10 h-11 w-11 transition-transform duration-700 group-hover:scale-105 md:h-[64px] md:w-[64px]"
                     onError={(e) => {
                       if (e.currentTarget.src.indexOf("favicon.png") === -1) {
                         e.currentTarget.src = brandMarkFallback;

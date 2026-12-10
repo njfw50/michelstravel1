@@ -1,127 +1,77 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
-import { useLocation, useSearch, Link } from "wouter";
+/* ────────────────────────────────────────────────────────────────────
+   /search — Phase 1 site reform (2026-12-09, PREVIEW branch only).
+   Sector 4 (Search & Results) v0.1, sector plan v0.1.
+   Dense terminal in Senior harmony: summary bar, three tiers
+   (Econômica / Custo-benefício / Conforto where data supports them),
+   comparable dense offer rows, filters/sort, compare up to 4,
+   baggage + change/refund rules visible, carry-on vs checked-bag
+   prices, honest loading/empty/error/expired states, keyboard
+   J/K/Enter/C/Esc, 390px responsive, 5px radius, coral never on
+   royal. Data/APIs unchanged: useFlightSearch + FlightOffer +
+   selectTiers. Choosing an option goes to the online booking
+   flow (/book/:id) — never to WhatsApp/contact (owner rule
+   2026-12-09: contact lives only in the contacts/footer area).
+   Unknown field = "confirmar".
+   Booking flow / Duffel issuance / Stripe: untouched (out of scope).
+   ──────────────────────────────────────────────────────────────────── */
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useSearch, Link } from "wouter";
 import { FlightSearchForm } from "@/components/FlightSearchForm";
-import { FlightCard } from "@/components/FlightCard";
-import FlightBaggageHighlights from "@/components/FlightBaggageHighlights";
-import SeniorFlightOptionCard from "@/components/SeniorFlightOptionCard";
 import { useFlightSearch, type FlightSearchQuery } from "@/hooks/use-flights";
-import {
-  Loader2,
-  Filter,
-  AlertCircle,
-  Plane,
-  X,
-  Sun,
-  Sunrise,
-  Sunset,
-  Moon,
-  Globe,
-  BarChart3,
-  Armchair,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  HeartHandshake,
-  MessageCircle,
-  TrendingDown,
-  Info
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, Filter, Info } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import { Card } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
-import { enforceI18n } from "@/lib/enforceI18n";
 import { SEO } from "@/components/SEO";
-import { format, parseISO, isValid } from "date-fns";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  AGENCY_WHATSAPP_DISPLAY,
-  buildQuoteWhatsAppHref,
-  buildWhatsAppHref,
-  buildWhatsAppMessage,
-  generateQuoteId,
-  type QuoteTierKey,
-} from "@/lib/contact";
+import { parseISO, isValid } from "date-fns";
+import type { QuoteTierKey } from "@/lib/contact";
 import {
   formatDurationISO,
-  getConnectionCities,
+  offerHasCheckedBag,
+  offerIsFlexible,
   offerStops,
   parseDurationToMinutes,
   selectTiers,
+  sumBaggageType,
   type TierPick,
   type TierReason,
 } from "@/lib/flight-tiers";
+import type { FlightOffer } from "@shared/schema";
+import { FilterChip, SortSelect, StatePanel } from "@/components/admin-terminal";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import type { FlightOffer, FlightSlice } from "@shared/schema";
-import {
-  buildSeniorRecommendations,
-  getSeniorFlightInsight,
-  type SeniorBagPreference,
-  type SeniorConnectionPreference,
-  type SeniorPreferences,
-  type SeniorPriority,
-  type SeniorTimePreference,
-} from "@/lib/senior-flight";
-import FlightSearchProgress from "@/components/FlightSearchProgress";
+  BagPriceLines,
+  CompareOffers,
+  DenseOfferRow,
+  SectorHook,
+  SkeletonRows,
+  SliceLine,
+  TERM_COPY,
+  isOfferExpired,
+  rulesText,
+  stopsText,
+  termLang,
+  type TermLang,
+} from "@/components/search-terminal";
 
-type SortOption = "cheapest" | "fastest" | "best";
-type DepartureTime = "morning" | "afternoon" | "evening" | "night";
+type SortOption = "best" | "cheapest" | "fastest" | "earliest-departure" | "earliest-arrival";
+type StopsFilter = "all" | "direct" | "up-to-1" | "2plus";
+type TimeBucket = "any" | "morning" | "afternoon" | "evening" | "night";
 
-function getStopsBucket(stops: number): string {
-  if (stops === 0) return "direct";
-  if (stops === 1) return "1stop";
-  return "2plus";
-}
-
-type TierLang = "pt" | "en" | "es";
-
-function tierLang(language: string | undefined): TierLang {
-  if (language === "en" || language === "es") return language;
-  return "pt";
-}
-
-/* Textos novos do funil (NEW-STRING, Rodada 9): inline aqui por ordem
-   da tarefa — os locales são de outro agente nesta rodada. */
-const TIER_COPY: Record<TierLang, {
-  sectionTitle: string;
-  sectionSubtitle: string;
-  names: Record<QuoteTierKey, string>;
-  reasons: Record<TierReason, string>;
-  vsCheapest: string;
-  choose: string;
-  bookOnline: string;
-  showAll: (count: number) => string;
-  showTiersOnly: string;
-  notInformed: string;
-  outbound: string;
-  return: string;
-  direct: string;
-  oneStopIn: (city: string) => string;
-  stopsIn: (count: number, cities: string) => string;
-  oneStop: string;
-  stops: (count: number) => string;
-  changeAllowed: string;
-  changeNotAllowed: string;
-  refundAllowed: string;
-  refundNotAllowed: string;
-  rulesNotInformed: string;
-}> = {
+const TIER_COPY: Record<
+  TermLang,
+  {
+    sectionTitle: string;
+    sectionSubtitle: string;
+    names: Record<QuoteTierKey, string>;
+    reasons: Record<TierReason, string>;
+    vsCheapest: string;
+    choose: string;
+    showAll: (count: number) => string;
+    showTiersOnly: string;
+  }
+> = {
   pt: {
     sectionTitle: "Escolha como você quer viajar",
-    sectionSubtitle: "Três opções para as mesmas datas — o preço é o da tarifa, sem surpresa.",
+    sectionSubtitle: "Três opções para as mesmas datas — preço da tarifa, com e sem mala despachada.",
     names: { economica: "Econômica", "custo-beneficio": "Custo-benefício", conforto: "Conforto" },
     reasons: {
       cheapest: "Menor preço",
@@ -133,26 +83,12 @@ const TIER_COPY: Record<TierLang, {
     },
     vsCheapest: "vs. a mais barata",
     choose: "Escolher esta opção",
-    bookOnline: "ou reservar online",
     showAll: (count) => `Ver todas as ${count} opções`,
     showTiersOnly: "Mostrar só as 3 opções",
-    notInformed: "não informado",
-    outbound: "Ida",
-    return: "Volta",
-    direct: "Direto",
-    oneStopIn: (city) => `1 parada em ${city}`,
-    stopsIn: (count, cities) => `${count} paradas em ${cities}`,
-    oneStop: "1 parada",
-    stops: (count) => `${count} paradas`,
-    changeAllowed: "Alteração permitida",
-    changeNotAllowed: "Alteração não permitida",
-    refundAllowed: "Reembolso permitido",
-    refundNotAllowed: "Reembolso não permitido",
-    rulesNotInformed: "Alteração/reembolso: não informado",
   },
   en: {
     sectionTitle: "Choose how you want to travel",
-    sectionSubtitle: "Three options for the same dates — the fare price, no surprises.",
+    sectionSubtitle: "Three options for the same dates — fare price, with and without a checked bag.",
     names: { economica: "Budget", "custo-beneficio": "Best value", conforto: "Comfort" },
     reasons: {
       cheapest: "Lowest price",
@@ -164,26 +100,12 @@ const TIER_COPY: Record<TierLang, {
     },
     vsCheapest: "vs. the cheapest",
     choose: "Choose this option",
-    bookOnline: "or book online",
     showAll: (count) => `See all ${count} options`,
     showTiersOnly: "Show only the 3 options",
-    notInformed: "not informed",
-    outbound: "Departure",
-    return: "Return",
-    direct: "Nonstop",
-    oneStopIn: (city) => `1 stop in ${city}`,
-    stopsIn: (count, cities) => `${count} stops in ${cities}`,
-    oneStop: "1 stop",
-    stops: (count) => `${count} stops`,
-    changeAllowed: "Changes allowed",
-    changeNotAllowed: "Changes not allowed",
-    refundAllowed: "Refund allowed",
-    refundNotAllowed: "Refund not allowed",
-    rulesNotInformed: "Change/refund: not informed",
   },
   es: {
     sectionTitle: "Elige cómo quieres viajar",
-    sectionSubtitle: "Tres opciones para las mismas fechas — el precio es el de la tarifa, sin sorpresas.",
+    sectionSubtitle: "Tres opciones para las mismas fechas — precio de la tarifa, con y sin maleta facturada.",
     names: { economica: "Económica", "custo-beneficio": "Mejor valor", conforto: "Comodidad" },
     reasons: {
       cheapest: "Precio más bajo",
@@ -195,216 +117,146 @@ const TIER_COPY: Record<TierLang, {
     },
     vsCheapest: "vs. la más barata",
     choose: "Elegir esta opción",
-    bookOnline: "o reservar en línea",
     showAll: (count) => `Ver todas las ${count} opciones`,
     showTiersOnly: "Mostrar solo las 3 opciones",
-    notInformed: "no informado",
-    outbound: "Salida",
-    return: "Regreso",
-    direct: "Directo",
-    oneStopIn: (city) => `1 escala en ${city}`,
-    stopsIn: (count, cities) => `${count} escalas en ${cities}`,
-    oneStop: "1 escala",
-    stops: (count) => `${count} escalas`,
-    changeAllowed: "Cambios permitidos",
-    changeNotAllowed: "Cambios no permitidos",
-    refundAllowed: "Reembolso permitido",
-    refundNotAllowed: "Reembolso no permitido",
-    rulesNotInformed: "Cambio/reembolso: no informado",
   },
 };
 
-function formatSliceTime(iso: string | undefined): string {
-  if (!iso) return "--:--";
-  try {
-    return format(parseISO(iso), "HH:mm");
-  } catch {
-    return "--:--";
-  }
+function departureHour(offer: FlightOffer): number | null {
+  const iso = offer.slices?.[0]?.segments?.[0]?.departureTime || offer.departureTime;
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.getHours();
 }
 
-function formatSliceDay(iso: string | undefined): string {
-  if (!iso) return "";
-  try {
-    return format(parseISO(iso), "dd MMM");
-  } catch {
-    return "";
-  }
+function inTimeBucket(offer: FlightOffer, bucket: TimeBucket): boolean {
+  if (bucket === "any") return true;
+  const h = departureHour(offer);
+  if (h === null) return false;
+  if (bucket === "morning") return h >= 6 && h < 12;
+  if (bucket === "afternoon") return h >= 12 && h < 18;
+  if (bucket === "evening") return h >= 18 && h < 24;
+  return h >= 0 && h < 6;
 }
 
-function stopsText(offer: FlightOffer, copy: (typeof TIER_COPY)["pt"]): string {
-  const stops = offerStops(offer);
-  if (stops === 0) return copy.direct;
-  const cities = getConnectionCities(offer);
-  if (cities.length > 0) {
-    return stops === 1 ? copy.oneStopIn(cities[0]) : copy.stopsIn(stops, cities.join(" · "));
-  }
-  return stops === 1 ? copy.oneStop : copy.stops(stops);
+function timeValue(iso: string | undefined): number {
+  if (!iso) return Number.MAX_SAFE_INTEGER;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
 }
 
-/** Card de uma das 3 opções do funil. O CTA principal é o WhatsApp
-    com a mensagem estruturada + ID da cotação (P0-3); a reserva
-    online segue disponível como link secundário. */
-function TierOptionCard({
+/** One of the three tiers, dense. "Escolher esta opção" is the
+ *  primary CTA and goes to the normal online booking flow
+ *  (/book/:id) — no WhatsApp/contact in the sales process (owner
+ *  rule 2026-12-09). An expired tier cannot be chosen — it asks
+ *  for a recheck instead. */
+function TierCard({
   pick,
   lang,
-  quoteId,
   formatPrice,
-  origin,
-  destination,
-  departDate,
-  returnDate,
-  travelers,
+  onRecheck,
 }: {
   pick: TierPick;
-  lang: TierLang;
-  quoteId: string;
+  lang: TermLang;
   formatPrice: (amount: number) => string;
-  origin: string;
-  destination: string;
-  departDate?: string;
-  returnDate?: string;
-  travelers: number;
+  onRecheck: () => void;
 }) {
   const copy = TIER_COPY[lang];
+  const term = TERM_COPY[lang];
   const { offer } = pick;
   const slices = Array.isArray(offer.slices) ? offer.slices : [];
-  const summary = `${offer.airline} · ${stopsText(offer, copy)}`;
-  const whatsHref = buildQuoteWhatsAppHref(
-    {
-      origin,
-      destination,
-      departDate,
-      returnDate,
-      travelers,
-      tier: pick.key,
-      priceLabel: formatPrice(offer.price),
-      flightSummary: summary,
-    },
-    { language: lang, quoteId },
-  );
+  const expired = isOfferExpired(offer);
   const bookUrl = `/book/${offer.id}${typeof window !== "undefined" ? window.location.search : ""}`;
-  const conditions = offer.conditions;
-  const deltaLabel =
-    pick.priceDelta > 0 ? `+${formatPrice(pick.priceDelta)} ${copy.vsCheapest}` : null;
-
   return (
-    <Card className="relative overflow-hidden rounded-2xl md:rounded-[26px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-xl">
-      <div className="p-4 md:p-5 space-y-3.5">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <span className="inline-flex shrink-0 items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.18em] text-white bg-blue-600 px-3.5 py-1.5 rounded-full leading-none shadow-xl">
-              {copy.names[pick.key]}
-            </span>
-            <div className="ml-auto text-right">
-              <p className="text-sm font-black text-white leading-tight">{offer.airline}</p>
-              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500">{offer.flightNumber}</p>
-            </div>
-          </div>
-          <div>
-            <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none">
-              {formatPrice(offer.price)}
-            </p>
-            {deltaLabel && (
-              <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-amber-400">{deltaLabel}</p>
-            )}
-          </div>
-        </div>
-
-        {pick.reasons.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {pick.reasons.map((reason) => (
-              <span key={reason} className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full">
-                {copy.reasons[reason]}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="space-y-4">
-          {slices.length > 0 ? (
-            slices.map((slice, index) => (
-              <div key={index} className="rounded-2xl bg-white/5 border border-white/5 p-4 space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400">
-                    {index === 0 ? copy.outbound : copy.return}
-                  </span>
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                    {formatSliceDay(slice.segments?.[0]?.departureTime)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl font-black text-white tracking-tighter">
-                    {formatSliceTime(slice.segments?.[0]?.departureTime)}
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-slate-600 shrink-0" />
-                  <span className="text-2xl font-black text-white tracking-tighter">
-                    {formatSliceTime(slice.segments?.[slice.segments.length - 1]?.arrivalTime)}
-                  </span>
-                  <span className="ml-auto text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    {formatDurationISO(slice.duration) || copy.notInformed}
-                  </span>
-                </div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                  {slice.originCode} → {slice.destinationCode} · {stopsText({ ...offer, slices: [slice] }, copy)}
-                </p>
-              </div>
-            ))
-          ) : (
-            <p className="text-xs font-medium text-slate-500">
-              {formatDurationISO(offer.duration) || copy.notInformed} · {stopsText(offer, copy)}
-            </p>
-          )}
-        </div>
-
-        <FlightBaggageHighlights flight={offer} compact />
-
-        <div className="space-y-1.5">
-          {conditions ? (
-            <>
-              <p className="text-[11px] font-bold text-slate-400">
-                {conditions.changeBeforeDeparture?.allowed ? copy.changeAllowed : copy.changeNotAllowed}
-              </p>
-              <p className="text-[11px] font-bold text-slate-400">
-                {conditions.refundBeforeDeparture?.allowed ? copy.refundAllowed : copy.refundNotAllowed}
-              </p>
-            </>
-          ) : (
-            <p className="text-[11px] font-bold text-slate-500">{copy.rulesNotInformed}</p>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <a
-            href={whatsHref}
-            target="_blank"
-            rel="noreferrer"
-            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-[0.2em] text-[11px] shadow-2xl shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-95"
-          >
-            <MessageCircle className="h-5 w-5" />
-            {copy.choose}
-          </a>
-          <Link href={bookUrl} className="block text-center text-[11px] font-black uppercase tracking-widest text-blue-400 hover:text-white transition-colors">
-            {copy.bookOnline}
-          </Link>
+    <article className="flex flex-col gap-2 overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-2.5 md:gap-3 md:px-4 md:py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span
+          className="rounded-[5px] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white"
+          style={{ backgroundColor: "#1E3A5F", boxShadow: "inset 0 -2px 0 #FA5F52" }}
+        >
+          {copy.names[pick.key]}
+        </span>
+        <div className="text-right">
+          <p className="text-sm font-black leading-tight text-white">{offer.airline}</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{offer.flightNumber}</p>
         </div>
       </div>
-    </Card>
+
+      <div className="flex items-end justify-between gap-3">
+        <BagPriceLines offer={offer} lang={lang} formatPrice={formatPrice} align="left" />
+        {pick.priceDelta > 0 ? (
+          <p className="text-right text-[11px] font-black uppercase tracking-widest text-amber-300">
+            +{formatPrice(pick.priceDelta)}
+            <span className="block font-bold normal-case tracking-normal text-slate-400">{copy.vsCheapest}</span>
+          </p>
+        ) : null}
+      </div>
+
+      {pick.reasons.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {pick.reasons.map((reason) => (
+            <span
+              key={reason}
+              className="rounded-[5px] border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-emerald-300"
+            >
+              {copy.reasons[reason]}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="space-y-1.5">
+        {slices.length > 0 ? (
+          slices.map((slice, i) => <SliceLine key={i} slice={slice} index={i} total={slices.length} lang={lang} />)
+        ) : (
+          <p className="text-xs font-semibold text-slate-300">
+            {formatDurationISO(offer.duration) || term.confirm} · {stopsText(offer, lang)}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-0.5 text-[11px] font-semibold text-slate-300">
+        <p>
+          {term.carryOn(sumBaggageType(offer, "carry_on"))} · {term.checkedBag(sumBaggageType(offer, "checked"))}
+        </p>
+        <p>{rulesText(offer, lang)}</p>
+        {expired ? <p className="font-black uppercase tracking-widest text-rose-300">{term.expired}</p> : null}
+      </div>
+
+      <div className="mt-auto space-y-2 pt-1">
+        {expired ? (
+          <button
+            type="button"
+            onClick={onRecheck}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[5px] px-3 text-[11px] font-black uppercase tracking-widest text-white focus-visible:ring-2 focus-visible:ring-white/70"
+            style={{ backgroundColor: "#7C2D12" }}
+          >
+            {term.recheck}
+          </button>
+        ) : (
+          <Link
+            href={bookUrl}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            {copy.choose}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        )}
+      </div>
+    </article>
   );
 }
 
 export default function SearchResults() {
-  const [, setLocation] = useLocation();
   const searchString = useSearch();
-  const { t, language } = useI18n();
+  const { language } = useI18n();
+  const lang = termLang(language);
+  const term = TERM_COPY[lang];
   const searchParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
 
-  // URL State
   const tripType = searchParams.get("tripType");
   const legsRaw = searchParams.get("legs");
   const isRoundTrip = !!searchParams.get("returnDate");
-
-  // Memoized Helpers
   const isMultiCity = tripType === "multi-city" && !!legsRaw;
 
   const multiCityLegs = useMemo(() => {
@@ -415,62 +267,68 @@ export default function SearchResults() {
     }
   }, [isMultiCity, legsRaw]);
 
-  const params: FlightSearchQuery = useMemo(() => (isMultiCity ? {
-    origin: multiCityLegs[0]?.origin || "",
-    destination: multiCityLegs[0]?.destination || "",
-    date: multiCityLegs[0]?.date || "",
-    passengers: searchParams.get("passengers") || "1",
-    adults: searchParams.get("adults") || "1",
-    children: searchParams.get("children") || "0",
-    infants: searchParams.get("infants") || "0",
-    cabinClass: searchParams.get("cabinClass") || "economy",
-    tripType: "multi-city",
-    legs: legsRaw || undefined,
-  } : {
-    origin: searchParams.get("origin") || "",
-    destination: searchParams.get("destination") || "",
-    date: searchParams.get("date") || "",
-    passengers: searchParams.get("passengers") || "1",
-    adults: searchParams.get("adults") || "1",
-    children: searchParams.get("children") || "0",
-    infants: searchParams.get("infants") || "0",
-    cabinClass: searchParams.get("cabinClass") || "economy",
-    returnDate: searchParams.get("returnDate") || undefined,
-    tripType: searchParams.get("tripType") || "one-way",
-  }), [isMultiCity, multiCityLegs, searchParams, legsRaw]);
+  const params: FlightSearchQuery = useMemo(
+    () =>
+      isMultiCity
+        ? {
+            origin: multiCityLegs[0]?.origin || "",
+            destination: multiCityLegs[0]?.destination || "",
+            date: multiCityLegs[0]?.date || "",
+            passengers: searchParams.get("passengers") || "1",
+            adults: searchParams.get("adults") || "1",
+            children: searchParams.get("children") || "0",
+            infants: searchParams.get("infants") || "0",
+            cabinClass: searchParams.get("cabinClass") || "economy",
+            tripType: "multi-city",
+            legs: legsRaw || undefined,
+          }
+        : {
+            origin: searchParams.get("origin") || "",
+            destination: searchParams.get("destination") || "",
+            date: searchParams.get("date") || "",
+            passengers: searchParams.get("passengers") || "1",
+            adults: searchParams.get("adults") || "1",
+            children: searchParams.get("children") || "0",
+            infants: searchParams.get("infants") || "0",
+            cabinClass: searchParams.get("cabinClass") || "economy",
+            returnDate: searchParams.get("returnDate") || undefined,
+            tripType: searchParams.get("tripType") || "one-way",
+          },
+    [isMultiCity, multiCityLegs, searchParams, legsRaw],
+  );
 
-  // Data Loading
-  const { data: flights, isLoading, isFetching } = useFlightSearch(params);
+  const hasQuery = !!(params.origin && params.destination && params.date);
+  const { data: flights, isLoading, isFetching, isError, error, refetch } = useFlightSearch(params);
 
-  // Component State
-  const [showAnimation, setShowAnimation] = useState(true);
   const [selectedOutboundKey, setSelectedOutboundKey] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("cheapest");
-  const [selectedStops, setSelectedStops] = useState<Set<string>>(new Set());
+  const [stopsFilter, setStopsFilter] = useState<StopsFilter>("all");
   const [selectedAirlines, setSelectedAirlines] = useState<Set<string>>(new Set());
   const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
+  const [checkedOnly, setCheckedOnly] = useState(false);
+  const [flexibleOnly, setFlexibleOnly] = useState(false);
+  const [timeBucket, setTimeBucket] = useState<TimeBucket>("any");
   const [showAllOffers, setShowAllOffers] = useState(false);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const focusedIndexRef = useRef(0);
 
   const priceLocale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
-
-  // Animation Control
   const searchKey = useMemo(() => JSON.stringify(params), [params]);
+
   useEffect(() => {
-    setShowAnimation(true);
     setSelectedOutboundKey(null);
     setShowAllOffers(false);
+    setCompareIds([]);
+    setCompareOpen(false);
+    setExpandedId(null);
   }, [searchKey]);
 
-  useEffect(() => {
-    if (!isLoading && !isFetching && showAnimation) {
-      const timer = setTimeout(() => setShowAnimation(false), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [isLoading, isFetching, showAnimation]);
+  const isSearching = hasQuery && (isLoading || isFetching) && !flights;
 
-  const isSearching = isLoading || isFetching || showAnimation;
-
-  // Derived Values
   const priceExtents = useMemo(() => {
     if (!flights || flights.length === 0) return { min: 0, max: 10000 };
     const prices = flights.map((f) => f.price);
@@ -483,7 +341,7 @@ export default function SearchResults() {
   }, [flights]);
 
   const defaultValues = useMemo(() => {
-    const parseDate = (d: any) => {
+    const parseDate = (d: string | undefined) => {
       if (!d) return undefined;
       const parsed = parseISO(d);
       return isValid(parsed) ? parsed : undefined;
@@ -497,387 +355,527 @@ export default function SearchResults() {
       date: parseDate(date),
       returnDate: parseDate(returnDate),
       tripType: params.tripType || (isRoundTrip ? "round-trip" : "one-way"),
-      legs: isMultiCity ? multiCityLegs.map((l: any) => ({ ...l, date: parseDate(l.date) })) : undefined,
+      legs: isMultiCity
+        ? multiCityLegs.map((l: { origin: string; destination: string; date: string }) => ({
+            ...l,
+            date: parseDate(l.date),
+          }))
+        : undefined,
     };
   }, [params, isRoundTrip, isMultiCity, multiCityLegs]);
 
-  // Common sorting logic
-  const compareFlights = useCallback((a: any, b: any) => {
-    switch (sortBy) {
-      case "cheapest": return a.price - b.price;
-      case "fastest": return parseDurationToMinutes(a.duration) - parseDurationToMinutes(b.duration);
-      case "best": return (a.price * 0.6 + parseDurationToMinutes(a.duration) * 0.4) - (b.price * 0.6 + parseDurationToMinutes(b.duration) * 0.4);
-      default: return 0;
-    }
-  }, [sortBy]);
+  const compareFlights = useCallback(
+    (a: FlightOffer, b: FlightOffer) => {
+      switch (sortBy) {
+        case "cheapest":
+          return a.price - b.price;
+        case "fastest":
+          return parseDurationToMinutes(a.slices?.[0]?.duration || a.duration) - parseDurationToMinutes(b.slices?.[0]?.duration || b.duration);
+        case "earliest-departure":
+          return timeValue(a.slices?.[0]?.segments?.[0]?.departureTime || a.departureTime) - timeValue(b.slices?.[0]?.segments?.[0]?.departureTime || b.departureTime);
+        case "earliest-arrival":
+          return timeValue(a.slices?.[0]?.segments?.[a.slices[0].segments.length - 1]?.arrivalTime || a.arrivalTime) - timeValue(b.slices?.[0]?.segments?.[b.slices[0].segments.length - 1]?.arrivalTime || b.arrivalTime);
+        case "best":
+        default:
+          return (
+            a.price * 0.6 + parseDurationToMinutes(a.slices?.[0]?.duration || a.duration) * 0.4 -
+            (b.price * 0.6 + parseDurationToMinutes(b.slices?.[0]?.duration || b.duration) * 0.4)
+          );
+      }
+    },
+    [sortBy],
+  );
 
-  // Filter Logic
   const filteredAndSortedFlights = useMemo(() => {
     if (!flights) return [];
-    let filtered = flights.filter((flight) => {
-      if (selectedStops.size > 0 && !selectedStops.has(getStopsBucket(flight.stops))) return false;
+    const filtered = flights.filter((flight) => {
+      const stops = offerStops(flight);
+      if (stopsFilter === "direct" && stops !== 0) return false;
+      if (stopsFilter === "up-to-1" && stops > 1) return false;
+      if (stopsFilter === "2plus" && stops < 2) return false;
       if (selectedAirlines.size > 0 && !selectedAirlines.has(flight.airline)) return false;
       if (priceRange && (flight.price < priceRange[0] || flight.price > priceRange[1])) return false;
+      if (checkedOnly && !offerHasCheckedBag(flight)) return false;
+      if (flexibleOnly && !offerIsFlexible(flight)) return false;
+      if (!inTimeBucket(flight, timeBucket)) return false;
       return true;
     });
-    return filtered.sort(compareFlights);
-  }, [flights, selectedStops, selectedAirlines, priceRange, compareFlights]);
+    return [...filtered].sort(compareFlights);
+  }, [flights, stopsFilter, selectedAirlines, priceRange, checkedOnly, flexibleOnly, timeBucket, compareFlights]);
 
-  // P0-1: funil de 3 opções sobre a lista filtrada/ordenada.
-  const tiers = useMemo(() => selectTiers(filteredAndSortedFlights), [filteredAndSortedFlights]);
-  const tierLangValue = tierLang(language);
+  /* An expired fare is never a tier: tiers come only from offers still
+     valid; expired rows stay in the full list, struck, with recheck. */
+  const tiers = useMemo(
+    () => selectTiers(filteredAndSortedFlights.filter((f) => !isOfferExpired(f))),
+    [filteredAndSortedFlights],
+  );
   const travelersCount = Number(params.adults || 1) + Number(params.children || 0) + Number(params.infants || 0);
-  // Um ID de cotação por tier, estável durante a busca (P0-3).
-  const tierQuoteIds = useMemo(() => {
-    const ids: Record<string, string> = {};
-    (["economica", "custo-beneficio", "conforto"] as QuoteTierKey[]).forEach((key) => {
-      ids[key] = generateQuoteId();
-    });
-    return ids;
-  }, [searchKey]);
 
-  const getOutboundKey = useCallback((flight: any) => {
+  const getOutboundKey = useCallback((flight: FlightOffer) => {
     if (!flight.slices?.[0]) return flight.id;
-    return flight.slices[0].segments.map((seg: any) => `${seg.flightNumber}-${seg.departureTime}`).join("|");
+    return flight.slices[0].segments.map((seg) => `${seg.flightNumber}-${seg.departureTime}`).join("|");
   }, []);
 
   const offerMatrix = useMemo(() => {
     if (!isRoundTrip || !flights?.length) return null;
-    const outboundMap = new Map<string, any>();
-    flights.forEach(f => {
+    const outboundMap = new Map<string, { offer: FlightOffer; lowestPrice: number }>();
+    flights.forEach((f) => {
       if (!f.slices || f.slices.length < 2) return;
       const obKey = getOutboundKey(f);
-      if (!outboundMap.has(obKey) || f.price < outboundMap.get(obKey).lowestPrice) {
-        outboundMap.set(obKey, { slice: f.slices[0], airline: f.airline, logoUrl: f.logoUrl, lowestPrice: f.price, offer: f });
+      const existing = outboundMap.get(obKey);
+      if (!existing || f.price < existing.lowestPrice) {
+        outboundMap.set(obKey, { offer: f, lowestPrice: f.price });
       }
     });
-    return { outboundMap };
+    return outboundMap.size > 0 ? { outboundMap } : null;
   }, [flights, isRoundTrip, getOutboundKey]);
 
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (selectedStops.size > 0) count++;
-    if (selectedAirlines.size > 0) count++;
-    if (priceRange && (priceRange[0] > priceExtents.min || priceRange[1] < priceExtents.max)) count++;
-    return count;
-  }, [selectedStops, selectedAirlines, priceRange, priceExtents]);
+  const activeFilterCount =
+    (stopsFilter !== "all" ? 1 : 0) +
+    (selectedAirlines.size > 0 ? 1 : 0) +
+    (priceRange && (priceRange[0] > priceExtents.min || priceRange[1] < priceExtents.max) ? 1 : 0) +
+    (checkedOnly ? 1 : 0) +
+    (flexibleOnly ? 1 : 0) +
+    (timeBucket !== "any" ? 1 : 0);
 
-  const toggleSetItem = useCallback(<T,>(setter: React.Dispatch<React.SetStateAction<Set<T>>>, item: T) => {
-    setter(prev => {
-      const next = new Set(prev);
-      if (next.has(item)) next.delete(item); else next.add(item);
-      return next;
-    });
+  const clearFilters = useCallback(() => {
+    setStopsFilter("all");
+    setSelectedAirlines(new Set());
+    setPriceRange(null);
+    setCheckedOnly(false);
+    setFlexibleOnly(false);
+    setTimeBucket("any");
   }, []);
 
-  const formatPrice = (amount: number) => {
-    const currency = flights?.[0]?.currency || "USD";
-    return new Intl.NumberFormat(priceLocale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
-  };
+  const formatPrice = useCallback(
+    (amount: number) => {
+      const currency = flights?.[0]?.currency || "USD";
+      return new Intl.NumberFormat(priceLocale, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(amount);
+    },
+    [flights, priceLocale],
+  );
+
+  const toggleCompare = useCallback(
+    (offer: FlightOffer) => {
+      setCompareNotice(null);
+      setCompareIds((prev) => {
+        if (prev.includes(offer.id)) return prev.filter((id) => id !== offer.id);
+        if (prev.length >= 4) {
+          setCompareNotice(term.compareFull);
+          return prev;
+        }
+        return [...prev, offer.id];
+      });
+    },
+    [term.compareFull],
+  );
+
+  const compareOffers = useMemo(
+    () => compareIds.map((id) => (flights || []).find((f) => f.id === id)).filter((f): f is FlightOffer => !!f),
+    [compareIds, flights],
+  );
+
+  const visibleList = useMemo(() => {
+    if (offerMatrix && selectedOutboundKey) {
+      return filteredAndSortedFlights.filter((f) => getOutboundKey(f) === selectedOutboundKey);
+    }
+    return filteredAndSortedFlights;
+  }, [filteredAndSortedFlights, offerMatrix, selectedOutboundKey, getOutboundKey]);
+
+  /* Keyboard: J/K move, Enter detail, C compare, Esc close.
+     Ignored while typing in a field. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+        if (e.key !== "Escape") return;
+      }
+      if (e.key === "Escape") {
+        setCompareOpen(false);
+        setExpandedId(null);
+        return;
+      }
+      if (!showAllOffers && tiers.length > 0) return;
+      const list = visibleList;
+      if (list.length === 0) return;
+      const key = e.key.toLowerCase();
+      if (key === "j" || key === "k") {
+        e.preventDefault();
+        const next = Math.min(list.length - 1, Math.max(0, focusedIndexRef.current + (key === "j" ? 1 : -1)));
+        focusedIndexRef.current = next;
+        rowRefs.current.get(list[next].id)?.focus();
+      } else if (key === "enter" && target?.dataset?.offerId) {
+        const offer = list.find((f) => f.id === target.dataset.offerId);
+        if (offer) setExpandedId((prev) => (prev === offer.id ? null : offer.id));
+      } else if (key === "c" && target?.dataset?.offerId) {
+        const offer = list.find((f) => f.id === target.dataset.offerId);
+        if (offer) toggleCompare(offer);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visibleList, showAllOffers, tiers.length, toggleCompare]);
 
   const showTwoStepFlow = isRoundTrip && offerMatrix !== null;
+  const summaryRoute = params.origin && params.destination ? `${params.origin} → ${params.destination}` : term.confirm;
+  const summaryDates = [params.date, params.returnDate].filter(Boolean).join(" · ") || term.confirm;
 
-  return (
-    <div className="min-h-screen bg-slate-950 selection:bg-blue-500/30">
-      <SEO title="Search Results | Michels Travel" path="/search" noindex={true} />
-      
-      {/* Background Gradients */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px]" />
+  const filterRail = (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-white">
+          <Filter className="h-4 w-4 text-sky-300" aria-hidden /> {term.filters}
+          {activeFilterCount > 0 ? (
+            <span className="rounded-[5px] bg-blue-700 px-1.5 py-0.5 text-[10px] font-black text-white">{activeFilterCount}</span>
+          ) : null}
+        </h2>
+        {activeFilterCount > 0 ? (
+          <button type="button" onClick={clearFilters} className="min-h-9 text-[10px] font-black uppercase tracking-widest text-sky-300 hover:text-white">
+            {term.clearFilters}
+          </button>
+        ) : null}
       </div>
 
-      <div className="relative z-50 w-full mb-6 md:mb-10 pt-4 md:pt-8">
-        <div className="container mx-auto max-w-7xl px-2 md:px-4">
-          <div className="bg-slate-900/40 backdrop-blur-3xl border border-white/10 rounded-[24px] md:rounded-[40px] shadow-2xl p-0.5 md:p-1 overflow-hidden transition-all hover:bg-slate-900/60">
-            <FlightSearchForm defaultValues={defaultValues as any} isCompact={true} className="shadow-none border-none !bg-transparent" />
-          </div>
+      <div className="space-y-2">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{term.stopsLabel}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", term.allStops],
+              ["direct", term.nonstop],
+              ["up-to-1", term.upToOneStop],
+              ["2plus", term.twoPlusStops],
+            ] as Array<[StopsFilter, string]>
+          ).map(([value, label]) => (
+            <FilterChip key={value} active={stopsFilter === value} onClick={() => setStopsFilter(value)}>
+              {label}
+            </FilterChip>
+          ))}
         </div>
       </div>
 
-      <div className="relative z-10 container mx-auto max-w-7xl px-4 py-4 md:py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          {/* Filters Sidebar */}
-          <aside className="hidden lg:block lg:col-span-3 space-y-8">
-            <div className="sticky top-[140px] bg-slate-900/60 backdrop-blur-3xl rounded-[32px] border border-white/10 p-6 shadow-2xl">
-              <div className="flex items-center justify-between mb-8">
-                <h3 className="text-xs font-black uppercase tracking-[0.3em] text-white flex items-center gap-3">
-                  <Filter className="h-4 w-4 text-blue-500" />
-                  {t("results.filters") || "Filters"}
-                </h3>
-                {activeFilterCount > 0 && (
-                  <button onClick={() => { setSelectedStops(new Set()); setSelectedAirlines(new Set()); setPriceRange(null); }} className="text-[10px] font-black uppercase tracking-widest text-blue-400 hover:text-white transition-colors">
-                    {t("results.clear_filters")}
-                  </button>
-                )}
-              </div>
+      <div className="flex flex-wrap gap-1.5">
+        <FilterChip active={checkedOnly} onClick={() => setCheckedOnly((v) => !v)}>
+          {term.checkedIncludedFilter}
+        </FilterChip>
+        <FilterChip active={flexibleOnly} onClick={() => setFlexibleOnly((v) => !v)}>
+          {term.flexibleFilter}
+        </FilterChip>
+      </div>
 
-              <div className="space-y-10">
-                <div className="space-y-6">
-                  <div className="flex justify-between items-center">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t("results.price_range")}</p>
-                    <Badge variant="outline" className="bg-blue-500/10 border-blue-500/20 text-blue-400 text-[10px] font-black">{formatPrice(priceRange?.[1] || priceExtents.max)}</Badge>
-                  </div>
-                  <Slider 
-                    min={priceExtents.min} 
-                    max={priceExtents.max} 
-                    value={priceRange || [priceExtents.min, priceExtents.max]} 
-                    onValueChange={v => setPriceRange([v[0], v[1]])} 
-                    className="!py-4"
-                  />
-                  <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
-                    <span>{formatPrice(priceRange?.[0] || priceExtents.min)}</span>
-                    <span>{formatPrice(priceRange?.[1] || priceExtents.max)}</span>
-                  </div>
-                </div>
+      <div className="space-y-2">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{term.departureTime}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["any", term.anyTime],
+              ["morning", term.morning],
+              ["afternoon", term.afternoon],
+              ["evening", term.evening],
+              ["night", term.night],
+            ] as Array<[TimeBucket, string]>
+          ).map(([value, label]) => (
+            <FilterChip key={value} active={timeBucket === value} onClick={() => setTimeBucket(value)}>
+              {label}
+            </FilterChip>
+          ))}
+        </div>
+      </div>
 
-                <div className="space-y-6">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t("results.airlines_filter")}</p>
-                  <div className="flex flex-col gap-4">
-                    {uniqueAirlines.map(airline => (
-                      <label key={airline} className="flex items-center gap-3 cursor-pointer group hover:opacity-80 transition-opacity">
-                        <div className="relative flex items-center justify-center">
-                           <input 
-                             type="checkbox" 
-                             checked={selectedAirlines.has(airline)} 
-                             onChange={() => toggleSetItem(setSelectedAirlines, airline)}
-                             className="peer h-6 w-6 rounded-xl border-2 border-white/5 bg-slate-950 checked:bg-blue-600 checked:border-blue-600 transition-all cursor-pointer appearance-none shadow-xl"
-                           />
-                           <CheckCircle2 className="absolute h-4 w-4 text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity" />
-                        </div>
-                        <span className="text-xs font-black text-slate-300 uppercase tracking-widest truncate">{airline}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
+      {flights && flights.length > 0 ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{term.priceRange}</p>
+            <span className="text-[11px] font-black tabular-nums text-white">{formatPrice(priceRange?.[1] ?? priceExtents.max)}</span>
+          </div>
+          <Slider
+            min={priceExtents.min}
+            max={priceExtents.max}
+            value={priceRange || [priceExtents.min, priceExtents.max]}
+            onValueChange={(v) => setPriceRange([v[0], v[1]])}
+            aria-label={term.priceRange}
+          />
+          <div className="flex justify-between text-[10px] font-bold tabular-nums text-slate-400">
+            <span>{formatPrice(priceRange?.[0] ?? priceExtents.min)}</span>
+            <span>{formatPrice(priceRange?.[1] ?? priceExtents.max)}</span>
+          </div>
+        </div>
+      ) : null}
+
+      {uniqueAirlines.length > 0 ? (
+        <fieldset className="space-y-2">
+          <legend className="text-[10px] font-black uppercase tracking-widest text-slate-400">{term.airlines}</legend>
+          <div className="space-y-1">
+            {uniqueAirlines.map((airline) => (
+              <label key={airline} className="flex min-h-9 cursor-pointer items-center gap-2.5 text-xs font-bold text-slate-200 hover:text-white">
+                <input
+                  type="checkbox"
+                  checked={selectedAirlines.has(airline)}
+                  onChange={() =>
+                    setSelectedAirlines((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(airline)) next.delete(airline);
+                      else next.add(airline);
+                      return next;
+                    })
+                  }
+                  className="h-5 w-5 shrink-0 cursor-pointer rounded-[5px] accent-[#FA5F52]"
+                />
+                <span className="truncate">{airline}</span>
+                <span className="ml-auto text-[10px] tabular-nums text-slate-400">
+                  {(flights || []).filter((f) => f.airline === airline).length}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-950">
+      <SEO title="Search Results | Michels Travel" path="/search" noindex={true} />
+      <div className="mx-auto w-full max-w-7xl px-2 pb-24 pt-2 sm:px-4 md:pb-10 md:pt-5">
+        <div className="overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60">
+          <FlightSearchForm defaultValues={defaultValues as never} isCompact={true} className="border-none !bg-transparent shadow-none" />
+        </div>
+
+        <div className="mt-2 space-y-2 md:mt-3 md:space-y-3">
+          <SectorHook sector="search" lang={lang} />
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-2.5 sm:px-4">
+            <h1 className="text-base font-black tracking-tight text-white sm:text-lg">
+              {summaryRoute}
+              <span className="ml-2 text-xs font-bold tabular-nums text-slate-300">{summaryDates}</span>
+            </h1>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
+              {travelersCount} pax · {params.cabinClass || term.confirm}
+            </span>
+            {!isSearching && hasQuery && !isError ? (
+              <span className="text-[11px] font-black uppercase tracking-widest text-emerald-300">
+                {term.resultsCount(filteredAndSortedFlights.length)}
+              </span>
+            ) : null}
+            <div className="ml-auto flex items-center gap-2">
+              <SortSelect
+                label={term.sort}
+                value={sortBy}
+                onChange={(v) => setSortBy(v as SortOption)}
+                options={[
+                  { value: "best", label: term.sortBest },
+                  { value: "cheapest", label: term.sortCheapest },
+                  { value: "fastest", label: term.sortFastest },
+                  { value: "earliest-departure", label: term.sortEarliestDeparture },
+                  { value: "earliest-arrival", label: term.sortEarliestArrival },
+                ]}
+              />
             </div>
-          </aside>
+          </div>
 
-          {/* Results Main Section */}
-          <main className="lg:col-span-9">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center whitespace-nowrap text-[9px] font-black uppercase tracking-[0.25em] text-blue-400 px-3.5 py-1.5 bg-blue-500/10 border border-blue-500/20 rounded-full leading-none shadow-xl shadow-blue-500/5">
-                    {t("results.senior_badge")}
-                  </span>
-                  {flights && flights.length > 0 && (
-                    <span className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-emerald-400 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
-                       <TrendingDown className="h-3 w-3" />
-                       {t("results.filter_active")}
+          <p className="flex items-start gap-2 px-1 text-[11px] font-medium leading-relaxed text-slate-400">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden />
+            <span>
+              {term.transparency} <span className="hidden sm:inline">{term.keyboardHint}</span>
+            </span>
+          </p>
+
+          {!hasQuery ? (
+            <StatePanel kind="empty" title={term.completeSearch} detail={term.completeSearchDetail} />
+          ) : isSearching ? (
+            <SkeletonRows lang={lang} />
+          ) : isError ? (
+            <StatePanel
+              kind="error"
+              title={term.errorTitle}
+              detail={
+                /* Never dump a raw provider/validation payload at the
+                   client: short plain messages pass, anything long or
+                   JSON-shaped becomes the honest generic line. */
+                error instanceof Error && error.message.length <= 160 && !error.message.trimStart().startsWith("[")
+                  ? error.message
+                  : term.emptyDetail
+              }
+              onRetry={() => void refetch()}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 lg:gap-3">
+              <aside className="order-2 lg:order-1 lg:col-span-3">
+                <div className="rounded-[5px] border border-white/10 bg-slate-900/60 px-2.5 py-2.5 sm:px-4 lg:sticky lg:top-3">
+                  {filterRail}
+                </div>
+              </aside>
+
+              <main className="order-1 min-w-0 space-y-2 lg:order-2 lg:col-span-9 lg:space-y-3">
+                {compareNotice ? (
+                  <p role="alert" className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
+                    {compareNotice}
+                  </p>
+                ) : null}
+
+                {compareIds.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-[5px] border border-white/15 bg-slate-950/70 px-3 py-2">
+                    <span className="text-[11px] font-black uppercase tracking-widest text-white">
+                      {term.compareTitle(compareIds.length)}
                     </span>
-                  )}
-                </div>
-                <h1 className="text-2xl md:text-4xl font-black text-white tracking-tighter leading-tight">
-                  {filteredAndSortedFlights.length} {filteredAndSortedFlights.length === 1 ? t("results.option") : t("results.options")} {t("results.found")}
-                </h1>
-              </div>
-              
-              {!isSearching && (
-                <div className="flex items-center gap-3">
-                  <Sheet>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button variant="outline" className="lg:hidden h-12 rounded-2xl border-white/10 bg-slate-900/60 text-[10px] font-black uppercase tracking-widest text-white gap-2">
-                          <Filter className="h-4 w-4 text-blue-400" />
-                          {t("results.filters")}
-                          {activeFilterCount > 0 && <Badge className="ml-1 bg-blue-600 h-5 w-5 p-0 flex items-center justify-center rounded-full">{activeFilterCount}</Badge>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[calc(100vw-2rem)] p-6 bg-slate-950/95 backdrop-blur-3xl border-white/10 rounded-[32px] shadow-2xl">
-                         <div className="space-y-8">
-                            <div className="flex justify-between items-center">
-                              <h3 className="text-sm font-black uppercase tracking-widest text-white">Filtros</h3>
-                              {activeFilterCount > 0 && (
-                                <button onClick={() => { setSelectedStops(new Set()); setSelectedAirlines(new Set()); setPriceRange(null); }} className="text-[10px] font-black uppercase tracking-widest text-blue-400">Limpar</button>
-                              )}
-                            </div>
-                            <div className="space-y-6">
-                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Preço Máximo</p>
-                              <Slider 
-                                min={priceExtents.min} 
-                                max={priceExtents.max} 
-                                value={priceRange || [priceExtents.min, priceExtents.max]} 
-                                onValueChange={v => setPriceRange([v[0], v[1]])} 
-                              />
-                              <div className="flex justify-between text-[10px] font-black text-slate-400">
-                                <span>{formatPrice(priceRange?.[0] || priceExtents.min)}</span>
-                                <span>{formatPrice(priceRange?.[1] || priceExtents.max)}</span>
-                              </div>
-                            </div>
-                         </div>
-                      </PopoverContent>
-                    </Popover>
-                  </Sheet>
-
-                  <div className="flex items-center gap-4 bg-slate-900/60 p-1 rounded-2xl border border-white/5 shadow-2xl">
-                    <select 
-                      value={sortBy} 
-                      onChange={e => setSortBy(e.target.value as SortOption)} 
-                      className="h-10 md:h-12 rounded-xl bg-transparent px-4 md:px-6 text-[10px] font-black uppercase tracking-widest text-white focus:outline-none transition-all cursor-pointer min-w-[140px] md:min-w-[200px]"
+                    <span className="text-[11px] font-medium text-slate-400">{term.compareHint}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCompareOpen((v) => !v)}
+                      aria-expanded={compareOpen}
+                      className="ml-auto min-h-9 rounded-[5px] bg-blue-700 px-3 text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-600"
                     >
-                      <option value="cheapest" className="bg-slate-950">{t("results.sort_cheapest")}</option>
-                      <option value="fastest" className="bg-slate-950">{t("results.sort_fastest")}</option>
-                      <option value="best" className="bg-slate-950">{t("results.sort_best")}</option>
-                    </select>
+                      {compareOpen ? term.close : term.compare}
+                    </button>
                   </div>
-                </div>
-              )}
-            </div>
-
-            <AnimatePresence mode="wait">
-              {isSearching && (
-                <div className="flex flex-col items-center justify-center min-h-[600px] w-full py-32 space-y-8">
-                  <div className="h-12 w-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
-                  <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 animate-pulse">Iniciando Protocolo de Busca...</p>
-                  <FlightSearchProgress 
-                    origin={params.origin || "---"} 
-                    destination={params.destination || "---"} 
+                ) : null}
+                {compareOpen && compareOffers.length > 0 ? (
+                  <CompareOffers
+                    offers={compareOffers}
+                    lang={lang}
+                    formatPrice={formatPrice}
+                    onClose={() => setCompareOpen(false)}
+                    onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+                    onClear={() => {
+                      setCompareIds([]);
+                      setCompareOpen(false);
+                    }}
                   />
-                </div>
-              )}
-            </AnimatePresence>
+                ) : null}
 
-            {!isSearching && (
-              <div className="space-y-8">
-                {/* Legal Info Card */}
-                <div className="relative overflow-hidden rounded-[32px] border border-blue-500/10 bg-blue-500/5 p-6 backdrop-blur-md mb-8">
-                   <div className="flex items-start gap-4">
-                      <div className="h-10 w-10 rounded-2xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center shrink-0">
-                         <Info className="h-5 w-5 text-blue-400" />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-blue-400 leading-none">{t("results.transparency_title")}</p>
-                        <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                          {t("results.transparency_desc")}
-                        </p>
-                      </div>
-                   </div>
-                </div>
-
-                {/* P0-1: funil de 3 opções — a apresentação única de venda. */}
-                {tiers.length > 0 && (
-                  <section className="mb-8 space-y-6 scroll-mt-[108px] md:scroll-mt-[124px]">
-                    <div className="pt-1">
-                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
-                        {TIER_COPY[tierLangValue].sectionTitle}
-                      </h2>
-                      <p className="mt-2 text-sm font-medium text-slate-400">
-                        {TIER_COPY[tierLangValue].sectionSubtitle}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {tiers.map((pick) => (
-                        <TierOptionCard
-                          key={pick.key}
-                          pick={pick}
-                          lang={tierLangValue}
-                          quoteId={tierQuoteIds[pick.key]}
-                          formatPrice={formatPrice}
-                          origin={params.origin || ""}
-                          destination={params.destination || ""}
-                          departDate={params.date}
-                          returnDate={params.returnDate}
-                          travelers={travelersCount}
-                        />
-                      ))}
-                    </div>
-                    {filteredAndSortedFlights.length > 0 && (
-                      <div className="flex justify-center">
-                        <Button
-                          variant="outline"
-                          onClick={() => setShowAllOffers((v) => !v)}
-                          className="h-12 rounded-2xl border-white/10 bg-slate-900/60 text-[10px] font-black uppercase tracking-widest text-white px-8"
-                        >
-                          {showAllOffers
-                            ? TIER_COPY[tierLangValue].showTiersOnly
-                            : TIER_COPY[tierLangValue].showAll(filteredAndSortedFlights.length)}
-                        </Button>
-                      </div>
-                    )}
-                  </section>
-                )}
-
-                {/* Lista completa: abaixo dos 3 cards, por alternância. */}
-                {(showAllOffers || tiers.length === 0) && (<>
-                {showTwoStepFlow && !selectedOutboundKey ? (
-                  Array.from(offerMatrix!.outboundMap.entries()).map(([k, o]) => (
-                    <Card 
-                      key={k} 
-                      className="group relative overflow-hidden rounded-[40px] border border-white/5 bg-slate-900/40 backdrop-blur-3xl shadow-2xl transition-all duration-500 hover:bg-slate-900/60 hover:-translate-y-1 cursor-pointer"
-                      onClick={() => setSelectedOutboundKey(k)}
+                {flights && flights.length === 0 ? (
+                  <StatePanel kind="empty" title={term.emptyTitle} detail={term.emptyDetail} onRetry={() => void refetch()} />
+                ) : filteredAndSortedFlights.length === 0 ? (
+                  <div className="space-y-2">
+                    <StatePanel kind="empty" title={term.filteredTitle} detail={term.filteredDetail} />
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="min-h-10 rounded-[5px] border border-white/15 bg-white/5 px-4 text-[11px] font-black uppercase tracking-widest text-white hover:bg-white/10"
                     >
-                      <div className="flex flex-col md:flex-row">
-                        <div className="flex-1 p-8 md:p-10">
-                          <div className="flex items-center gap-8">
-                            <div className="h-20 w-20 bg-white/5 backdrop-blur-md flex items-center justify-center rounded-[24px] border border-white/10 p-4 transition-all group-hover:scale-105 shadow-xl">
-                              <img src={o.logoUrl} alt={o.airline} className="h-full w-full object-contain" />
-                            </div>
-                             <div>
-                               <p className="text-2xl font-black text-white tracking-tight leading-none">{o.airline}</p>
-                               <div className="mt-4 flex items-center gap-6">
-                                  <span className="text-4xl font-black text-white tracking-tighter">{format(parseISO(o.slice.segments[0].departureTime), "HH:mm")}</span>
-                                  <ArrowRight className="h-5 w-5 text-slate-700" />
-                                  <span className="text-4xl font-black text-white tracking-tighter">{format(parseISO(o.slice.segments[o.slice.segments.length-1].arrivalTime), "HH:mm")}</span>
-                               </div>
-                               <p className="mt-3 text-[10px] font-black uppercase tracking-[0.3em] text-blue-400">{o.slice.originCode} <span className="text-slate-700 mx-2">→</span> {o.slice.destinationCode}</p>
-                               {/* P0-1: horários do trecho de volta já na escolha da ida. */}
-                               {o.offer.slices?.[1]?.segments?.[0] && (
-                                 <p className="mt-2 text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">
-                                   {t("results.return") || "Return"}: {formatSliceTime(o.offer.slices[1].segments[0].departureTime)} → {formatSliceTime(o.offer.slices[1].segments[o.offer.slices[1].segments.length - 1]?.arrivalTime)} · {formatSliceDay(o.offer.slices[1].segments[0].departureTime)}
-                                 </p>
-                               )}
-                             </div>
-                          </div>
-                        </div>
-                        <div className="w-full md:w-[280px] bg-white/5 backdrop-blur-md border-t md:border-t-0 md:border-l border-white/5 p-8 md:p-10 flex flex-col justify-center items-center md:items-end gap-6 shadow-inner">
-                          <div className="text-center md:text-right">
-                             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">{t("results.outboundFrom")}</p>
-                             <p className="text-3xl md:text-4xl font-black text-white tracking-tighter leading-none mt-1.5">{formatPrice(o.lowestPrice)}</p>
-                          </div>
-                          <Button className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-600/30 transition-all hover:scale-105 active:scale-95">
-                            SELECT OUTBOUND <ArrowRight className="ml-3 h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  ))
-                ) : showTwoStepFlow && selectedOutboundKey ? (
-                  <div className="space-y-8">
-                    <motion.div 
-                      initial={{ opacity: 0, y: -20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="bg-blue-600 p-8 rounded-[40px] shadow-2xl shadow-blue-600/20 text-white flex justify-between items-center"
-                    >
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-200">{t("results.outbound_selected")}</p>
-                        <h3 className="text-2xl md:text-3xl font-black mt-2 tracking-tight">{t("results.select_return")}</h3>
-                      </div>
-                      <Button variant="outline" onClick={() => setSelectedOutboundKey(null)} className="rounded-2xl border-white/20 bg-white/10 text-white hover:bg-white/20 font-black uppercase text-[10px] tracking-widest px-8 h-12 shadow-xl">{t("results.change_outbound")}</Button>
-                    </motion.div>
-                    {filteredAndSortedFlights.filter(f => getOutboundKey(f) === selectedOutboundKey).map(f => (
-                      <FlightCard key={f.id} flight={f} />
-                    ))}
+                      {term.clearFilters}
+                    </button>
                   </div>
-                ) : filteredAndSortedFlights.length > 0 ? (
-                  filteredAndSortedFlights.map(f => (
-                    <FlightCard key={f.id} flight={f} />
-                  ))
                 ) : (
-                  <Card className="p-24 text-center rounded-[50px] border-dashed border-2 border-white/5 bg-slate-900/20 backdrop-blur-xl">
-                    <AlertCircle className="h-16 w-16 text-slate-800 mx-auto mb-6" />
-                    <h3 className="text-2xl font-black text-white uppercase tracking-tight">{t("results.no_flights")}</h3>
-                    <p className="text-sm font-medium text-slate-500 mt-2 max-w-sm mx-auto">{t("results.no_flights_desc")}</p>
-                    <Button variant="ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="mt-8 text-blue-400 font-black uppercase tracking-widest text-[10px] hover:text-white">{t("results.adjust_search")}</Button>
-                  </Card>
-                )}
-                </>)}
-              </div>
-            )}
-          </main>
+                  <>
+                    {tiers.length > 0 ? (
+                      <section aria-label={TIER_COPY[lang].sectionTitle} className="space-y-2">
+                        <div className="px-1">
+                          <h2 className="text-lg font-black tracking-tight text-white sm:text-xl">{TIER_COPY[lang].sectionTitle}</h2>
+                          <p className="text-xs font-medium text-slate-400">{TIER_COPY[lang].sectionSubtitle}</p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                          {tiers.map((pick) => (
+                            <TierCard
+                              key={pick.key}
+                              pick={pick}
+                              lang={lang}
+                              formatPrice={formatPrice}
+                              onRecheck={() => void refetch()}
+                            />
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowAllOffers((v) => !v)}
+                          aria-expanded={showAllOffers}
+                          className="min-h-10 w-full rounded-[5px] border border-white/15 bg-slate-900/60 px-4 text-[11px] font-black uppercase tracking-widest text-white hover:bg-white/10 sm:w-auto"
+                        >
+                          {showAllOffers ? TIER_COPY[lang].showTiersOnly : TIER_COPY[lang].showAll(filteredAndSortedFlights.length)}
+                        </button>
+                      </section>
+                    ) : null}
 
+                    {(showAllOffers || tiers.length === 0) &&
+                      (showTwoStepFlow && !selectedOutboundKey ? (
+                        <div className="space-y-2">
+                          {Array.from(offerMatrix!.outboundMap.entries())
+                            .sort((a, b) => a[1].lowestPrice - b[1].lowestPrice)
+                            .map(([key, entry]) => (
+                              <article
+                                key={key}
+                                className="flex flex-col gap-3 rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-3 sm:px-4 lg:flex-row lg:items-center"
+                              >
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  <p className="text-sm font-black text-white">
+                                    {entry.offer.airline}{" "}
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{entry.offer.flightNumber}</span>
+                                  </p>
+                                  {entry.offer.slices?.[0] ? (
+                                    <SliceLine slice={entry.offer.slices[0]} index={0} total={2} lang={lang} />
+                                  ) : null}
+                                  {entry.offer.slices?.[1] ? (
+                                    <SliceLine slice={entry.offer.slices[1]} index={1} total={2} lang={lang} />
+                                  ) : null}
+                                  <p className="text-[11px] font-semibold text-slate-300">
+                                    {term.checkedBag(sumBaggageType(entry.offer, "checked"))} · {rulesText(entry.offer, lang)}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 items-end justify-between gap-3 lg:flex-col lg:items-end">
+                                  <div className="text-right">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{term.outbound}</p>
+                                    <p className="text-xl font-black tabular-nums leading-none text-white">{formatPrice(entry.lowestPrice)}</p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedOutboundKey(key)}
+                                    className="inline-flex min-h-10 items-center gap-1.5 rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+                                  >
+                                    {term.select} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                                  </button>
+                                </div>
+                              </article>
+                            ))}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {showTwoStepFlow && selectedOutboundKey ? (
+                            <div className="flex flex-wrap items-center gap-2 rounded-[5px] border border-white/10 bg-slate-900/60 px-3 py-2.5 sm:px-4">
+                              <span className="text-[11px] font-black uppercase tracking-widest text-white">
+                                {term.outbound} ✓ · {term.return}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedOutboundKey(null)}
+                                className="ml-auto min-h-9 rounded-[5px] border border-white/15 bg-white/5 px-3 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white/10"
+                              >
+                                {term.clear}
+                              </button>
+                            </div>
+                          ) : null}
+                          {visibleList.map((flight, index) => (
+                            <DenseOfferRow
+                              key={flight.id}
+                              offer={flight}
+                              lang={lang}
+                              formatPrice={formatPrice}
+                              compareChecked={compareIds.includes(flight.id)}
+                              onToggleCompare={toggleCompare}
+                              expanded={expandedId === flight.id}
+                              onToggleExpand={(offer) => setExpandedId((prev) => (prev === offer.id ? null : offer.id))}
+                              onRecheck={() => void refetch()}
+                              rowRef={(el) => {
+                                if (el) rowRefs.current.set(flight.id, el);
+                                else rowRefs.current.delete(flight.id);
+                                if (el && index === 0) focusedIndexRef.current = 0;
+                              }}
+                            />
+                          ))}
+                          {visibleList.length === 0 ? (
+                            <StatePanel kind="empty" title={term.filteredTitle} detail={term.filteredDetail} />
+                          ) : null}
+                        </div>
+                      ))}
+                  </>
+                )}
+              </main>
+            </div>
+          )}
         </div>
       </div>
     </div>
