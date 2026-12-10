@@ -48,10 +48,10 @@ const PHOTOS = {
 };
 
 const SAMPLE: SampleHotel[] = [
-  { id: "s1", name: "Hotel Central (AMOSTRA)", stars: 4, rating: 8.7, area: "Centro (AMOSTRA)", distanceKm: 0.8, breakfast: true, freeCancellation: true, totalSample: 612, photo: PHOTOS.rio, amenities: ["wifi", "pool", "gym", "restaurant"], rooms: [{ name: "Quarto casal (AMOSTRA)", refundable: true, breakfast: true }, { name: "Quarto casal econômico (AMOSTRA)", refundable: false, breakfast: false }] },
-  { id: "s2", name: "Hotel Vista Mar (AMOSTRA)", stars: 5, rating: 9.1, area: "Praia (AMOSTRA)", distanceKm: 3.2, breakfast: true, freeCancellation: null, totalSample: 980, photo: PHOTOS.carnival, amenities: ["wifi", "pool", "parking", "restaurant"], rooms: [{ name: "Suíte vista mar (AMOSTRA)", refundable: null, breakfast: true }] },
-  { id: "s3", name: "Hotel Econômico (AMOSTRA)", stars: 3, rating: 7.9, area: "Aeroporto (AMOSTRA)", distanceKm: 1.5, breakfast: false, freeCancellation: true, totalSample: 340, photo: PHOTOS.hero, amenities: ["wifi", "parking"], rooms: [{ name: "Quarto twin (AMOSTRA)", refundable: true, breakfast: false }] },
-  { id: "s4", name: "Hotel Jardim (AMOSTRA)", stars: 4, rating: null, area: "Bairro alto (AMOSTRA)", distanceKm: null, breakfast: null, freeCancellation: false, totalSample: 455, photo: PHOTOS.brazil, amenities: ["wifi", "pool", "gym"], rooms: [{ name: "Quarto família (AMOSTRA)", refundable: false, breakfast: null }] },
+  { id: "s1", name: "Cartão de exemplo 1 (AMOSTRA)", stars: 4, rating: 8.7, area: "Bairro (AMOSTRA)", distanceKm: 0.8, breakfast: true, freeCancellation: true, totalSample: 612, photo: PHOTOS.rio, amenities: ["wifi", "pool", "gym", "restaurant"], rooms: [{ name: "Quarto casal (AMOSTRA)", refundable: true, breakfast: true }, { name: "Quarto casal econômico (AMOSTRA)", refundable: false, breakfast: false }] },
+  { id: "s2", name: "Cartão de exemplo 2 (AMOSTRA)", stars: 5, rating: 9.1, area: "Bairro (AMOSTRA)", distanceKm: 3.2, breakfast: true, freeCancellation: null, totalSample: 980, photo: PHOTOS.carnival, amenities: ["wifi", "pool", "parking", "restaurant"], rooms: [{ name: "Quarto exemplo (AMOSTRA)", refundable: null, breakfast: true }] },
+  { id: "s3", name: "Cartão de exemplo 3 (AMOSTRA)", stars: 3, rating: 7.9, area: "Bairro (AMOSTRA)", distanceKm: 1.5, breakfast: false, freeCancellation: true, totalSample: 340, photo: PHOTOS.hero, amenities: ["wifi", "parking"], rooms: [{ name: "Quarto twin (AMOSTRA)", refundable: true, breakfast: false }] },
+  { id: "s4", name: "Cartão de exemplo 4 (AMOSTRA)", stars: 4, rating: null, area: "Bairro (AMOSTRA)", distanceKm: null, breakfast: null, freeCancellation: false, totalSample: 455, photo: PHOTOS.brazil, amenities: ["wifi", "pool", "gym"], rooms: [{ name: "Quarto família (AMOSTRA)", refundable: false, breakfast: null }] },
 ];
 
 const AMENITY = {
@@ -110,8 +110,9 @@ export default function Hotels() {
             </span>
           </div>
           <p className="mt-2 max-w-xl text-sm leading-snug text-white/85">
-            Estrutura do setor em construção, com o mesmo capricho dos voos. Preços reais virão só de
-            fonte oficial do site ainda a definir, com data de verificação — campo sem fonte aparece como “confirmar”.
+            Estrutura do setor em construção, com o mesmo capricho dos voos. Estes cartões são exemplos: a foto é
+            ilustrativa e não é de nenhum hotel. Com dados reais, cada cartão mostrará a foto do próprio hotel,
+            vinda da fonte oficial do site, com data de verificação — campo sem fonte aparece como “confirmar”.
           </p>
         </div>
       </header>
@@ -151,7 +152,7 @@ export default function Hotels() {
                       className="absolute inset-0 h-full w-full object-cover" />
                     <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 to-transparent" />
                     <span className="absolute left-2 top-2 rounded-[5px] bg-black/60 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-white">
-                      Foto amostra
+                      Foto ilustrativa — não é o hotel
                     </span>
                     <span className="absolute bottom-2 left-2 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-0.5"
                       style={{ background: NAVY }} aria-label={`${h.stars} estrelas`}>
