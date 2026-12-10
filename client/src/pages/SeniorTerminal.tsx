@@ -1539,24 +1539,24 @@ export default function SeniorTerminal() {
 
     return (
       <div className={`flex flex-col w-full ${isCompact ? 'mt-0' : 'mt-4'}`}>
-        <p className="text-emerald-400 font-bold text-lg mb-4 text-center sm:text-left bg-slate-900/50 py-2 px-4 rounded-xl inline-block w-fit mx-auto sm:mx-0 shadow-inner border border-slate-700/50">
+        <p className="text-emerald-400 font-bold text-base mb-3 text-center sm:text-left bg-slate-900/50 py-2 px-3 rounded-xl inline-block w-fit max-w-full mx-auto sm:mx-0 shadow-inner border border-slate-700/50">
            📅 {dateLabel}
         </p>
-        <div className="flex items-center justify-between gap-2 w-full">
-          <div className="text-center sm:text-left">
-             <p className="text-2xl sm:text-3xl font-black text-white">{depLabel}</p>
-             <p className="text-sm sm:text-base text-slate-300 font-bold mt-1 truncate max-w-[100px]" title={origCity}>{origCity}</p>
+        <div className="flex items-center justify-between gap-1 w-full min-w-0">
+          <div className="shrink-0 text-center sm:text-left">
+             <p className="text-xl sm:text-2xl font-black text-white whitespace-nowrap">{depLabel}</p>
+             <p className="text-sm text-slate-300 font-bold mt-1 truncate max-w-[76px]" title={origCity}>{origCity}</p>
           </div>
-          <div className="flex-1 flex flex-col items-center px-4">
-             <p className="text-[10px] sm:text-xs text-slate-400 font-bold mb-1 uppercase tracking-wider">{durationStr}</p>
+          <div className="min-w-0 flex-1 flex flex-col items-center px-1">
+             <p className="text-[10px] sm:text-xs text-slate-400 font-bold mb-1 uppercase tracking-wide whitespace-nowrap">{durationStr}</p>
              <div className="w-full h-[2px] bg-slate-600 relative rounded-full">
                <Plane className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-slate-500 bg-slate-800 px-1 rounded-full border border-slate-700" />
              </div>
              <p className={`text-[10px] sm:text-xs font-bold mt-2 px-2 py-0.5 rounded-md border text-center ${stopsCount > 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>{stopsLabel}</p>
           </div>
-          <div className="text-center sm:text-right">
-             <p className="text-2xl sm:text-3xl font-black text-white">{arrLabel}</p>
-             <p className="text-sm sm:text-base text-slate-300 font-bold mt-1 truncate max-w-[100px]" title={destCity}>{destCity}</p>
+          <div className="shrink-0 text-center sm:text-right">
+             <p className="text-xl sm:text-2xl font-black text-white whitespace-nowrap">{arrLabel}</p>
+             <p className="text-sm text-slate-300 font-bold mt-1 truncate max-w-[76px]" title={destCity}>{destCity}</p>
           </div>
         </div>
       </div>
@@ -1625,7 +1625,7 @@ export default function SeniorTerminal() {
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
         {/* Left panel: progress + answers + seller summary (collapsible) */}
         {showLeftPanel && (
-          <aside className="shrink-0 space-y-4 border-b border-slate-800 bg-slate-950/60 p-3 lg:w-[260px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[280px]" aria-label="Progresso e suas respostas">
+          <aside className="shrink-0 space-y-4 border-b border-slate-800 bg-slate-950/60 p-3 lg:w-[220px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[250px]" aria-label="Progresso e suas respostas">
             <section>
               <h2 className="text-sm font-black uppercase tracking-widest text-slate-300">Progresso</h2>
               <ol className="mt-2 grid grid-cols-2 gap-1 lg:grid-cols-1">
@@ -1664,7 +1664,7 @@ export default function SeniorTerminal() {
         )}
 
         {/* Center: one card, one question */}
-        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-3 py-2 sm:px-5 sm:py-3" style={{ zoom: fontScale } as React.CSSProperties}>
+        <main className="flex min-w-0 flex-1 flex-col items-center overflow-x-hidden overflow-y-auto px-3 py-2 sm:px-5 sm:py-3" style={{ zoom: fontScale } as React.CSSProperties}>
           {/* Part D: dynamic AI — tell it in your own words */}
           <section className="mb-2 w-full max-w-3xl rounded-[10px] border border-blue-500/30 bg-slate-800/60 p-3 sm:mb-3 sm:p-4" aria-label="Conte com suas palavras">
             <label htmlFor="senior-ai-text" className="flex items-center gap-2 text-lg font-bold text-white">
@@ -1942,7 +1942,7 @@ export default function SeniorTerminal() {
          )}
 
          {step === "offer" && fetchedFlights.length > 0 && (
-           <div className="w-full max-w-[1400px] text-center space-y-4 mt-senior-step pb-4">
+           <div className="w-full min-w-0 text-center space-y-4 mt-senior-step pb-4">
              <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">
                {(tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice ? t.chooseOutbound as string : (tripType === "round-trip" || tripType === "multi-city") && selectedOutboundSlice ? t.chooseReturn as string : t.chooseFlight as string}
              </h2>
@@ -1962,28 +1962,28 @@ export default function SeniorTerminal() {
                 </div>
              )}
              
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+             <div className="grid grid-cols-1 gap-4 text-left xl:grid-cols-2 min-[1700px]:grid-cols-3">
                {displayedFlights.slice(offerPage * 3, (offerPage + 1) * 3).map((flight: any, idx: number) => {
                  const sliceIndex = ((tripType === "round-trip" || tripType === "multi-city") && selectedOutboundSlice) ? 1 : 0;
                  const activeSlice = flight.slices?.[sliceIndex];
                  if (!activeSlice) return null;
                  return (
-                   <div key={flight.id || idx} className="bg-slate-800 flex flex-col rounded-[40px] p-8 border-4 border-emerald-500 shadow-xl relative overflow-hidden transition-transform hover:-translate-y-2">
-                     <div className="flex justify-between items-start">
-                       <div>
+                   <div key={flight.id || idx} className="bg-slate-800 flex min-w-0 flex-col rounded-[24px] p-4 border-2 border-emerald-500 shadow-xl relative overflow-hidden sm:p-5">
+                     <div className="flex justify-between items-start gap-3">
+                       <div className="min-w-0">
                          <p className="text-base text-slate-400 font-medium">{t.airline as string}</p>
                          <p className="text-2xl font-extrabold text-white mt-1 capitalize truncate">{flight.airline}</p>
                        </div>
-                       {flight.logoUrl && <img src={flight.logoUrl} className="h-10 w-10 sm:h-14 sm:w-14 bg-white rounded-xl p-1 shadow-sm" alt="Logo" />}
+                       {flight.logoUrl && <img src={flight.logoUrl} className="h-10 w-10 shrink-0 bg-white rounded-xl p-1 shadow-sm" alt="Logo" />}
                      </div>
-                     <div className="bg-slate-900/30 -mx-8 px-8 py-2 border-y border-slate-700/50 my-6">
+                     <div className="bg-slate-900/30 -mx-4 px-4 py-2 border-y border-slate-700/50 my-4 sm:-mx-5 sm:px-5">
                         {displaySliceTimes(activeSlice, activeSlice.segments[0], activeSlice.segments[activeSlice.segments.length-1], false, sliceIndex === 1 ? returnDate : travelDate)}
                      </div>
                      <div className="mb-3">
                        <p className="text-base text-slate-400 font-medium">{t.price as string}</p>
-                       <p className="text-3xl font-extrabold text-emerald-400">{flight.currency} {flight.price}</p>
+                       <p className="text-2xl font-extrabold text-emerald-400 break-words sm:text-3xl">{flight.currency} {flight.price}</p>
                      </div>
-                     <div className="bg-slate-900 rounded-2xl p-4 flex-1 border border-slate-700 shadow-inner mb-3">
+                     <div className="bg-slate-900 rounded-2xl p-3 flex-1 min-w-0 border border-slate-700 shadow-inner mb-3">
                         <FlightBaggageHighlights flight={flight} />
                      </div>
                      <Button onClick={() => handleSelectFlightOption(flight)} className="w-full min-h-14 text-lg font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl shadow-xl">
@@ -2058,7 +2058,7 @@ export default function SeniorTerminal() {
 
         {/* Right panel: voice + human help (collapsible) */}
         {showRightPanel && (
-          <aside className="shrink-0 space-y-4 border-t border-slate-800 bg-slate-950/60 p-3 lg:w-[280px] lg:overflow-y-auto lg:border-l lg:border-t-0 xl:w-[300px]" aria-label="Voz e ajuda">
+          <aside className="shrink-0 space-y-4 border-t border-slate-800 bg-slate-950/60 p-3 lg:w-[230px] lg:overflow-y-auto lg:border-l lg:border-t-0 xl:w-[270px]" aria-label="Voz e ajuda">
             <section>
               <h2 className="text-sm font-black uppercase tracking-widest text-slate-300">Voz</h2>
               <div className="mt-2 grid gap-2">
