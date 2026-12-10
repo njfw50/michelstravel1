@@ -16,6 +16,7 @@ import { AGENCY_WHATSAPP_DISPLAY, buildWhatsAppHref, buildWhatsAppMessage } from
 import {
   searchLocalAirports,
   resolveSpokenAirports,
+  resolveAirportCode,
   PlaceSuggestion,
 } from "@/lib/airports";
 
@@ -631,6 +632,15 @@ export default function SeniorTerminal() {
   const [confirmedFields, setConfirmedFields] = useState<Array<{ key: string; label: string }>>([]);
   const [voiceSlow, setVoiceSlow] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  // Voz feminina natural (ordem do Michel 2026-12-09): padrão é a
+  // melhor voz feminina do idioma; o seletor guarda a escolha por
+  // idioma no aparelho. "" = automática (recomendada).
+  const [voiceChoice, setVoiceChoice] = useState<string>(() => {
+    try { return localStorage.getItem(`senior_voice_${lang}`) || ""; } catch { return ""; }
+  });
+  useEffect(() => {
+    try { setVoiceChoice(localStorage.getItem(`senior_voice_${lang}`) || ""); } catch { setVoiceChoice(""); }
+  }, [lang]);
 
   // Rodada 6: voz natural (ver @/lib/senior-voice) — melhor voz
   // pt-BR/en-US/es-ES do aparelho (Natural/Neural > Google >
@@ -641,7 +651,7 @@ export default function SeniorTerminal() {
   // Rodada 8: respeita o liga/desliga e a velocidade lenta.
   const speak = (text: string) => {
     if (!voiceOn) return;
-    speakNaturally(text, langVoice[lang] as VoiceLang, { rateScale: voiceSlow ? 0.8 : 1 });
+    speakNaturally(text, langVoice[lang] as VoiceLang, { rateScale: voiceSlow ? 0.82 : 1, voiceName: voiceChoice || null });
   };
 
   // Rodada 8: diagnostica a voz na abertura e quando o idioma muda;
@@ -717,6 +727,8 @@ export default function SeniorTerminal() {
     cityLabel: string,
     options: PlaceSuggestion[],
   ) => {
+    setOriginResults([]);
+    setDestResults([]);
     const recommended = isInternationalLeg(targetStep, options);
     setDisambiguateState({
       targetStep,
@@ -1380,24 +1392,90 @@ export default function SeniorTerminal() {
     }
   };
 
+  /* Próximo passo ainda não preenchido — a máquina do fluxo guiado.
+     Depois de confirmar o que a IA entendeu, o Terminal AVANÇA para
+     cá (antes ficava parado no Passo 1: bug relatado pelo Michel em
+     2026-12-09 com "quero viajar para São Paulo saindo de Newark").
+     Cidade com mais de um aeroporto (São Paulo GRU/CGH) não é
+     chutada: abre a escolha de aeroporto e só então vai às datas. */
+  const advanceToNextUnfilled = (eff: {
+    originIata: string; originQuery: string; destIata: string; destQuery: string;
+    confirmedKeys: Set<string>; tripType?: string;
+  }) => {
+    const go = (next: FlowStep) => { setStep(next); speak(stepPromptText(next)); };
+    if (!eff.originIata) {
+      const r = eff.originQuery ? resolveSpokenAirports([eff.originQuery]) : null;
+      setStep("ask_origin");
+      if (r?.kind === "ambiguous") enterDisambiguation("ask_origin", r.cityLabel, r.options);
+      else speak(stepPromptText("ask_origin"));
+      return;
+    }
+    if (!eff.destIata) {
+      const r = eff.destQuery ? resolveSpokenAirports([eff.destQuery]) : null;
+      setStep("destination");
+      if (r?.kind === "ambiguous") enterDisambiguation("destination", r.cityLabel, r.options);
+      else speak(stepPromptText("destination"));
+      return;
+    }
+    if (!travelDate) return go("dates");
+    if (!eff.confirmedKeys.has("passengers")) return go("ask_passengers");
+    if (!eff.confirmedKeys.has("cabinClass")) return go("ask_class");
+    if (!eff.confirmedKeys.has("tripType")) return go("ask_return_intention");
+    if ((eff.tripType || tripType) === "round-trip" && !returnDate) return go("return_date");
+    return go("ask_multi_intention");
+  };
+
   const confirmProposal = (proposal: SeniorProposal) => {
+    // Estado efetivo já incluindo esta confirmação (setState é async).
+    let effOriginIata = originIata, effOriginQuery = originQuery;
+    let effDestIata = destIata, effDestQuery = destQuery;
     if (proposal.kind === "need") {
       setConfirmedNeeds((prev) => prev.some((n) => n.kind === proposal.key) ? prev : [...prev, { kind: proposal.key, label: proposal.label, evidence: proposal.evidence }]);
     } else {
       setConfirmedFields((prev) => [...prev.filter((f) => f.key !== proposal.key), { key: proposal.key, label: proposal.label }]);
       const v = proposal.value || "";
-      if (proposal.key === "origin") { setOriginQuery(v); if (/^[A-Z]{3}$/.test(v)) setOriginIata(v); }
-      if (proposal.key === "destination") { setDestQuery(v); if (/^[A-Z]{3}$/.test(v)) setDestIata(v); }
+      if (proposal.key === "origin" || proposal.key === "destination") {
+        // Valor pode vir "EWR", "Newark (EWR)" ou só a cidade ambígua
+        // ("São Paulo") — IATA só quando resolvido com certeza.
+        const iata = resolveAirportCode(v) || (/^[A-Z]{3}$/.test(v) ? v : "");
+        const label = iata && !v.includes("(") && v !== iata ? `${v} (${iata})` : v;
+        if (proposal.key === "origin") { effOriginQuery = label; effOriginIata = iata; setOriginQuery(label); setOriginIata(iata); }
+        else { effDestQuery = label; effDestIata = iata; setDestQuery(label); setDestIata(iata); }
+      }
       if (proposal.key === "passengers") setAdults(Math.max(1, Math.min(9, Number(v) || 1)));
       if (proposal.key === "cabinClass") setCabinClass(v);
       if (proposal.key === "tripType") setTripType(v as "one-way" | "round-trip");
       // travelMonth stays a confirmed note until the client picks the day
       // in the guided calendar — never invent a day.
     }
-    setAiProposals((prev) => prev.filter((x) => x.id !== proposal.id));
+    const remaining = aiProposals.filter((x) => x.id !== proposal.id);
+    setAiProposals(remaining);
+    // Confirmou a última: avança já para a próxima pergunta (datas,
+    // escolha de aeroporto, viajantes…) em vez de ficar no início.
+    if (remaining.length === 0) {
+      setAiText("");
+      const confirmedKeys = new Set(confirmedFields.map((f) => f.key));
+      if (proposal.kind === "field") confirmedKeys.add(proposal.key);
+      advanceToNextUnfilled({
+        originIata: effOriginIata, originQuery: effOriginQuery,
+        destIata: effDestIata, destQuery: effDestQuery, confirmedKeys,
+        tripType: proposal.key === "tripType" ? (proposal.value || tripType) : tripType,
+      });
+    }
   };
 
-
+  const rejectProposal = (proposal: SeniorProposal) => {
+    const remaining = aiProposals.filter((x) => x.id !== proposal.id);
+    setAiProposals(remaining);
+    // Corrigiu o último item: vai direto ao passo que falta corrigir.
+    if (remaining.length === 0 && (confirmedFields.length > 0 || confirmedNeeds.length > 0)) {
+      setAiText("");
+      advanceToNextUnfilled({
+        originIata, originQuery, destIata, destQuery,
+        confirmedKeys: new Set(confirmedFields.map((f) => f.key)),
+      });
+    }
+  };
   const displayedFlights = React.useMemo(() => {
     if ((tripType === "round-trip" || tripType === "multi-city") && !selectedOutboundSlice) {
       const uniqueOutbounds = new Map();
@@ -1515,29 +1593,29 @@ export default function SeniorTerminal() {
             <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(stepNumber / 13) * 100}%` }} />
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="order-2 flex w-full items-center justify-between gap-1 lg:order-none lg:ml-auto lg:w-auto lg:justify-end lg:gap-1.5">
           <button onClick={() => setShowLeftPanel((v) => !v)} aria-pressed={showLeftPanel} aria-label="Progresso e respostas"
-            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2.5 text-sm font-bold ${showLeftPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2 text-sm font-bold sm:px-2.5 ${showLeftPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
             <PanelLeft className="h-5 w-5" aria-hidden /><span className="hidden xl:inline">Progresso</span>
           </button>
           <button onClick={() => setShowRightPanel((v) => !v)} aria-pressed={showRightPanel} aria-label="Voz e ajuda"
-            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2.5 text-sm font-bold ${showRightPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
+            className={`flex min-h-11 items-center gap-1 rounded-[5px] border px-2 text-sm font-bold sm:px-2.5 ${showRightPanel ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}>
             <PanelRight className="h-5 w-5" aria-hidden /><span className="hidden xl:inline">Voz e ajuda</span>
           </button>
           <div className="flex items-center" role="group" aria-label="Tamanho do texto">
             {[1, 1.125, 1.25].map((scale, i) => (
               <button key={scale} onClick={() => setFontScale(scale)} aria-pressed={fontScale === scale}
-                className={`min-h-11 min-w-10 border px-1 font-bold ${i === 0 ? "rounded-l-[5px]" : ""} ${i === 2 ? "rounded-r-[5px]" : ""} ${fontScale === scale ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}
+                className={`min-h-11 min-w-8 border px-0.5 font-bold sm:min-w-10 sm:px-1 ${i === 0 ? "rounded-l-[5px]" : ""} ${i === 2 ? "rounded-r-[5px]" : ""} ${fontScale === scale ? "border-blue-500 bg-blue-600 text-white" : "border-slate-700 bg-slate-800 text-slate-200"}`}
                 style={{ fontSize: `${14 + i * 3}px` }}>A</button>
             ))}
           </div>
           {(['pt','en','es'] as Lang[]).map(l => (
-            <button key={l} onClick={() => setGlobalLang(l)} aria-pressed={lang === l} className={`min-h-11 rounded-[5px] border px-2.5 text-sm font-bold uppercase ${
+            <button key={l} onClick={() => setGlobalLang(l)} aria-pressed={lang === l} className={`min-h-11 rounded-[5px] border px-2 text-sm font-bold uppercase sm:px-2.5 ${
               lang === l ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
             }`}>{l.toUpperCase()}</button>
           ))}
           {step !== "greeting" && (
-            <Button onClick={handleExit} className="min-h-11 rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-bold text-white hover:bg-slate-700">
+            <Button onClick={handleExit} className="min-h-11 rounded-[5px] border border-slate-700 bg-slate-800 px-2 text-sm font-bold text-white hover:bg-slate-700 sm:px-3 sm:text-base">
               {t.exit as string}
             </Button>
           )}
@@ -1586,29 +1664,29 @@ export default function SeniorTerminal() {
         )}
 
         {/* Center: one card, one question */}
-        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-3 py-3 sm:px-5" style={{ zoom: fontScale } as React.CSSProperties}>
+        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-3 py-2 sm:px-5 sm:py-3" style={{ zoom: fontScale } as React.CSSProperties}>
           {/* Part D: dynamic AI — tell it in your own words */}
-          <section className="mb-3 w-full max-w-3xl rounded-2xl border border-blue-500/30 bg-slate-800/60 p-3 sm:p-4" aria-label="Conte com suas palavras">
+          <section className="mb-2 w-full max-w-3xl rounded-[10px] border border-blue-500/30 bg-slate-800/60 p-3 sm:mb-3 sm:p-4" aria-label="Conte com suas palavras">
             <label htmlFor="senior-ai-text" className="flex items-center gap-2 text-lg font-bold text-white">
               <Sparkles className="h-5 w-5 text-blue-300" aria-hidden />
               {lang === "pt" ? "Conte com suas palavras" : lang === "es" ? "Cuénteme con sus palabras" : "Tell me in your own words"}
             </label>
-            <p className="mt-1 text-base text-slate-300">
+            <p className="mt-1 hidden text-base text-slate-300 sm:block">
               {lang === "pt"
                 ? "Exemplo: “quero ir em março para São Paulo, com mala despachada, preciso de cadeira de rodas”. Eu confirmo com você antes de valer."
                 : "Tell me what you need; I will confirm with you before anything counts."}
             </p>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-2 flex flex-row gap-2">
               <Input
                 id="senior-ai-text"
                 value={aiText}
                 onChange={(e) => setAiText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") runDynamicAi(); }}
-                placeholder={lang === "pt" ? "Escreva aqui o que você precisa…" : "Write what you need here…"}
-                className="min-h-14 flex-1 rounded-[5px] border-slate-600 bg-slate-900 text-lg text-white placeholder:text-slate-400"
+                placeholder={lang === "pt" ? "Escreva aqui…" : lang === "es" ? "Escriba aquí…" : "Write here…"}
+                className="min-h-12 min-w-0 flex-1 rounded-[5px] border-slate-600 bg-slate-900 text-lg text-white placeholder:text-slate-400 sm:min-h-14"
               />
               <Button onClick={runDynamicAi} disabled={aiBusy || !aiText.trim()}
-                className="min-h-14 rounded-[5px] bg-blue-600 px-5 text-lg font-bold text-white hover:bg-blue-500">
+                className="min-h-12 shrink-0 rounded-[5px] bg-blue-600 px-4 text-lg font-bold text-white hover:bg-blue-500 sm:min-h-14 sm:px-5">
                 {aiBusy ? "Entendendo…" : lang === "pt" ? "Entender" : "Understand"}
               </Button>
             </div>
@@ -1630,7 +1708,7 @@ export default function SeniorTerminal() {
                       <Button onClick={() => confirmProposal(proposal)} className="min-h-12 rounded-[5px] bg-emerald-600 px-4 text-base font-bold text-white hover:bg-emerald-500">
                         ✓ {lang === "pt" ? "Confirmar" : "Confirm"}
                       </Button>
-                      <Button onClick={() => setAiProposals((prev) => prev.filter((x) => x.id !== proposal.id))}
+                      <Button onClick={() => rejectProposal(proposal)}
                         className="min-h-12 rounded-[5px] border border-slate-600 bg-slate-800 px-4 text-base font-bold text-white hover:bg-slate-700">
                         {lang === "pt" ? "Corrigir" : "Fix"}
                       </Button>
@@ -1640,16 +1718,16 @@ export default function SeniorTerminal() {
               </div>
             )}
           </section>
-          <div className="flex w-full flex-1 flex-col items-center justify-center">
+          <div className="flex w-full flex-1 flex-col items-center justify-start pt-2 sm:justify-center sm:pt-0">
         
          {step === "greeting" && (
            <div className="w-full max-w-2xl text-center space-y-4 sm:space-y-5 mt-senior-step">
-             <div className="h-14 w-14 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 border-2 border-blue-500/30 shadow-lg">
+             <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blue-500/30 bg-blue-600/20 text-blue-400 shadow-lg sm:mb-3 sm:h-14 sm:w-14">
                <Plane className="h-8 w-8 sm:h-10 sm:w-10" />
              </div>
              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold text-white leading-tight">{t.routeReady as string}</h2>
              <p className="text-base sm:text-lg text-slate-300">{t.routeDesc as string}</p>
-             <Button onClick={() => { setStep("ask_origin"); speak(t.v_fromCity as string); }} className="w-full min-h-14 text-lg sm:text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
+             <Button onClick={() => advanceToNextUnfilled({ originIata, originQuery, destIata, destQuery, confirmedKeys: new Set(confirmedFields.map((f) => f.key)) })} className="w-full min-h-14 text-lg sm:text-xl font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl mt-4 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
                {t.startBuy as string} <ArrowRight className="ml-2 h-8 w-8 inline" />
              </Button>
            </div>
@@ -1671,14 +1749,14 @@ export default function SeniorTerminal() {
            <div className="w-full max-w-3xl text-center space-y-4 mt-senior-step">
               <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-3">{t.howMany as string}</h2>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-3 sm:gap-6 md:grid-cols-3">
                  {[
                    { label: t.adults, desc: t.adultsDesc, val: adults, setter: setAdults, min: 1, icon: <User className="h-8 w-8 text-blue-400" /> },
                    { label: t.children, desc: t.childrenDesc, val: children, setter: setChildren, min: 0, icon: <User className="h-6 w-6 text-emerald-400" /> },
                    { label: t.infants, desc: t.infantsDesc, val: infants, setter: setInfants, min: 0, icon: <User className="h-4 w-4 text-purple-400" /> }
                  ].map((p, i) => (
-                   <div key={i} className="bg-slate-800 p-8 rounded-[40px] border border-slate-700 flex flex-col items-center gap-4">
-                      <div className="bg-slate-900 w-16 h-16 rounded-full flex items-center justify-center mb-2">
+                   <div key={i} className="flex flex-col items-center gap-2 rounded-[10px] border border-slate-700 bg-slate-800 p-4 sm:gap-4 sm:p-8">
+                      <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-slate-900 sm:mb-2 sm:h-16 sm:w-16">
                         {p.icon}
                       </div>
                       <p className="text-2xl font-bold text-white leading-none">{p.label as string}</p>
@@ -1712,7 +1790,7 @@ export default function SeniorTerminal() {
            </div>
          )}
 
-         {step === "ask_origin" && (
+         {step === "ask_origin" && disambiguateState?.targetStep !== "ask_origin" && (
            <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
              <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-4">{currentLeg > 1 ? (t.fromCityN as any)(currentLeg) : t.fromCity as string}</h2>
              <div className="relative">
@@ -1734,7 +1812,7 @@ export default function SeniorTerminal() {
            </div>
          )}
 
-         {step === "destination" && (
+         {step === "destination" && disambiguateState?.targetStep !== "destination" && (
            <div className="w-full max-w-3xl text-center space-y-6 mt-senior-step">
              <h2 className="text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-bold text-white mb-4">{currentLeg > 1 ? (t.toCityN as any)(currentLeg) : t.toCity as string}</h2>
              <div className="relative">
@@ -1781,7 +1859,7 @@ export default function SeniorTerminal() {
                        if (target === "ask_origin") handleOriginSelect(opt);
                        else handleDestSelect(opt);
                      }}
-                     className={`min-h-[56px] h-auto py-4 px-6 text-xl sm:text-2xl font-extrabold rounded-2xl shadow-xl ${isRecommended ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-600"}`}
+                     className={`min-h-[56px] h-auto py-4 px-6 text-xl sm:text-2xl font-extrabold rounded-[10px] shadow-xl ${isRecommended ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-600"}`}
                    >
                      {label}
                    </Button>
@@ -2001,6 +2079,41 @@ export default function SeniorTerminal() {
                   className="flex min-h-12 items-center gap-2 rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40">
                   <Volume2 className="h-5 w-5" aria-hidden /> {t.listenAgain as string}
                 </button>
+                {voiceStatus && voiceStatus.voiceNames.length > 0 && (
+                  <label className="grid gap-1 text-base font-bold text-slate-200">
+                    {lang === "pt" ? "Voz feminina" : lang === "es" ? "Voz femenina" : "Female voice"}
+                    <select
+                      value={voiceChoice}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setVoiceChoice(v);
+                        try {
+                          if (v) localStorage.setItem(`senior_voice_${lang}`, v);
+                          else localStorage.removeItem(`senior_voice_${lang}`);
+                        } catch { /* aparelho sem storage: vale só nesta visita */ }
+                      }}
+                      className="min-h-12 w-full rounded-[5px] border border-slate-700 bg-slate-800 px-3 text-base font-semibold text-white"
+                      aria-label={lang === "pt" ? "Escolher a voz" : lang === "es" ? "Elegir la voz" : "Choose the voice"}
+                    >
+                      <option value="">
+                        {lang === "pt" ? "Automática — melhor voz feminina" : lang === "es" ? "Automática — mejor voz femenina" : "Automatic — best female voice"}
+                        {voiceStatus.bestVoiceName ? ` (${voiceStatus.bestVoiceName})` : ""}
+                      </option>
+                      {voiceStatus.voiceNames.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {voiceStatus && voiceStatus.supported && voiceStatus.langVoices > 0 && !voiceStatus.naturalFemale && !voiceChoice && (
+                  <p className="text-base font-semibold text-amber-300">
+                    {lang === "pt"
+                      ? "Neste aparelho não há voz feminina natural instalada para este idioma — usando a melhor voz disponível, que pode soar robótica. No Chrome ou Edge atualizado a voz fica bem mais humana."
+                      : lang === "es"
+                        ? "En este dispositivo no hay una voz femenina natural instalada para este idioma; se usa la mejor voz disponible, que puede sonar robótica. En Chrome o Edge actualizado suena mucho más humana."
+                        : "This device has no natural female voice installed for this language — using the best available voice, which may sound robotic. In an up-to-date Chrome or Edge it sounds much more human."}
+                  </p>
+                )}
                 <Button onClick={startVoiceRecognition}
                   className={`min-h-14 rounded-[5px] border text-lg font-bold shadow-lg ${isListening ? "border-blue-400 bg-blue-600 text-white animate-pulse" : "border-white bg-white text-slate-900 hover:bg-slate-100"}`}>
                   <Mic className={`mr-2 h-6 w-6 ${isListening ? "text-white" : "text-blue-700"}`} aria-hidden />
