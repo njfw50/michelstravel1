@@ -30,6 +30,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import BlogList from "@/pages/BlogList";
 import BlogPost from "@/pages/BlogPost";
 import Packages from "@/pages/Packages";
+import Hotels from "@/pages/Hotels";
 import Security from "@/pages/Security";
 import About from "@/pages/About";
 import IronboundNewark from "@/pages/IronboundNewark";
@@ -99,6 +100,7 @@ function Router() {
       <Route path="/blog" component={() => <Layout><BlogList /></Layout>} />
       <Route path="/blog/:slug" component={() => <Layout><BlogPost /></Layout>} />
       <Route path="/pacotes" component={() => <Layout><Packages /></Layout>} />
+      <Route path="/hoteis" component={() => <Layout><Hotels /></Layout>} />
       <Route path="/seguranca" component={() => <Layout><Security /></Layout>} />
       
       <Route path="/my-trips" component={() => <Layout><MyTrips /></Layout>} />
