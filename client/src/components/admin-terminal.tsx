@@ -150,12 +150,12 @@ export function SortSelect({
   label?: string;
 }) {
   return (
-    <label className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+    <label className="inline-flex min-w-0 max-w-full items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
       {label}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-9 rounded-[5px] border border-white/10 bg-slate-900 px-2 text-xs font-bold normal-case tracking-normal text-white"
+        className="min-h-9 min-w-0 max-w-full flex-1 rounded-[5px] border border-white/10 bg-slate-900 px-2 text-xs font-bold normal-case tracking-normal text-white"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
