@@ -107,7 +107,15 @@ export function registerRoutes(app: Express) {
   });
 
   app.get('/api/public/settings', async (_req, res) => {
-    const settings = await storage.getSiteSettings();
+    // Degrada para os padrões quando o banco está fora (ex.: banco do
+    // preview sem as tabelas-base) em vez de 500 — o front já trata
+    // heroTitle/heroSubtitle nulos como "usar padrão".
+    let settings;
+    try {
+      settings = await storage.getSiteSettings();
+    } catch (error) {
+      console.error('[public/settings] getSiteSettings failed, using defaults:', error);
+    }
     res.json({
       siteName: settings?.siteName || "Michels Travel",
       heroTitle: settings?.heroTitle || null,
@@ -2433,7 +2441,15 @@ export function registerRoutes(app: Express) {
 
   // Public: check if test mode is active (for banner display)
   app.get('/api/test-mode', async (_req, res) => {
-    const settings = await storage.getSiteSettings();
+    // Degrada para testMode=true quando o banco está fora (fail-closed
+    // para o modo teste, igual ao `?? true` abaixo e ao loadTestModeSetting
+    // em services/duffel.ts) em vez de 500 sem try/catch.
+    let settings;
+    try {
+      settings = await storage.getSiteSettings();
+    } catch (error) {
+      console.error('[test-mode] getSiteSettings failed, defaulting to test mode:', error);
+    }
     const testModeActive = settings?.testMode ?? true;
     setTestModeCache(testModeActive);
     const stripeInit = (globalThis as {
