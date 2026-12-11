@@ -30,6 +30,8 @@ import SeniorNameCoachDialog, {
   type SeniorNameCoachMode,
   type SeniorNameCoachReason,
 } from "@/components/SeniorNameCoachDialog";
+import { FormErrorBalloon, type TripScope } from "@/components/fase2/FormErrorBalloon";
+import { getTripScope } from "@/lib/fase2/trip-scope";
 import type { FlightOffer } from "@shared/schema";
 import {
   AGENCY_WHATSAPP_DISPLAY,
@@ -48,8 +50,8 @@ const passengerSchema = z.object({
   familyName: z.string().min(1, "Required").max(20),
   bornOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD"),
   gender: z.enum(["m", "f"], { required_error: "Required" }),
-  email: z.string().email("Invalid email"),
-  phoneNumber: z.string().min(7, "Min 7 digits").max(20),
+  email: z.string().email("E-mail inválido"),
+  phoneNumber: z.string().min(7, "Mínimo de 7 dígitos").max(20),
   documentType: z.enum(["passport", "national_id", "drivers_license", "travel_document", "other"]).default("passport"),
   documentNumber: z.string().optional(),
   documentExpiryDate: z.string().optional(),
@@ -63,8 +65,8 @@ const passengerSchema = z.object({
 function createBookingSchema(isDocRequired: boolean, t: any) {
   const baseSchema = z.object({
     passengers: z.array(passengerSchema).min(1),
-    contactEmail: z.string().email(t("booking.invalid_email") || "Invalid email"),
-    contactPhone: z.string().min(7, t("booking.min_digits", { count: 7 }) || "Min 7 digits").max(20),
+    contactEmail: z.string().email(t("booking.invalid_email")),
+    contactPhone: z.string().min(7, t("booking.min_digits", { count: 7 })).max(20),
     audioGuideConfirmed: z.boolean().refine(v => v === true, {
       message: t("booking.audio_guide_confirm")
     }),
@@ -199,8 +201,10 @@ function buildNameReview(value: string): NameReview | null {
   return { suggestedValue, reason };
 }
 
-function PassengerForm({ index, control, register, errors, passengerType, isDocRequired, t, setValue, getValues, isEasyMode, language }: any) {
+function PassengerForm({ index, control, register, errors, passengerType, isDocRequired, t, setValue, getValues, isEasyMode, language, tripScope }: any) {
   const [expanded, setExpanded] = useState(index === 0);
+  /* Fase 2 — balão de erro do documento (dispensa só a dica, não o erro). */
+  const [balloonDismissed, setBalloonDismissed] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [nameCoachDialog, setNameCoachDialog] = useState<NameCoachDialogState | null>(null);
   const [nameCoachFeedback, setNameCoachFeedback] = useState<string | null>(null);
@@ -431,7 +435,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                   maybeOpenNameCoach("givenName", event.target.value);
                 }}
                 className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="e.g. John"
+                placeholder="ex.: João"
                 data-testid={`input-given-name-${index}`}
               />
               {paxErrors?.givenName && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.givenName.message}</p>}
@@ -445,7 +449,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                   maybeOpenNameCoach("familyName", event.target.value);
                 }}
                 className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="e.g. Smith"
+                placeholder="ex.: Silva"
                 data-testid={`input-family-name-${index}`}
               />
               {paxErrors?.familyName && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.familyName.message}</p>}
@@ -517,6 +521,17 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                {isDocRequired && <Badge className="text-[9px] font-black uppercase tracking-widest bg-red-500/10 text-red-400 border-red-500/20">{t("booking.required")}</Badge>}
             </div>
             
+            {/* Fase 2 — balão aponta o documento quando há erro nele
+                (ou tipo "other", que não é documento oficial aceito).
+                Documento primeiro; sem interromper o preenchimento. */}
+            {isDocRequired && !balloonDismissed && (paxErrors?.documentNumber || declaredDocType === "other") && (
+              <FormErrorBalloon
+                fieldLabel={t("booking.doc_number")}
+                kind={declaredDocType === "other" ? "document" : "required"}
+                tripScope={(tripScope || "international") as TripScope}
+                onDismiss={() => setBalloonDismissed(true)}
+              />
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_type")} {isDocRequired ? "*" : ""}</Label>
@@ -928,6 +943,8 @@ export default function Booking() {
   const lastSubmitDataRef = useRef<BookingFormValues | null>(null);
 
   const isDocRequired = flight?.passengerIdentityDocumentsRequired ?? false;
+  /* Fase 2 — escopo da viagem p/ o balão (documento primeiro). */
+  const tripScope = getTripScope(flight?.originCode, flight?.destinationCode);
   const searchParamsString = typeof window !== "undefined" ? window.location.search : "";
   const searchParams = useMemo(() => new URLSearchParams(searchParamsString), [searchParamsString]);
   const isEasyMode = searchParams.get("ui") === "easy";
@@ -1558,6 +1575,7 @@ export default function Booking() {
                         setValue={form.setValue}
                         getValues={form.getValues}
                         isEasyMode={isEasyMode}
+                        tripScope={tripScope}
                         language={language}
                       />
                     ))}

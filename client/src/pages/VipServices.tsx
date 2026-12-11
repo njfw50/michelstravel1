@@ -32,7 +32,7 @@ export default function VipServices() {
       name: "Espaço Banco Safra",
       location: "Guarulhos (GRU) - Terminal 3",
       amenities: ["Open Bar", "Buffet Quente", "Duchas", "Business Center"],
-      access: "Priority Pass, LoungeKey, Primeira Classe"
+      access: "Priority Pass, LoungeKey"
     },
     {
       name: "The Centurion Lounge",
@@ -60,13 +60,13 @@ export default function VipServices() {
         <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 to-transparent pointer-events-none" />
         <div className="container mx-auto px-4 relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl">
-            <Badge className="bg-amber-500 text-black px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-6">Executivo & Luxo</Badge>
+            <Badge className="bg-amber-500 text-black px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-6">Salas VIP e concierge</Badge>
             <h1 className="text-4xl md:text-7xl font-display font-black tracking-tighter uppercase leading-[0.9] mb-8 text-white">
-              Sua Viagem em <br />
-              <span className="text-amber-500">Primeira Classe</span>
+              Sua espera no aeroporto, <br />
+              <span className="text-amber-500">com conforto</span>
             </h1>
             <p className="text-xl text-slate-400 font-medium leading-relaxed max-w-2xl mb-12">
-              Transformamos o tempo de espera no aeroporto em um momento de puro relaxamento e produtividade. Conheça nossa seleção de salas VIP e serviços exclusivos.
+              Transformamos o tempo de espera no aeroporto em um momento de puro relaxamento e produtividade. Conheça as salas VIP e os serviços exclusivos.
             </p>
             <div className="flex flex-wrap gap-4">
                <a href={whatsAppHref} target="_blank" rel="noreferrer">
@@ -82,8 +82,8 @@ export default function VipServices() {
       <section className="py-24">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="text-center mb-20">
-             <h2 className="text-3xl font-black text-slate-950 uppercase tracking-tighter mb-4">Salas VIP em Destaque</h2>
-             <p className="text-slate-500 font-medium">Os lounges mais prestigiados nos hubs que você frequenta.</p>
+             <h2 className="text-3xl font-black text-slate-950 uppercase tracking-tighter mb-4">Salas VIP em destaque</h2>
+             <p className="text-slate-500 font-medium">Lounges nos aeroportos das nossas rotas.</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -123,16 +123,16 @@ export default function VipServices() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
                <div className="space-y-8">
                   <h2 className="text-3xl md:text-5xl font-display font-black tracking-tighter uppercase leading-tight text-slate-950">
-                    Concierge <br />
-                    <span className="text-blue-600">Meet & Greet</span>
+                    Recepção e <br />
+                    <span className="text-blue-600">acompanhamento no aeroporto</span>
                   </h2>
                   <p className="text-lg text-slate-500 font-medium leading-relaxed">
-                    Não se preocupe com filas ou burocracia. Nosso serviço de Meet & Greet oferece um assistente pessoal que o aguarda na porta do avião e o conduz por todos os processos de imigração e bagagem com prioridade total.
+                    Não se preocupe com filas ou burocracia. Nosso serviço de recepção e acompanhamento no aeroporto oferece um assistente pessoal que acompanha você no embarque e na chegada, conforme as regras do aeroporto.
                   </p>
                   <ul className="space-y-4">
                      {[
                        "Acompanhamento personalizado em cada etapa.",
-                       "Fast-track em raio-x e imigração.",
+                       "Acompanhamento no embarque e na chegada, conforme as regras do aeroporto.",
                        "Assistência com bagagem pesada.",
                        "Coordenação de transporte privado na saída."
                      ].map((item, i) => (
@@ -145,7 +145,7 @@ export default function VipServices() {
                <div className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100 text-center">
                   <PhoneCall className="h-12 w-12 text-blue-600 mx-auto mb-6" />
                   <h3 className="text-2xl font-black text-slate-950 uppercase tracking-tight mb-4">Atendimento Premium</h3>
-                  <p className="text-slate-500 mb-10 font-medium">Nossa equipe VIP está disponível 24h para garantir que cada detalhe da sua chegada seja impecável.</p>
+                  <p className="text-slate-500 mb-10 font-medium">Nossa equipe VIP acompanha cada detalhe da sua chegada — fale com a gente no WhatsApp.</p>
                   <a href={whatsAppHref} target="_blank" rel="noreferrer" className="w-full">
                      <Button className="w-full rounded-2xl bg-slate-950 text-white hover:bg-slate-800 h-20 font-black text-xs uppercase tracking-widest shadow-xl shadow-slate-900/10">
                         Acionar Concierge VIP

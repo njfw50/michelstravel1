@@ -1,280 +1,167 @@
 /* ────────────────────────────────────────────────────────────────────
-   PackageCard — dense terminal row (Phase 1 site reform, 2026-12-09,
-   preview only). Sector 5 (Packages) presentation v0.1.
-   Senior harmony: compact, comparable, every space used; navy panel,
-   coral on navy only, 5px radius, tabular numbers, AA contrast.
-   Fail-closed price rule unchanged: fresh (≤2 days, lib/packages)
-   shows the verified total + verified-on date/source; stale hides
-   the amount behind "Preço a reconfirmar". Fields the data does not
-   carry (baggage, change/refund, transfers, meals) render
-   "confirmar" in the detail — never invented.
+   PackageCard — cartão da vitrine /pacotes.
+   Hierarquia MT-VISUAL-001: destino → preço → condição → datas → CTA.
+   Cân. XXII (procedência): "verificado em [data]" sempre visível.
+   Cân. XXIII (fail-closed): preço expirado some; o cartão mostra
+   "a reconfirmar" e o CTA vira pedido de reconfirmação.
+   Checklist técnico: texto branco só sobre scrim escuro; preço medido
+   em tinta real; logo intacto (não há logo neste cartão); nada
+   sobreposto; margens em múltiplos de 8px.
    ──────────────────────────────────────────────────────────────────── */
-import { useState } from "react";
-import { ArrowRight, BadgeCheck, BedDouble, CalendarDays, ChevronDown, Plane, RefreshCw, Star } from "lucide-react";
-import { Link } from "wouter";
+import { motion } from "framer-motion";
+import { BadgeCheck, BedDouble, CalendarDays, MessageCircle, Plane, RefreshCw, Star } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n";
 import {
+  buildPackageWhatsAppHref,
   formatPackageDates,
   formatPackagePrice,
   formatVerifiedDate,
   getPackageImage,
+  isPackageImageGeneric,
   isPriceFresh,
   type TravelPackage,
 } from "@/lib/packages";
-import { TERM_COPY, termLang } from "@/components/search-terminal";
+import type { ContactLanguage } from "@/lib/contact";
 
-const DETAIL_COPY = {
-  pt: {
-    details: "Detalhes",
-    hide: "Fechar",
-    compare: "Comparar",
-    includes: "Inclui (verificado)",
-    confirmRows: [
-      ["Bagagem", "confirmar"],
-      ["Alteração / reembolso", "confirmar"],
-      ["Traslados", "confirmar"],
-      ["Refeições", "confirmar"],
-    ] as Array<[string, string]>,
-    source: "Fonte",
-    travelers: (n: number) => `${n} pessoas`,
-    chooseOnline: "Escolher e reservar online",
-    reconfirmOnline: "Ver voos e reconfirmar online",
-  },
-  en: {
-    details: "Details",
-    hide: "Close",
-    compare: "Compare",
-    includes: "Includes (verified)",
-    confirmRows: [
-      ["Baggage", "to confirm"],
-      ["Change / refund", "to confirm"],
-      ["Transfers", "to confirm"],
-      ["Meals", "to confirm"],
-    ] as Array<[string, string]>,
-    source: "Source",
-    travelers: (n: number) => `${n} travelers`,
-    chooseOnline: "Choose and book online",
-    reconfirmOnline: "See flights and reconfirm online",
-  },
-  es: {
-    details: "Detalles",
-    hide: "Cerrar",
-    compare: "Comparar",
-    includes: "Incluye (verificado)",
-    confirmRows: [
-      ["Equipaje", "a confirmar"],
-      ["Cambio / reembolso", "a confirmar"],
-      ["Traslados", "a confirmar"],
-      ["Comidas", "a confirmar"],
-    ] as Array<[string, string]>,
-    source: "Fuente",
-    travelers: (n: number) => `${n} personas`,
-    chooseOnline: "Elegir y reservar en línea",
-    reconfirmOnline: "Ver vuelos y reconfirmar en línea",
-  },
-} as const;
-
-/** Online-flow entry for a package: flight search for its route,
- *  dates and travelers (Newark origin, as packaged). */
-export function packageSearchHref(pkg: TravelPackage): string {
-  const searchParams = new URLSearchParams({
-    origin: "EWR",
-    destination: pkg.destinationCode,
-    date: pkg.dates.start,
-    returnDate: pkg.dates.end,
-    passengers: String(pkg.travelers),
-    adults: String(pkg.travelers),
-    tripType: "round-trip",
-  });
-  return `/search?${searchParams.toString()}`;
-}
-
-export function PackageCard({
-  pkg,
-  compareChecked,
-  onToggleCompare,
-  expanded: expandedProp,
-  onToggleExpand,
-}: {
-  pkg: TravelPackage;
-  compareChecked?: boolean;
-  onToggleCompare?: (pkg: TravelPackage) => void;
-  expanded?: boolean;
-  onToggleExpand?: (pkg: TravelPackage) => void;
-}) {
+export function PackageCard({ pkg, quoteId }: { pkg: TravelPackage; quoteId?: string }) {
   const { t, language } = useI18n();
-  const lang = termLang(language);
-  const copy = DETAIL_COPY[lang];
   const fresh = isPriceFresh(pkg);
-  /* Owner rule 2026-12-09: choosing a package stays in the online
-     flow — never WhatsApp/contact from the sales process. There is
-     no package checkout yet, so the online path is the flight
-     search for the package route/dates/travelers (Newark origin,
-     as packaged), where the normal booking flow continues. */
-  const href = packageSearchHref(pkg);
-  const [expandedLocal, setExpandedLocal] = useState(false);
-  const [compareLocal, setCompareLocal] = useState(false);
-  const expanded = expandedProp ?? expandedLocal;
-  const compare = compareChecked ?? compareLocal;
+  const lang = (language || "pt") as ContactLanguage;
+  const href = buildPackageWhatsAppHref(pkg, lang, { fresh, quoteId });
 
   return (
-    <article className="overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60">
-      <div className="grid grid-cols-1 sm:grid-cols-[176px_minmax(0,1fr)] lg:grid-cols-[176px_minmax(0,1fr)_240px]">
-        <div className="relative h-24 overflow-hidden bg-slate-800 sm:h-full sm:min-h-[168px]">
+    <motion.div whileHover={{ y: -8 }} className="h-full">
+      <Card className="mt-card group flex h-full flex-col overflow-hidden rounded-[24px]">
+        {/* Foto — scrim escuro embaixo p/ o texto branco; canto superior
+            direito livre p/ respiro (sem logo aqui, mas sem texto trepado
+            na borda). Foto genérica só quando não há foto real do destino. */}
+        <div className="relative aspect-[16/10] overflow-hidden">
+          {/* N2 (revisão Léo v3 11/dez): Lisboa e Terra Santa não
+              apareciam nas capturas de /pacotes — lazy + timing da
+              captura (as refs estão vivas: mesma foto Alfama carrega
+              na Home/Destinos). Só 4 cartões na página: eager garante
+              o carregamento antes da captura. */}
           <img
             src={getPackageImage(pkg)}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            alt={pkg.destination}
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             referrerPolicy="no-referrer"
-            loading="lazy"
+            loading="eager"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" aria-hidden />
-          <span className="absolute left-2 top-2 rounded-[5px] border border-white/25 bg-slate-950/80 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">
-            {t("packages.badge")}
-          </span>
+          <div className="mt-photo-scrim absolute inset-0" />
+          <div className="absolute left-5 top-4">
+            <Badge className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white backdrop-blur-md">
+              {t("packages.badge")}
+            </Badge>
+          </div>
+          <div className="absolute inset-x-5 bottom-4">
+            <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#E8B65D]">
+              {pkg.destinationCountry}
+            </p>
+            <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-white">
+              {pkg.destination}
+            </h3>
+          </div>
         </div>
 
-        <div className="min-w-0 space-y-1.5 px-2.5 py-2.5 sm:px-4 md:space-y-2 md:py-3">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 className="text-base font-black tracking-tight text-white md:text-lg">{pkg.destination}</h3>
-            <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: "#FA5F52" }}>
-              {pkg.destinationCountry} · {pkg.destinationCode}
-            </span>
-          </div>
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold tabular-nums text-slate-200">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+        <div className="flex flex-1 flex-col p-6">
+          {/* F6 (revisão Léo 11/dez): foto genérica local — nunca o jato
+              passado como se fosse o destino. Legenda no corpo do cartão
+              (mesmo motivo do DealCard: o selo absoluto colidiria com o
+              selo do cartão em larguras menores). */}
+          {isPackageImageGeneric(pkg) && (
+            <p className="mb-3 text-[10px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+              {t("home.deals.illustrative")}
+            </p>
+          )}
+          {/* Datas + noites */}
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-bold text-[#3D4A6B]">
+            <span className="inline-flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-[#3D4EAB]" />
               {formatPackageDates(pkg, language || "pt")}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <BedDouble className="h-3.5 w-3.5 text-sky-300" aria-hidden />
-              {pkg.nights} {t("packages.nights")} · {copy.travelers(pkg.travelers)}
+            <span className="inline-flex items-center gap-2">
+              <BedDouble className="h-4 w-4 text-[#3D4EAB]" />
+              {pkg.nights} {t("packages.nights")}
             </span>
-          </p>
-          <p className="text-sm font-extrabold leading-snug text-white">{pkg.hotel.name}</p>
-          <p className="flex flex-wrap items-center gap-2 text-xs font-bold tabular-nums text-slate-300">
-            <span className="inline-flex items-center gap-0.5 text-amber-300" aria-label={`${pkg.hotel.stars} ★`}>
-              {Array.from({ length: pkg.hotel.stars }).map((_, i) => (
-                <Star key={i} className="h-3.5 w-3.5 fill-current" aria-hidden />
-              ))}
-            </span>
-            {pkg.hotel.rating.toLocaleString(language === "en" ? "en-US" : "pt-BR", {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            })}
-            /{pkg.hotel.ratingScale}
-            <span className="text-slate-400">· {t("packages.hotel")}</span>
-          </p>
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-300">
-            <span className="inline-flex items-center gap-1.5">
-              <Plane className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+          </div>
+
+          {/* Hotel — nome real, estrelas reais, nota real (escala 10). */}
+          <div className="mb-4 rounded-2xl bg-[#FBF7EF] p-4">
+            <p className="mb-1 text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+              {t("packages.hotel")}
+            </p>
+            <p className="text-[15px] font-extrabold leading-snug text-[#101E42]">{pkg.hotel.name}</p>
+            <p className="mt-1 flex items-center gap-2 text-[13px] font-bold text-[#3D4A6B]">
+              <span className="inline-flex items-center gap-0.5 text-[#E8B65D]" aria-label={`${pkg.hotel.stars} estrelas`}>
+                {Array.from({ length: pkg.hotel.stars }).map((_, i) => (
+                  <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                ))}
+              </span>
+              {pkg.hotel.rating.toLocaleString(language === "en" ? "en-US" : "pt-BR", {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}
+              /{pkg.hotel.ratingScale}
+            </p>
+          </div>
+
+          {/* O que inclui — só o verificado: voos ida e volta + hotel.
+              Nada além disso é afirmado neste cartão. */}
+          <ul className="mb-6 space-y-2 text-[13px] font-semibold leading-relaxed text-[#3D4A6B]">
+            <li className="flex items-start gap-2">
+              <Plane className="mt-0.5 h-4 w-4 shrink-0 text-[#E58B48]" />
               {t("packages.includes_flights", { count: pkg.travelers })}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <BedDouble className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+            </li>
+            <li className="flex items-start gap-2">
+              <BedDouble className="mt-0.5 h-4 w-4 shrink-0 text-[#E58B48]" />
               {t("packages.includes_hotel", { nights: pkg.nights })}
-            </span>
-          </p>
-          <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-300">
-            <input
-              type="checkbox"
-              checked={compare}
-              onChange={() => (onToggleCompare ? onToggleCompare(pkg) : setCompareLocal((v) => !v))}
-              aria-label={`${copy.compare}: ${pkg.destination}`}
-              className="h-5 w-5 cursor-pointer rounded-[5px] accent-[#FA5F52]"
-            />
-            {copy.compare}
-          </label>
-        </div>
+            </li>
+          </ul>
 
-        <div className="flex flex-col gap-2 border-t border-white/10 px-2.5 py-2.5 sm:col-span-2 sm:px-4 lg:col-span-1 lg:border-l lg:border-t-0 lg:py-3">
-          {fresh ? (
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("packages.total_for_2")}</p>
-              <p className="text-2xl font-black tabular-nums leading-tight text-white">
-                {formatPackagePrice(pkg, language || "pt")}
-              </p>
-              <p className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
-                <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {t("packages.verified_on", { date: formatVerifiedDate(pkg, language || "pt") })}
-              </p>
-            </div>
-          ) : (
-            <div>
-              <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-rose-300">
-                <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />
-                {t("packages.reconfirm")}
-              </p>
-              <p className="mt-1 text-[11px] font-semibold leading-relaxed text-slate-300">
-                {t("packages.reconfirm_desc", { date: formatVerifiedDate(pkg, language || "pt") })}
-              </p>
-            </div>
-          )}
-          <div className="mt-auto flex flex-col gap-2 sm:flex-row lg:flex-col">
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => (onToggleExpand ? onToggleExpand(pkg) : setExpandedLocal((v) => !v))}
-              className="inline-flex min-h-11 items-center gap-1 rounded-[5px] border border-white/15 bg-white/5 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70"
-            >
-              {expanded ? copy.hide : copy.details}
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
-            </button>
-            <Link
-              href={href}
-              className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[5px] bg-blue-700 px-2 text-center text-[10px] font-black uppercase leading-tight tracking-wide text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
-            >
-              {fresh ? copy.chooseOnline : copy.reconfirmOnline}
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-            </Link>
-          </div>
-          <p className="text-[10px] font-medium leading-relaxed text-slate-400">{t("packages.note")}</p>
-        </div>
-      </div>
+          {/* Preço OU estado "a reconfirmar" (fail-closed). */}
+          <div className="mt-auto border-t border-[#101E42]/10 pt-4">
+            {fresh ? (
+              <>
+                <p className="mb-1 text-[11px] font-extrabold uppercase tracking-widest text-[#6B7594]">
+                  {t("packages.total_for_2")}
+                </p>
+                <p className="mt-price text-[32px]">{formatPackagePrice(pkg, language || "pt")}</p>
+                <p className="mt-provenance mt-2">
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#128C4A]" />
+                  {t("packages.verified_on", { date: formatVerifiedDate(pkg, language || "pt") })}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mb-1 flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-widest text-[#E2483D]">
+                  <RefreshCw className="h-4 w-4" />
+                  {t("packages.reconfirm")}
+                </p>
+                <p className="text-[13px] font-semibold leading-relaxed text-[#3D4A6B]">
+                  {t("packages.reconfirm_desc", { date: formatVerifiedDate(pkg, language || "pt") })}
+                </p>
+              </>
+            )}
 
-      {expanded ? (
-        <div className="border-t border-white/10 bg-slate-950/50 px-3 py-3 sm:px-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">{copy.includes}</p>
-              <p className="text-xs font-semibold text-slate-100">{t("packages.includes_flights", { count: pkg.travelers })}</p>
-              <p className="text-xs font-semibold text-slate-100">{t("packages.includes_hotel", { nights: pkg.nights })}</p>
-              <p className="text-xs font-semibold text-slate-100">
-                {pkg.hotel.name} · {pkg.hotel.stars}★ ·{" "}
-                {pkg.hotel.rating.toLocaleString(language === "en" ? "en-US" : "pt-BR", {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1,
-                })}
-                /{pkg.hotel.ratingScale}
-              </p>
-              <p className="text-xs font-semibold tabular-nums text-slate-100">
-                {formatPackageDates(pkg, language || "pt")} · {pkg.nights} {t("packages.nights")}
-              </p>
-            </div>
-            <dl className="space-y-1.5">
-              {copy.confirmRows.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-1.5">
-                  <dt className="text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</dt>
-                  <dd className="text-xs font-bold text-amber-300">{value}</dd>
-                </div>
-              ))}
-              <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-1.5">
-                <dt className="text-[10px] font-black uppercase tracking-widest text-slate-400">{copy.source}</dt>
-                <dd className="text-right text-xs font-semibold text-slate-100">
-                  {pkg.verifiedSource} · {formatVerifiedDate(pkg, language || "pt")}
-                  {fresh ? "" : ` · ${TERM_COPY[lang].expired}`}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-[10px] font-black uppercase tracking-widest text-slate-400">{TERM_COPY[lang].price}</dt>
-                <dd className="text-right text-xs font-black tabular-nums text-white">
-                  {fresh ? formatPackagePrice(pkg, language || "pt") : t("packages.reconfirm")}
-                </dd>
-              </div>
-            </dl>
+            <Button
+              asChild
+              className="mt-cta-whatsapp mt-4 h-14 w-full rounded-2xl text-[13px] font-extrabold uppercase tracking-widest"
+            >
+              <a href={href} target="_blank" rel="noreferrer">
+                <MessageCircle className="mr-2 h-5 w-5" />
+                {fresh ? t("packages.cta_buy") : t("packages.cta_reconfirm")}
+              </a>
+            </Button>
+            <p className="mt-3 text-center text-[11px] font-semibold leading-relaxed text-[#6B7594]">
+              {t("packages.note")}
+            </p>
           </div>
         </div>
-      ) : null}
-    </article>
+      </Card>
+    </motion.div>
   );
 }

@@ -51,6 +51,9 @@ export interface PublicFeaturedDeal {
   isAutomatic?: boolean;
   booking_url: string;
   created_at: string;
+  /* Fase 2 — origem/porquê do preço (Duffel/TAAP). Opcionais. */
+  priceSource?: "duffel" | "taap";
+  priceWhy?: string;
 }
 
 interface PublicFeaturedDealsResponse {
@@ -82,30 +85,13 @@ export function useFlightSearch(params: FlightSearchQuery) {
       const startTime = Date.now();
 
       const res = await fetch(url, { credentials: "include" });
-
-      const payload = await res.json();
-
-      // P0 typed envelope: { status: "ok" | "no_offers" | "invalid_query" | "provider_error", offers, ... }.
-      // provider_error / invalid_query arrive as HTTP 502/503/400 WITH a JSON body — parse before checking res.ok.
-      // A legacy bare array is still accepted during rollout.
-      if (!res.ok || payload?.status === "provider_error" || payload?.status === "invalid_query") {
-        const message =
-          payload?.message ||
-          (res.status === 400 ? "Invalid search parameters" : "Failed to search flights");
-        throw new Error(message);
+      
+      if (!res.ok) {
+        if (res.status === 400) throw new Error("Invalid search parameters");
+        throw new Error("Failed to search flights");
       }
-
-      // Validate with the Zod contract and return its offers — this restores
-      // the typed FlightOffer[] the hook returned before P0. A legacy bare
-      // array is still accepted: it is validated as an "ok" envelope.
-      const data = Array.isArray(payload)
-        ? api.flights.search.responses[200].parse({
-            status: "ok",
-            offers: payload,
-            offerRequestId: null,
-            liveMode: false,
-          }).offers
-        : api.flights.search.responses[200].parse(payload).offers;
+      
+      const data = api.flights.search.responses[200].parse(await res.json());
 
       const elapsed = Date.now() - startTime;
       if (elapsed < MIN_SEARCH_TIME) {

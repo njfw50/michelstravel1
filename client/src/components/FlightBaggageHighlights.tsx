@@ -170,18 +170,18 @@ export default function FlightBaggageHighlights({
             key={`${index}-${summary.label}`}
             className={cn(
               "inline-flex items-center gap-2.5 rounded-2xl border px-4 py-2 transition-all backdrop-blur-md",
-              compact ? "text-[10px]" : "text-xs",
+              compact ? "text-[11px]" : "text-xs",
               getToneClasses(summary.tone),
             )}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
             <span className="font-black uppercase tracking-widest">{summary.label}</span>
-            {summary.detail && <span className="text-[10px] opacity-60 font-medium normal-case tracking-normal">{summary.detail}</span>}
+            {summary.detail && <span className="text-[11px] opacity-60 font-medium normal-case tracking-normal">{summary.detail}</span>}
           </div>
         ))}
       </div>
 
-      <p className={cn("mt-2 flex items-start gap-2.5 leading-relaxed text-slate-500", compact ? "text-[10px]" : "text-xs")}>
+      <p className={cn("mt-2 flex items-start gap-2.5 leading-relaxed text-slate-500", compact ? "text-[11px]" : "text-xs")}>
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600" />
         <span className="font-medium">{shouldShowLightFareNote ? copy.lightFare : copy.nextStep}</span>
       </p>

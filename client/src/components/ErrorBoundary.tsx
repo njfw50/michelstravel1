@@ -1,7 +1,9 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
-import { useI18n } from "@/lib/i18n";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import pt from "../locales/pt.json";
+import en from "../locales/en.json";
+import es from "../locales/es.json";
 
 interface Props {
   children: ReactNode;
@@ -12,7 +14,26 @@ interface State {
   error: Error | null;
 }
 
-class ErrorBoundaryInner extends Component<Props & { title: string }, State> {
+// A11: erro global localizado (PT/EN/ES). O detalhe técnico vai só
+// para o log — nunca para a tela do cliente.
+const LOCALES = { pt, en, es } as const;
+type Lang = keyof typeof LOCALES;
+
+function currentLang(): Lang {
+  if (typeof window === "undefined") return "pt";
+  const saved = window.localStorage.getItem("michels-travel-lang");
+  if (saved === "en" || saved === "es") return saved;
+  return "pt";
+}
+
+function t(key: "title" | "desc" | "btn_home" | "btn_refresh"): string {
+  const lang = currentLang();
+  const value = (LOCALES[lang] as any)?.error_boundary?.[key];
+  if (typeof value === "string") return value;
+  return (LOCALES.en as any)?.error_boundary?.[key] ?? key;
+}
+
+export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
@@ -34,21 +55,16 @@ class ErrorBoundaryInner extends Component<Props & { title: string }, State> {
             <div className="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertCircle className="h-8 w-8 text-red-500" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">{this.props.title}</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">{t("title")}</h2>
             <p className="text-slate-500 mb-6">
-              We encountered an unexpected error. Please try refreshing the page.
+              {t("desc")}
             </p>
-            {this.state.error && (
-                <div className="text-left bg-slate-100 p-4 rounded-lg text-xs font-mono text-slate-600 mb-6 overflow-auto max-h-40">
-                    {this.state.error.message}
-                </div>
-            )}
             <div className="flex gap-4 justify-center">
               <Button onClick={() => window.location.href = '/'} variant="outline">
-                Go Home
+                {t("btn_home")}
               </Button>
               <Button onClick={() => window.location.reload()}>
-                Refresh Page
+                {t("btn_refresh")}
               </Button>
             </div>
           </div>
@@ -58,9 +74,4 @@ class ErrorBoundaryInner extends Component<Props & { title: string }, State> {
 
     return this.props.children;
   }
-}
-
-export function ErrorBoundary(props: Props) {
-  const { t } = useI18n();
-  return <ErrorBoundaryInner {...props} title={t("errors.somethingWentWrong")} />;
 }

@@ -24,11 +24,15 @@
    após o loop (não depende do painel).
    ──────────────────────────────────────────────────────────────────── */
 import { useLocation } from "wouter";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useFeaturedDeals } from "@/hooks/use-flights";
 import { useAirlines } from "@/hooks/use-flights";
 import { FlightSearchForm } from "@/components/FlightSearchForm";
 import { DealCard } from "@/components/DealCard";
+import { DotToggle } from "@/components/fase2/DotToggle";
+import { SectorDotBox } from "@/components/fase2/SectorDotBox";
+import { HumanPresenceBlock } from "@/components/fase2/HumanPresenceBlock";
 import { SEO } from "@/components/SEO";
 import { usePublicSettings } from "@/hooks/use-public-settings";
 import { Badge } from "@/components/ui/badge";
@@ -73,9 +77,9 @@ const getDestinationImage = (iata?: string) => {
   const mapping: Record<string, string> = {
     GIG: "https://images.unsplash.com/photo-1483729558449-99ef09a8c325?q=80&w=800&auto=format&fit=crop",
     SDU: "https://images.unsplash.com/photo-1483729558449-99ef09a8c325?q=80&w=800&auto=format&fit=crop",
-    GRU: "https://images.pexels.com/photos/18179143/pexels-photo-18179143.jpeg?auto=compress&cs=tinysrgb&w=1000&h=625&fit=crop",
-    CGH: "https://images.pexels.com/photos/18179143/pexels-photo-18179143.jpeg?auto=compress&cs=tinysrgb&w=1000&h=625&fit=crop",
-    MCO: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?q=80&w=800&auto=format&fit=crop",
+    GRU: "https://images.pexels.com/photos/2529048/pexels-photo-2529048.jpeg?auto=compress&cs=tinysrgb&w=1000&h=625&fit=crop",
+    CGH: "https://images.pexels.com/photos/2529048/pexels-photo-2529048.jpeg?auto=compress&cs=tinysrgb&w=1000&h=625&fit=crop",
+    MCO: "https://images.unsplash.com/photo-1597466599360-3b9775841aec?q=80&w=800&auto=format&fit=crop",
     LIS: "https://images.unsplash.com/photo-1525207934214-58e69a8f8a3e?q=80&w=800&auto=format&fit=crop",
     CDG: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?q=80&w=800&auto=format&fit=crop",
     EWR: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?q=80&w=800&auto=format&fit=crop",
@@ -91,6 +95,16 @@ export default function Home() {
   const { data: catalogDeals = [], isLoading: dealsLoading } = useFeaturedDeals(language);
   const { data: settings } = usePublicSettings();
   const [, setLocation] = useLocation();
+
+  /* Fase 2 — dot do setor home (suggest-only). Estado na sessão do
+     navegador (visitante); desligado = atendimento humano. */
+  const [dotEnabled, setDotEnabled] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return sessionStorage.getItem("fase2:dot:home") !== "off";
+  });
+  useEffect(() => {
+    sessionStorage.setItem("fase2:dot:home", dotEnabled ? "on" : "off");
+  }, [dotEnabled]);
 
   /* Rodada 9 (higiene): câmbio e clima da FONTE ÚNICA (@/lib/live-data),
      a mesma do Toolbox — nunca número fixo/vencido (o "5.04 BRL" e o
@@ -175,6 +189,10 @@ export default function Home() {
             : `Pacote ${pkg.destination}`,
       description: pkg.hotel.name,
       imageUrl: getPackageImage(pkg),
+      /* F6 (revisão Léo 11/dez): cartão com foto genérica local leva
+         o selo "Foto ilustrativa" (DealCard) — nunca o jato como se
+         fosse o destino. Lisboa já usa a foto verificada. */
+      illustrative: pkg.image === "generic-sunset-wing",
       booking_url: "",
       created_at: pkg.verifiedAt,
       bookHref: "/pacotes",
@@ -187,6 +205,10 @@ export default function Home() {
           title: deal.headline || `${deal.origin} → ${deal.destination}`,
           description: deal.description || "",
           imageUrl: deal.imageUrl || getDestinationImage(deal.destination),
+          /* F6: oferta da API sem foto própria que cai no jato
+             genérico também leva o selo "Foto ilustrativa". */
+          illustrative:
+            !deal.imageUrl && getDestinationImage(deal.destination) === "/images/hero-jet-sunset.jpg",
           createdAt: deal.created_at,
         }))
       : packageDeals;
@@ -228,7 +250,7 @@ export default function Home() {
             // (full-width), então o herói começa ABAIXO dela como
             // antes (padding 24/24 no celular, como na rodada 3).
             return (
-              <section key="hero" className="relative overflow-hidden bg-[#0B1B3A] pb-2.5 pt-2 md:pb-12 md:pt-8">
+              <section key="hero" id="busca" className="relative overflow-hidden bg-[#0B1B3A] pb-2.5 pt-2 md:pb-12 md:pt-8">
                 {/* Foto quente em tela cheia (asa ao pôr do sol) + scrim
                     navy: a marca fria sobre a foto quente — a logo fica
                     no header, canto superior direito, intacta. */}
@@ -256,7 +278,11 @@ export default function Home() {
                       {/* Rodada 3 (26/nov): no celular o selo longo
                           quebrava em 2 linhas dentro da pílula — versão
                           curta só no mobile (badge_short), 10px/0.1em. */}
-                      <Badge className="rounded-full border border-[#E8B65D]/40 bg-[#E8B65D]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#E8B65D] backdrop-blur-md md:px-6 md:py-2 md:text-[11px] md:tracking-[0.3em]">
+                      {/* F5 (revisão Léo 11/dez): selo dourado 10–11px
+                          sobre o céu claro do herói lia com esforço —
+                          fundo navy SÓLIDO na pílula (nada de
+                          bg dourado translúcido + blur). */}
+                      <Badge className="rounded-full border border-[#E8B65D]/60 bg-[#0B1B3A] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#E8B65D] md:px-6 md:py-2 md:text-[11px] md:tracking-[0.3em]">
                         <Sparkles className="mr-2 h-3.5 w-3.5 md:mr-3 md:h-4 md:w-4" />
                         <span className="md:hidden">{t("home.hero.badge_short")}</span>
                         <span className="hidden md:inline">{t("home.hero.badge")}</span>
@@ -351,6 +377,10 @@ export default function Home() {
                       </div>
                     ))}
                   </div>
+                  {/* Fase 2 (H1) — presença humana: quem cuida, canal,
+                      caminho p/ o presidente. Tempo de resposta:
+                      "a confirmar" (nenhum número verificado). */}
+                  <HumanPresenceBlock />
                 </div>
               </section>
             );
@@ -448,6 +478,20 @@ export default function Home() {
                     </Button>
                   </div>
 
+                  {/* Fase 2 (H3) — dot do setor home: sugere destino e
+                      preenche o formulário de busca; o cliente confirma
+                      apertando Buscar. Desligado = atendimento humano. */}
+                  <div className="mb-8 flex flex-col items-start gap-4">
+                    <DotToggle sector="home" enabled={dotEnabled} onChange={setDotEnabled} />
+                    {dotEnabled ? (
+                      <SectorDotBox sector="home" />
+                    ) : (
+                      <p className="text-[13px] font-medium leading-relaxed text-slate-300">
+                        {t("fase2.dot.off")}
+                      </p>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
                     {dealsLoading ? (
                       Array.from({ length: 4 }).map((_, i) => (
@@ -458,7 +502,7 @@ export default function Home() {
                     ) : (
                       <div className="col-span-full rounded-[32px] border border-dashed border-white/15 py-24 text-center">
                         <p className="text-[12px] font-extrabold uppercase tracking-widest text-slate-400">
-                          {t("results.no_matching_flights")}
+                          {t("home.deals.empty")}
                         </p>
                       </div>
                     )}

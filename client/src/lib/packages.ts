@@ -137,13 +137,23 @@ export function formatVerifiedDate(pkg: TravelPackage, language: string): string
 const PACKAGE_IMAGES: Record<string, string> = {
   lisboa:
     "https://images.unsplash.com/photo-1525207934214-58e69a8f8a3e?q=80&w=1200&auto=format&fit=crop",
+  /* F3 (revisão Léo 11/dez): o A380 genérico (photo-1569154941061)
+     NÃO é Orlando — trocado pelo Castelo da Cinderela, Magic
+     Kingdom, Walt Disney World, em plena luz do dia (verificado
+     por imagem 11/dez/2026, HTTP 200). */
   orlando:
-    "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?q=80&w=1200&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1597466599360-3b9775841aec?q=80&w=1200&auto=format&fit=crop",
   "generic-sunset-wing": "/images/hero-jet-sunset.jpg",
 };
 
 export function getPackageImage(pkg: TravelPackage): string {
   return PACKAGE_IMAGES[pkg.image] || PACKAGE_IMAGES["generic-sunset-wing"];
+}
+
+/* F6 (revisão Léo 11/dez): pacote com a foto genérica local (jato)
+   NÃO tem foto real do destino — o cartão marca "Foto ilustrativa". */
+export function isPackageImageGeneric(pkg: TravelPackage): boolean {
+  return pkg.image === "generic-sunset-wing";
 }
 
 /* Intenção: o botão "Quero comprar" abre o WhatsApp com a mensagem

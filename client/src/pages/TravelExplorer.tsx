@@ -7,7 +7,6 @@ import {
   ArrowLeft, 
   Loader2,
   Plane,
-  Target,
   Navigation2,
   Sparkles,
   ArrowUpRight
@@ -118,9 +117,6 @@ export default function TravelExplorer() {
                   </Badge>
                   <h3 className="text-4xl md:text-5xl font-black font-display tracking-tighter mb-6 group-hover:text-indigo-400 transition-colors leading-none">{dest.name}</h3>
                   <div className="flex items-center justify-between">
-                     <div className="flex items-center gap-2 text-slate-500 font-black uppercase tracking-widest text-[10px]">
-                       <Target className="h-3 w-3" /> Trending +{Math.floor(Math.random()*50)+20}%
-                     </div>
                      <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-all">
                        <ArrowUpRight className="h-6 w-6" />
                      </div>
@@ -182,7 +178,7 @@ export default function TravelExplorer() {
                        </div>
                        <div className="h-12 w-px bg-indigo-500/20" />
                        <div className="flex flex-col">
-                          <span className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Umidade</span>
+                          <span className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Humidade</span>
                           <span className="text-xl font-black text-white">{selectedCity.weather.humidity}%</span>
                        </div>
                     </div>

@@ -66,7 +66,7 @@ const LANG_OPTIONS = [
 ];
 
 function LanguageSwitcher({ variant = "navbar" }: { variant?: "navbar" | "footer" }) {
-  const { t, language, setLanguage, isLoading } = useI18n();
+  const { language, setLanguage, isLoading, t } = useI18n();
   const current = LANG_OPTIONS.find((l) => l.code === language) || LANG_OPTIONS[0];
 
   return (
@@ -99,7 +99,7 @@ function LanguageSwitcher({ variant = "navbar" }: { variant?: "navbar" | "footer
         className="min-w-[180px] rounded-[28px] border border-white/10 bg-slate-950/95 p-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)] backdrop-blur-3xl"
       >
         <div className="mb-1 px-4 py-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-slate-500">{t("common.selectLanguage")}</span>
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-slate-500">{t("nav.select_language")}</span>
         </div>
         {LANG_OPTIONS.map((lang) => (
           <DropdownMenuItem
@@ -165,7 +165,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [footerQuoteId] = useState(() => generateQuoteId());
   const isHome = location === "/";
   const easyModeLabel =
-    language === "en" ? "Senior Support" : language === "es" ? "Atención Senior" : "Atendimento Senior";
+    language === "en" ? "Senior Support" : language === "es" ? "Atención Senior" : "Atendimento Sênior";
   const footerWhatsAppHref = buildWhatsAppHref(
     buildWhatsAppMessage({
       language: (language || "pt") as ContactLanguage,
@@ -213,8 +213,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navLinks = [
     { href: "/", label: t("nav.flights") },
     { href: "/pacotes", label: t("nav.packages") },
+    { href: "/destinos", label: t("fase2.destinos.badge") },
+    { href: "/cruzeiros", label: t("fase2.cruzeiros.badge") },
+    { href: "/universal", label: t("fase2.universal.badge") },
     { href: "/senior", label: t("nav.senior") },
-    { href: "/my-trips", label: t("nav.my_trips") || "My Trips" },
+    { href: "/my-trips", label: t("nav.my_trips") },
     { href: "/about", label: t("footer.about") },
     { href: "/blog", label: t("nav.blog") },
   ];
@@ -266,14 +269,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="fixed inset-x-0 top-0 z-40">
         <div className="flex items-center justify-between gap-2 border-b-2 border-[rgba(232,182,93,0.60)] bg-[#0B1B3A] px-4 pb-1.5 pt-[calc(6px+env(safe-area-inset-top,0px))] md:gap-4 md:px-8 md:py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-6 md:gap-8">
-              <Link href="/" className="group flex shrink-0 items-center gap-2.5 md:gap-4">
+              <Link href="/" className="group flex shrink-0 items-center gap-4">
                 {/* Rodada 6: sem halo — a barra é navy escuro opaco e
                     o quadrado azul-marinho do logo se funde com ela. */}
                 <span className="relative flex shrink-0 items-center justify-center">
                   <img
                     src={brandMark}
                     alt="Michels Travel"
-                    className="mt-logo relative z-10 h-11 w-11 transition-transform duration-700 group-hover:scale-105 md:h-[64px] md:w-[64px]"
+                    className="mt-logo relative z-10 h-[52px] w-[52px] transition-transform duration-700 group-hover:scale-105 md:h-[64px] md:w-[64px]"
                     onError={(e) => {
                       if (e.currentTarget.src.indexOf("favicon.png") === -1) {
                         e.currentTarget.src = brandMarkFallback;
@@ -369,7 +372,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           onClick={() => setLocation("/my-trips")}
                           data-testid="button-my-trips"
                         >
-                          <Briefcase className="h-4 w-4" /> {t("nav.my_trips") || "My Trips"}
+                          <Briefcase className="h-4 w-4" /> {t("nav.my_trips")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer gap-3 rounded-xl px-5 py-4 text-[11px] font-extrabold uppercase tracking-widest text-slate-400 hover:bg-white/5 focus:bg-white/5"
@@ -412,7 +415,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <div className="w-full max-w-sm space-y-2 rounded-[40px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/80">
               <div className="mb-6 flex items-center justify-between px-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.4em] text-slate-500">{t("common.navigation")}</span>
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.4em] text-slate-500">Navigation</span>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5"
@@ -663,8 +666,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Mobile Bottom Navigation — rótulos 12px (mínimo legível). */}
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/90 pb-safe py-0.5 shadow-[0_-12px_28px_rgba(0,0,0,0.75)] backdrop-blur-2xl md:hidden">
+      {/* Mobile Bottom Navigation — rótulos 12px (mínimo legível).
+          F1 (revisão Léo 11/dez): nav 100% opaca — a versão translúcida
+          (bg-slate-950/90 + blur) deixava o conteúdo rolar por baixo e
+          aparecer através dela ("BRASIL" × "VOOS"/"VIAGENS" em Destinos
+          mobile; "Hotéis perto do parque" em Universal mobile). */}
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950 pb-safe py-0.5 shadow-[0_-12px_28px_rgba(0,0,0,0.75)] md:hidden">
         <div className="flex items-center justify-around px-2 py-1.5">
           <Link
             href="/"
