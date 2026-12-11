@@ -19,11 +19,11 @@
       "imageNote": "Foto genérica de viagem (jato ao pôr do sol) até a direção de arte entregar a foto real do Porto — nunca usar foto de outro destino como se fosse o Porto.",
       "nights": 7,
       "price": {
-        "amount": 2283.35,
+        "amount": 2090.06,
         "currency": "USD"
       },
       "travelers": 2,
-      "verifiedAt": "2026-12-06",
+      "verifiedAt": "2026-12-11",
       "verifiedSource": "Expedia TAAP"
     },
     {
@@ -44,11 +44,11 @@
       "image": "orlando",
       "nights": 7,
       "price": {
-        "amount": 1437.98,
+        "amount": 1376.32,
         "currency": "USD"
       },
       "travelers": 2,
-      "verifiedAt": "2026-12-06",
+      "verifiedAt": "2026-12-11",
       "verifiedSource": "Expedia TAAP"
     },
     {
@@ -70,11 +70,11 @@
       "nights": 6,
       "nightsNote": "CONFIRMADO no recheck 2026-12-03: voo noturno United chega 6/jan — hotel 6–12/jan, 6 noites (não 7). TAAP mostra o hotel como 3 estrelas (classe 3), não 4.",
       "price": {
-        "amount": 1778.08,
+        "amount": 1832.58,
         "currency": "USD"
       },
       "travelers": 2,
-      "verifiedAt": "2026-12-06",
+      "verifiedAt": "2026-12-11",
       "verifiedSource": "Expedia TAAP"
     },
     {
@@ -86,7 +86,7 @@
       "destinationCode": "TLV",
       "destinationCountry": "Israel",
       "hotel": {
-        "name": "Crowne Plaza Tel Aviv City Center",
+        "name": "Crowne Plaza Tel Aviv City Center by IHG",
         "rating": 8.8,
         "ratingScale": 10,
         "stars": 5
@@ -97,11 +97,11 @@
       "nights": 6,
       "nightsNote": "CONFIRMADO no recheck 2026-12-03: voo noturno United chega 6/jan — hotel 6–12/jan, 6 noites (não 7). Hotel reembolsável até 30/dez.",
       "price": {
-        "amount": 3482.16,
+        "amount": 3937.71,
         "currency": "USD"
       },
       "travelers": 2,
-      "verifiedAt": "2026-12-06",
+      "verifiedAt": "2026-12-11",
       "verifiedSource": "Expedia TAAP"
     }
   ],
@@ -120,6 +120,6 @@
   ],
   "source": "Expedia TAAP",
   "sourceNote": "Preços de pacotes (voo + hotel) verificados no Expedia TAAP. Nenhum preço entra aqui sem data de verificação. Ver rotina diária em docs/packages-daily-refresh.md.",
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-11",
   "version": 1
 }
