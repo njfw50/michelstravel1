@@ -26,6 +26,24 @@ import {
 } from "@/lib/packages";
 import type { ContactLanguage } from "@/lib/contact";
 
+/** Online-flow entry for a package: flight search for its route,
+ *  dates and travelers (Newark origin, as packaged).
+ *  Restored verbatim from be79b67 — ff33076 deleted it while
+ *  Packages.tsx (compare table, "Select") still imports it, which
+ *  broke `npm run build` (Rollup MISSING_EXPORT). */
+export function packageSearchHref(pkg: TravelPackage): string {
+  const searchParams = new URLSearchParams({
+    origin: "EWR",
+    destination: pkg.destinationCode,
+    date: pkg.dates.start,
+    returnDate: pkg.dates.end,
+    passengers: String(pkg.travelers),
+    adults: String(pkg.travelers),
+    tripType: "round-trip",
+  });
+  return `/search?${searchParams.toString()}`;
+}
+
 export function PackageCard({ pkg, quoteId }: { pkg: TravelPackage; quoteId?: string }) {
   const { t, language } = useI18n();
   const fresh = isPriceFresh(pkg);
