@@ -60,6 +60,19 @@ export const bookings = pgTable("bookings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// === STRIPE WEBHOOK EVENTS (Idempotency ledger for Stripe webhooks) ===
+// One row per Stripe event id, claimed BEFORE fulfillment runs. A redelivery
+// of the same event id is skipped, so a Duffel order is never created twice
+// for one payment. bookingId is TEXT (no FK) so a claim never fails on an
+// unknown/legacy booking reference — fulfillment itself re-validates it.
+export const stripeWebhookEvents = pgTable("stripe_webhook_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: text("event_id").notNull().unique(),
+  eventType: text("event_type").notNull(),
+  bookingId: text("booking_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === SITE SETTINGS (Admin Control) ===
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),
@@ -276,6 +289,7 @@ export const insertFeaturedDealSchema = createInsertSchema(featuredDeals).omit({
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, createdAt: true });
 export const insertBookingLogSchema = createInsertSchema(bookingLogs).omit({ id: true, createdAt: true });
+export const insertStripeWebhookEventSchema = createInsertSchema(stripeWebhookEvents).omit({ id: true, createdAt: true });
 export const insertKnowledgeBaseSchema = createInsertSchema(knowledgeBase).omit({ id: true, updatedAt: true });
 
 // === TYPES ===
@@ -319,6 +333,8 @@ export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 
 export type BookingLog = typeof bookingLogs.$inferSelect;
+export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
+export type InsertStripeWebhookEvent = z.infer<typeof insertStripeWebhookEventSchema>;
 export type InsertBookingLog = z.infer<typeof insertBookingLogSchema>;
 
 export type KnowledgeBaseEntry = typeof knowledgeBase.$inferSelect;

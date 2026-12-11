@@ -1,7 +1,7 @@
 
 import { getStripeSync, getUncachableStripeClient } from './stripeClient';
 import { db } from './db';
-import { bookings } from '@shared/schema';
+import { bookings, bookingLogs, stripeWebhookEvents } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { sendBookingConfirmationEmail } from './services/emailService';
 import { createDuffelOrder, type DuffelPassenger } from './services/duffel';
@@ -53,6 +53,190 @@ async function redactBookingPassengerDetails(bookingId: string, passengerDetails
   return retainedPassengers;
 }
 
+/** Booking timeline log. Logging must never break fulfillment, so failures are swallowed. */
+async function logBookingEvent(bookingId: string, event: string, message: string, metadata?: Record<string, unknown>) {
+  try {
+    await db.insert(bookingLogs).values({
+      bookingId,
+      event,
+      message,
+      metadata: metadata ?? null,
+    });
+  } catch (err: any) {
+    console.warn(`[WEBHOOK] Could not write booking log ${event} for #${bookingId}:`, err?.message);
+  }
+}
+
+/**
+ * Idempotency ledger (guard #1): claim a Stripe event id before fulfillment.
+ * Returns true when this delivery owns the event; false when the event id
+ * was already claimed (Stripe redelivery) and the caller must skip it.
+ */
+async function claimStripeEvent(eventId: string, eventType: string, bookingId: string | null): Promise<boolean> {
+  const [row] = await db.insert(stripeWebhookEvents)
+    .values({ eventId, eventType, bookingId })
+    .onConflictDoNothing()
+    .returning();
+  return Boolean(row);
+}
+
+/** Release a claim so a Stripe retry can re-process after a fulfillment failure. */
+async function releaseStripeEventClaim(eventId: string) {
+  try {
+    await db.delete(stripeWebhookEvents).where(eq(stripeWebhookEvents.eventId, eventId));
+  } catch (err: any) {
+    console.warn(`[WEBHOOK] Could not release claim for event ${eventId}:`, err?.message);
+  }
+}
+
+function extractBookingId(event: any): string | null {
+  const obj = event?.data?.object ?? {};
+  return obj.metadata?.bookingId || obj.client_reference_id || null;
+}
+
+/**
+ * Fail-closed: the payment is captured, but no Duffel order exists.
+ * The booking stays confirmed+paid (money taken) with a VISIBLE failure —
+ * ticketStatus 'failed' + ticketError + timeline log — so an admin sees it
+ * instead of a booking that looks fine with no ticket.
+ */
+async function markTicketFailed(bookingId: string, flightData: any, errorMessage: string) {
+  console.error(`[WEBHOOK] Failed to create Duffel order for booking #${bookingId}: ${errorMessage}`);
+  await db.update(bookings)
+    .set({
+      ticketStatus: 'failed',
+      flightData: {
+        ...flightData,
+        ticketIssued: false,
+        ticketError: errorMessage,
+      },
+    })
+    .where(eq(bookings.id, bookingId));
+  await logBookingEvent(bookingId, 'order_failed', `Duffel order failed: ${errorMessage}`, { ticketError: errorMessage });
+}
+
+/**
+ * Shared fulfillment for every "payment succeeded" Stripe event
+ * (checkout.session.completed AND payment_intent.succeeded — Stripe sends
+ * both for one Checkout payment, and either may arrive first).
+ *
+ * - Marks the booking confirmed+paid (idempotent).
+ * - Creates the Duffel order even if the client closed the tab after paying
+ *   — this webhook, not the front-end verify-payment, is the source of truth.
+ *   verify-payment stays as a fallback for deliveries that never arrive.
+ * - Duffel orders are created in TEST mode too: the Duffel client follows
+ *   the active test/live token (same as verify-payment, which never gated
+ *   on test mode), so a test booking yields a TEST order — no real ticket,
+ *   no real charge.
+ * - Idempotency guard #2: if the booking already has a duffelOrderId
+ *   (other event already fulfilled it, or verify-payment raced us),
+ *   the Duffel order is NOT created again.
+ */
+async function fulfillPaidBooking(opts: {
+  bookingId: string;
+  paymentIntentId: string;
+  receiptUrl?: string | null;
+}): Promise<void> {
+  const { bookingId, paymentIntentId, receiptUrl } = opts;
+
+  // Re-read fresh: a redelivered event, or verify-payment racing us, may
+  // already have confirmed this booking and created its Duffel order.
+  const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  if (!booking) {
+    console.warn(`[WEBHOOK] Booking #${bookingId} not found — cannot fulfill payment ${paymentIntentId}`);
+    return;
+  }
+
+  const [updated] = await db.update(bookings)
+    .set({
+      status: 'confirmed',
+      stripePaymentStatus: 'paid',
+      stripePaymentIntentId: paymentIntentId,
+      ...(receiptUrl ? { stripeReceiptUrl: receiptUrl } : {}),
+    })
+    .where(eq(bookings.id, bookingId))
+    .returning();
+
+  if (!updated) return;
+
+  console.log(`[WEBHOOK] Booking #${bookingId} confirmed (payment successful)${receiptUrl ? ' - receipt URL saved' : ''}`);
+  await logBookingEvent(bookingId, 'payment_confirmed', `Payment confirmed via Stripe webhook (${paymentIntentId})`, { paymentIntentId });
+
+  // Guard #2 — never create a second Duffel order for one booking.
+  if (booking.duffelOrderId || updated.duffelOrderId) {
+    console.log(`[WEBHOOK] Booking #${bookingId} already has Duffel order ${updated.duffelOrderId || booking.duffelOrderId} — skipping creation`);
+  } else {
+    const flightData = updated.flightData as any;
+    const offerId = flightData?.id;
+
+    if (!offerId) {
+      await markTicketFailed(bookingId, flightData, 'No Duffel offer id on booking — cannot create order');
+    } else {
+      try {
+        const passengers = (updated.passengerDetails as any[]) || [];
+        const duffelPassengers = mapPassengersToDuffelFormat(
+          passengers,
+          updated.contactEmail,
+          updated.contactPhone || ''
+        );
+
+        const orderAmount = updated.totalPrice || "0";
+        const orderCurrency = updated.currency || "USD";
+        console.log(`[WEBHOOK] Creating Duffel order for booking #${bookingId}, offer: ${offerId}, amount: ${orderAmount} ${orderCurrency}`);
+        const duffelResult = await createDuffelOrder(offerId, duffelPassengers, orderAmount, orderCurrency);
+
+        if (duffelResult) {
+          const retainedPassengers = await redactBookingPassengerDetails(bookingId, passengers);
+          await db.update(bookings)
+            .set({
+              duffelOrderId: duffelResult.orderId,
+              duffelBookingReference: duffelResult.bookingReference,
+              ticketStatus: 'issued',
+              passengerDetails: retainedPassengers,
+              flightData: {
+                ...flightData,
+                duffelOrderId: duffelResult.orderId,
+                duffelBookingReference: duffelResult.bookingReference,
+                ticketIssued: true,
+              },
+            })
+            .where(eq(bookings.id, bookingId));
+          await logBookingEvent(bookingId, 'order_created', `Duffel order created: ${duffelResult.orderId} (Ref: ${duffelResult.bookingReference})`, { duffelOrderId: duffelResult.orderId, duffelRef: duffelResult.bookingReference });
+          console.log(`[WEBHOOK] Duffel order created for booking #${bookingId}: ${duffelResult.orderId} (ref: ${duffelResult.bookingReference})`);
+        } else {
+          await markTicketFailed(bookingId, flightData, 'Failed to create Duffel order after payment');
+        }
+      } catch (duffelError: any) {
+        console.error(`[WEBHOOK] Duffel order creation error for booking #${bookingId}:`, duffelError?.message || duffelError);
+        await markTicketFailed(bookingId, flightData, duffelError?.message || 'Unknown Duffel error');
+      }
+    }
+  }
+
+  // Confirmation email — once (guarded by confirmationEmailSent).
+  const [fresh] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
+  if (fresh && !fresh.confirmationEmailSent) {
+    const safePassengers = sanitizePassengersForRetention((fresh.passengerDetails as any[]) || []);
+    sendBookingConfirmationEmail({
+      referenceCode: fresh.referenceCode || `MT-${fresh.id}`,
+      contactEmail: fresh.contactEmail,
+      contactPhone: fresh.contactPhone,
+      totalPrice: fresh.totalPrice,
+      currency: fresh.currency || 'USD',
+      status: 'confirmed',
+      flightData: fresh.flightData,
+      passengerDetails: safePassengers,
+      createdAt: fresh.createdAt?.toString() || new Date().toISOString(),
+    }).then(() => {
+      db.update(bookings)
+        .set({ confirmationEmailSent: true })
+        .where(eq(bookings.id, bookingId))
+        .execute()
+        .catch(() => {});
+    }).catch(err => console.error('[WEBHOOK] Email send failed:', err));
+  }
+}
+
 export class WebhookHandlers {
   static async processWebhook(payload: Buffer, signature: string): Promise<void> {
     if (!Buffer.isBuffer(payload)) {
@@ -65,10 +249,32 @@ export class WebhookHandlers {
     }
 
     const sync = await getStripeSync();
+    // Verifies the Stripe signature — throws on a bad signature.
     await sync.processWebhook(payload, signature);
 
     const event = JSON.parse(payload.toString());
-    await WebhookHandlers.handleEvent(event);
+    if (!event?.id || !event?.type) {
+      throw new Error('Stripe webhook event is missing id/type');
+    }
+
+    // Idempotency guard #1 (by Stripe event id): a redelivery is acked
+    // without re-running fulfillment, so one payment can never mint two
+    // Duffel orders.
+    const claimed = await claimStripeEvent(event.id, event.type, extractBookingId(event));
+    if (!claimed) {
+      console.log(`[WEBHOOK] Duplicate event ${event.id} (${event.type}) — already processed, skipping`);
+      return;
+    }
+
+    try {
+      await WebhookHandlers.handleEvent(event);
+    } catch (err) {
+      // Release the claim so a Stripe retry can re-process. Guard #2
+      // (duffelOrderId) still prevents a duplicate Duffel order if
+      // fulfillment partially succeeded before the failure.
+      await releaseStripeEventClaim(event.id);
+      throw err;
+    }
   }
 
   static async handleEvent(event: any): Promise<void> {
@@ -78,114 +284,9 @@ export class WebhookHandlers {
         const bookingId = session.metadata?.bookingId || session.client_reference_id;
 
         if (bookingId) {
-          const id = bookingId;
-            if (id) {
-            const piId = session.payment_intent || session.id;
-            const receiptUrl = (piId && piId.startsWith('pi_')) ? await fetchReceiptUrl(piId) : null;
-
-            const [updated] = await db.update(bookings)
-              .set({
-                status: 'confirmed',
-                stripePaymentStatus: 'paid',
-                stripePaymentIntentId: piId,
-                ...(receiptUrl ? { stripeReceiptUrl: receiptUrl } : {}),
-              })
-              .where(eq(bookings.id, id))
-              .returning();
-
-            if (updated) {
-              console.log(`[WEBHOOK] Booking #${id} confirmed (payment successful)${receiptUrl ? ' - receipt URL saved' : ''}`);
-
-              const flightData = updated.flightData as any;
-              const offerId = flightData?.id;
-              const isTestMode = flightData?._testMode === true;
-
-              if (offerId && !isTestMode) {
-                try {
-                  const passengers = (updated.passengerDetails as any[]) || [];
-                  const duffelPassengers = mapPassengersToDuffelFormat(
-                    passengers,
-                    updated.contactEmail,
-                    updated.contactPhone || ''
-                  );
-
-                  const orderAmount = updated.totalPrice || "0";
-                  const orderCurrency = updated.currency || "USD";
-                  console.log(`[WEBHOOK] Creating Duffel order for booking #${id}, offer: ${offerId}, amount: ${orderAmount} ${orderCurrency}`);
-                  const duffelResult = await createDuffelOrder(offerId, duffelPassengers, orderAmount, orderCurrency);
-
-                  if (duffelResult) {
-                    const retainedPassengers = await redactBookingPassengerDetails(id, passengers);
-                    await db.update(bookings)
-                      .set({
-                        duffelOrderId: duffelResult.orderId,
-                        duffelBookingReference: duffelResult.bookingReference,
-                        ticketStatus: 'issued',
-                        passengerDetails: retainedPassengers,
-                        flightData: {
-                          ...flightData,
-                          duffelOrderId: duffelResult.orderId,
-                          duffelBookingReference: duffelResult.bookingReference,
-                          ticketIssued: true,
-                        },
-                      })
-                      .where(eq(bookings.id, id));
-                    console.log(`[WEBHOOK] Duffel order created for booking #${id}: ${duffelResult.orderId} (ref: ${duffelResult.bookingReference})`);
-                  } else {
-                    console.error(`[WEBHOOK] Failed to create Duffel order for booking #${id}`);
-                    await db.update(bookings)
-                      .set({
-                        ticketStatus: 'failed',
-                        flightData: {
-                          ...flightData,
-                          ticketIssued: false,
-                          ticketError: 'Failed to create Duffel order after payment',
-                        },
-                      })
-                      .where(eq(bookings.id, id));
-                  }
-                } catch (duffelError: any) {
-                  console.error(`[WEBHOOK] Duffel order creation error for booking #${id}:`, duffelError?.message || duffelError);
-                  await db.update(bookings)
-                    .set({
-                      ticketStatus: 'failed',
-                      flightData: {
-                        ...flightData,
-                        ticketIssued: false,
-                        ticketError: duffelError?.message || 'Unknown Duffel error',
-                      },
-                    })
-                    .where(eq(bookings.id, id));
-                }
-              } else if (isTestMode) {
-                console.log(`[WEBHOOK] Test mode booking #${id} - skipping Duffel order creation`);
-                const passengers = (updated.passengerDetails as any[]) || [];
-                const retainedPassengers = await redactBookingPassengerDetails(id, passengers);
-                updated.passengerDetails = retainedPassengers as any;
-              }
-
-              if (!updated.confirmationEmailSent) {
-                const safePassengers = sanitizePassengersForRetention((updated.passengerDetails as any[]) || []);
-                sendBookingConfirmationEmail({
-                  referenceCode: updated.referenceCode || `MT-${updated.id}`,
-                  contactEmail: updated.contactEmail,
-                  contactPhone: updated.contactPhone,
-                  totalPrice: updated.totalPrice,
-                  currency: updated.currency || 'USD',
-                  status: 'confirmed',
-                  flightData: updated.flightData,
-                  passengerDetails: safePassengers,
-                  createdAt: updated.createdAt?.toString() || new Date().toISOString(),
-                }).then(() => {
-                  db.update(bookings)
-                    .set({ confirmationEmailSent: true })
-                    .where(eq(bookings.id, id))
-                    .execute()
-                    .catch(() => {});
-                }).catch(err => console.error('[WEBHOOK] Email send failed:', err));
-              }
-            }
-          }
+          const piId = session.payment_intent || session.id;
+          const receiptUrl = (piId && piId.startsWith('pi_')) ? await fetchReceiptUrl(piId) : null;
+          await fulfillPaidBooking({ bookingId, paymentIntentId: piId, receiptUrl });
         }
         break;
       }
@@ -195,113 +296,14 @@ export class WebhookHandlers {
         const bookingId = paymentIntent.metadata?.bookingId;
 
         if (bookingId) {
-          const id = bookingId;
-            if (id) {
-            const [existing] = await db.select().from(bookings).where(eq(bookings.id, id)).limit(1);
-            if (existing && existing.status !== 'confirmed') {
-              const latestCharge = paymentIntent.latest_charge;
-              let receiptUrl: string | null = null;
-              if (typeof latestCharge === 'object' && latestCharge?.receipt_url) {
-                receiptUrl = latestCharge.receipt_url;
-              } else if (typeof latestCharge === 'string') {
-                receiptUrl = await fetchReceiptUrl(paymentIntent.id);
-              }
-
-              const [updated] = await db.update(bookings)
-                .set({
-                  status: 'confirmed',
-                  stripePaymentStatus: 'paid',
-                  stripePaymentIntentId: paymentIntent.id,
-                  ...(receiptUrl ? { stripeReceiptUrl: receiptUrl } : {}),
-                })
-                .where(eq(bookings.id, id))
-                .returning();
-
-              if (updated) {
-                console.log(`[WEBHOOK] Booking #${id} confirmed via payment_intent.succeeded${receiptUrl ? ' - receipt URL saved' : ''}`);
-
-                const flightData = updated.flightData as any;
-                const offerId = flightData?.id;
-                const isTestMode = flightData?._testMode === true;
-
-                if (offerId && !isTestMode) {
-                  try {
-                    const passengers = (updated.passengerDetails as any[]) || [];
-                    const duffelPassengers = mapPassengersToDuffelFormat(
-                      passengers,
-                      updated.contactEmail,
-                      updated.contactPhone || ''
-                    );
-
-                    const orderAmount = updated.totalPrice || "0";
-                    const orderCurrency = updated.currency || "USD";
-                    console.log(`[WEBHOOK] Creating Duffel order for booking #${id}, offer: ${offerId}`);
-                    const duffelResult = await createDuffelOrder(offerId, duffelPassengers, orderAmount, orderCurrency);
-
-                    if (duffelResult) {
-                      const retainedPassengers = await redactBookingPassengerDetails(id, passengers);
-                      await db.update(bookings)
-                        .set({
-                          duffelOrderId: duffelResult.orderId,
-                          duffelBookingReference: duffelResult.bookingReference,
-                          ticketStatus: 'issued',
-                          passengerDetails: retainedPassengers,
-                          flightData: {
-                            ...flightData,
-                            duffelOrderId: duffelResult.orderId,
-                            duffelBookingReference: duffelResult.bookingReference,
-                            ticketIssued: true,
-                          },
-                      })
-                      .where(eq(bookings.id, id));
-                      console.log(`[WEBHOOK] Duffel order created for booking #${id}: ${duffelResult.orderId}`);
-                    } else {
-                      await db.update(bookings)
-                        .set({
-                          ticketStatus: 'failed',
-                          flightData: { ...flightData, ticketIssued: false, ticketError: 'Failed to create Duffel order' },
-                        })
-                        .where(eq(bookings.id, id));
-                    }
-                  } catch (duffelError: any) {
-                    console.error(`[WEBHOOK] Duffel error for booking #${id}:`, duffelError?.message);
-                    await db.update(bookings)
-                      .set({
-                        ticketStatus: 'failed',
-                        flightData: { ...flightData, ticketIssued: false, ticketError: duffelError?.message || 'Unknown error' },
-                      })
-                      .where(eq(bookings.id, id));
-                  }
-                } else if (isTestMode) {
-                  console.log(`[WEBHOOK] Test mode booking #${id} - skipping Duffel order creation`);
-                  const passengers = (updated.passengerDetails as any[]) || [];
-                  const retainedPassengers = await redactBookingPassengerDetails(id, passengers);
-                  updated.passengerDetails = retainedPassengers as any;
-                }
-
-                if (!updated.confirmationEmailSent) {
-                  const safePassengers = sanitizePassengersForRetention((updated.passengerDetails as any[]) || []);
-                  sendBookingConfirmationEmail({
-                    referenceCode: updated.referenceCode || `MT-${updated.id}`,
-                    contactEmail: updated.contactEmail,
-                    contactPhone: updated.contactPhone,
-                    totalPrice: updated.totalPrice,
-                    currency: updated.currency || 'USD',
-                    status: 'confirmed',
-                    flightData: updated.flightData,
-                    passengerDetails: safePassengers,
-                    createdAt: updated.createdAt?.toString() || new Date().toISOString(),
-                  }).then(() => {
-                    db.update(bookings)
-                      .set({ confirmationEmailSent: true })
-                      .where(eq(bookings.id, id))
-                      .execute()
-                      .catch(() => {});
-                  }).catch(err => console.error('[WEBHOOK] Email send failed:', err));
-                }
-              }
-            }
+          const latestCharge = paymentIntent.latest_charge;
+          let receiptUrl: string | null = null;
+          if (typeof latestCharge === 'object' && latestCharge?.receipt_url) {
+            receiptUrl = latestCharge.receipt_url;
+          } else if (typeof latestCharge === 'string') {
+            receiptUrl = await fetchReceiptUrl(paymentIntent.id);
           }
+          await fulfillPaidBooking({ bookingId, paymentIntentId: paymentIntent.id, receiptUrl });
         }
         break;
       }
