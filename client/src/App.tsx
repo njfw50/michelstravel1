@@ -1,19 +1,20 @@
-import { Switch, Route } from "wouter";
-import { Component, type ReactNode } from "react";
+import { Switch, Route, useLocation } from "wouter";
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/Layout";
+import { MiaDock } from "@/components/MiaDock";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { CookieConsent } from "@/components/CookieConsent";
-import { useI18n } from "@/lib/i18n";
+import Mia from "@/pages/Mia";
+import { loadAdminTranslations, useI18n } from "@/lib/i18n";
 import { useLanguageIntegrity } from "./lib/language-integrity";
 import { ShieldCheck } from "lucide-react";
 import { HelmetProvider } from "react-helmet-async";
 import NotFound from "@/pages/not-found";
-import { Chatbot } from "@/components/Chatbot";
 
 class SafeWrapper extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
@@ -27,22 +28,27 @@ import EasyBooking from "@/pages/EasyBooking";
 import SeniorTerminal from "@/pages/SeniorTerminal";
 import SearchResults from "@/pages/SearchResults";
 import Booking from "@/pages/Booking";
-import AdminDashboard from "@/pages/AdminDashboard";
 import BlogList from "@/pages/BlogList";
 import BlogPost from "@/pages/BlogPost";
+import Packages from "@/pages/Packages";
+import Hotels from "@/pages/Hotels";
+import Experiencias from "@/pages/Experiencias";
+import Universal from "@/pages/Universal";
+import Cruzeiros from "@/pages/Cruzeiros";
+import Destinos from "@/pages/Destinos";
+import Security from "@/pages/Security";
 import About from "@/pages/About";
 import IronboundNewark from "@/pages/IronboundNewark";
 import BrazilFlightsNewark from "@/pages/BrazilFlightsNewark";
 
-import AdminApp from "@/pages/AdminApp";
 import TravelExplorer from "@/pages/TravelExplorer";
 
 import CheckoutSuccess from "@/pages/CheckoutSuccess";
 import CheckoutCancel from "@/pages/CheckoutCancel";
 import MyTrips from "@/pages/MyTrips";
 import ETicket from "@/pages/ETicket";
+import Receipt from "@/pages/Receipt";
 import Profile from "@/pages/Profile";
-import AdminLiveChat from "@/pages/AdminLiveChat";
 import LiveSessionClient from "@/pages/LiveSessionClient";
 import Messenger from "@/pages/Messenger";
 import HelpCenter from "@/pages/HelpCenter";
@@ -54,18 +60,37 @@ import VisaSupport from "@/pages/VisaSupport";
 import VipServices from "@/pages/VipServices";
 import Assistance from "@/pages/Assistance";
 
+// Painel encapsulado (20/dez/2026): código admin em chunk separado,
+// sem link na UI pública — acesso só pelo caminho direto do presidente.
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
+const AdminLiveChat = lazy(() => import("@/pages/AdminLiveChat"));
+const AdminApp = lazy(() => import("@/pages/AdminApp"));
+
+function AdminRoute({ component: Page }: { component: React.ComponentType }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadAdminTranslations().finally(() => { if (alive) setReady(true); });
+    return () => { alive = false; };
+  }, []);
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <Page />
+    </Suspense>
+  );
+}
+
 function TestModeBanner() {
   const { t } = useI18n();
-  const { data: adminCheck } = useQuery<{ isAdmin: boolean }>({
-    queryKey: ["/api/admin/check"],
-  });
-  const { data } = useQuery<{ testMode: boolean; activeTokenIsTest: boolean; hasLiveToken: boolean; hasTestToken: boolean }>({
+  // Selo público (20/dez/2026): cliente e presidente veem o ambiente.
+  // Em teste aparece em toda página; em produção some.
+  const { data } = useQuery<{ testMode: boolean }>({
     queryKey: ['/api/test-mode'],
     refetchInterval: 30000,
-    enabled: !!adminCheck?.isAdmin,
   });
 
-  if (!adminCheck?.isAdmin || !data?.testMode) return null;
+  if (!data?.testMode) return null;
 
   return (
     <div
@@ -73,7 +98,7 @@ function TestModeBanner() {
       className="relative z-[100] flex items-center justify-center gap-2 bg-amber-500/90 px-4 py-1.5 text-xs font-bold text-black backdrop-blur-sm"
     >
       <ShieldCheck className="h-3.5 w-3.5" />
-      <span>{t("admin.test_mode_banner")}</span>
+      <span>{t("site.test_mode_banner")}</span>
     </div>
   );
 }
@@ -81,13 +106,14 @@ function TestModeBanner() {
 function Router() {
   return (
     <Switch>
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/admin/live-chat" component={AdminLiveChat} />
-      <Route path="/admin-app" component={AdminApp} />
+      <Route path="/admin" component={() => <AdminRoute component={AdminDashboard} />} />
+      <Route path="/admin/live-chat" component={() => <AdminRoute component={AdminLiveChat} />} />
+      <Route path="/admin-app" component={() => <AdminRoute component={AdminApp} />} />
 
       <Route path="/" component={() => <Layout><Home /></Layout>} />
       <Route path="/easy" component={() => <Layout><EasyBooking /></Layout>} />
       <Route path="/senior" component={SeniorTerminal} />
+      <Route path="/mia" component={() => <Layout><Mia /></Layout>} />
       <Route path="/search" component={() => <Layout><SearchResults /></Layout>} />
       <Route path="/book/:id" component={() => <Layout><Booking /></Layout>} />
       
@@ -97,12 +123,24 @@ function Router() {
 
       <Route path="/blog" component={() => <Layout><BlogList /></Layout>} />
       <Route path="/blog/:slug" component={() => <Layout><BlogPost /></Layout>} />
+      <Route path="/pacotes" component={() => <Layout><Packages /></Layout>} />
+      <Route path="/hoteis" component={() => <Layout><Hotels /></Layout>} />
+      <Route path="/experiencias" component={() => <Layout><Experiencias /></Layout>} />
+      <Route path="/universal" component={() => <Layout><Universal /></Layout>} />
+      <Route path="/cruzeiros" component={() => <Layout><Cruzeiros /></Layout>} />
+      <Route path="/destinos" component={() => <Layout><Destinos /></Layout>} />
+      <Route path="/seguranca" component={() => <Layout><Security /></Layout>} />
       
       <Route path="/my-trips" component={() => <Layout><MyTrips /></Layout>} />
       <Route path="/eticket/:reference" component={ETicket} />
+      <Route path="/recibo/:reference" component={Receipt} />
       <Route path="/help" component={() => <Layout><HelpCenter /></Layout>} />
       <Route path="/terms" component={() => <Layout><TermsOfService /></Layout>} />
       <Route path="/privacy" component={() => <Layout><PrivacyPolicy /></Layout>} />
+      {/* Auditoria 12/dez/2026: links em português /termos e
+          /privacidade davam 404 — alias p/ as mesmas páginas. */}
+      <Route path="/termos" component={() => <Layout><TermsOfService /></Layout>} />
+      <Route path="/privacidade" component={() => <Layout><PrivacyPolicy /></Layout>} />
       <Route path="/messages" component={() => <Layout><Messenger /></Layout>} />
       <Route path="/profile" component={() => <Layout><Profile /></Layout>} />
       
@@ -138,12 +176,59 @@ function App() {
 
 function MainApp() {
   useLanguageIntegrity(); // Ativa a prevenção linguística global
+  const [location] = useLocation();
+  const isAdmin = location.startsWith("/admin");
+  /* Só as telas do Layout têm a barra inferior do celular —
+     fora delas a âncora MIA do topo continua também no celular.
+     Nas telas do Layout a barra inferior já traz a MIA no
+     centro: pílula do topo + faixa reservada duplicavam e
+     deixavam espaço vago (foto do presidente, 21/dez/2026
+     09:54, Destinos) — no celular saem as duas e o conteúdo
+     sobe; no computador nada muda. */
+  const comBarraInferior =
+    ["/", "/easy", "/mia", "/search", "/about",
+     "/agencia-de-viagens-ironbound-newark",
+     "/passagens-para-o-brasil-saindo-de-newark",
+     "/blog", "/pacotes", "/hoteis", "/experiencias", "/universal", "/cruzeiros",
+     "/destinos", "/seguranca", "/my-trips", "/help", "/terms",
+     "/privacy", "/termos", "/privacidade", "/messages", "/profile",
+     "/travel-guide", "/insurance", "/toolbox", "/visa-support",
+     "/vip-services", "/assistance"].includes(location) ||
+    location.startsWith("/book/") || location.startsWith("/blog/");
+  const miaDuplicadaNoCelular = !isAdmin && comBarraInferior;
+
+  /* Página nova sempre abre no topo (defeito teste visual
+     21/dez/2026: passos da jornada abriam no meio da rolagem).
+     Âncora (#secao) é a única exceção — ela manda no destino. */
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    }
+  }, [location]);
+
   return (
     <>
       <Toaster />
       <LanguageSelector />
-      <Router />
-      <SafeWrapper><Chatbot /></SafeWrapper>
+      {/* MIA no mesmo lugar em TODAS as telas do cliente (defeito
+          21/dez/2026: botão sumia no e-ticket, que vive fora do
+          Layout) — montada uma vez aqui, no App; só o painel
+          admin encapsulado fica fora. A faixa de 60px abaixo do
+          cabeçalho é reservada pra âncora: ela nunca cobre
+          conteúdo (progresso da busca, botões do bilhete). No
+          celular, nas telas com barra inferior, âncora e faixa
+          saem juntas (MIA fica na barra) e o conteúdo sobe. */}
+      {!isAdmin && <MiaDock anchorOnMobile={!miaDuplicadaNoCelular} />}
+      <div className={isAdmin ? undefined : miaDuplicadaNoCelular
+        ? "bg-[#04122e] pt-0 md:pt-[60px] print:bg-white print:pt-0"
+        : "bg-[#04122e] pt-[60px] print:bg-white print:pt-0"}>
+        <Router />
+      </div>
+      {/* 2026-12-11 23:09 EST, ordem do presidente: MIA restaurada como
+          página separada (/mia), sem balão saltando na tela principal. */}
       <SafeWrapper><CookieConsent /></SafeWrapper>
     </>
   );

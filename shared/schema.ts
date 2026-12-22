@@ -50,6 +50,12 @@ export const bookings = pgTable("bookings", {
   destination: text("destination"),
   departureDate: text("departure_date"),
   returnDate: text("return_date"),
+  provider: text("provider"),
+  providerBookingId: text("provider_booking_id"),
+  providerBookingReference: text("provider_booking_reference"),
+  providerPrebookId: text("provider_prebook_id"),
+  providerTransactionId: text("provider_transaction_id"),
+  lastProviderWebhookAt: timestamp("last_provider_webhook_at"),
   duffelOrderId: text("duffel_order_id"),
   duffelBookingReference: text("duffel_booking_reference"),
   ticketStatus: text("ticket_status").default("pending"),
@@ -60,14 +66,39 @@ export const bookings = pgTable("bookings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// === STRIPE WEBHOOK EVENTS (Idempotency ledger for Stripe webhooks) ===
+// One row per Stripe event id, claimed BEFORE fulfillment runs. A redelivery
+// of the same event id is skipped, so a Duffel order is never created twice
+// for one payment. bookingId is TEXT (no FK) so a claim never fails on an
+// unknown/legacy booking reference — fulfillment itself re-validates it.
+export const stripeWebhookEvents = pgTable("stripe_webhook_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: text("event_id").notNull().unique(),
+  eventType: text("event_type").notNull(),
+  bookingId: text("booking_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const nuiteeWebhookEvents = pgTable("nuitee_webhook_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: text("event_id").notNull().unique(),
+  eventType: text("event_type").notNull(),
+  bookingId: text("booking_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === SITE SETTINGS (Admin Control) ===
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),
-  siteName: text("site_name").default("SkyScanner Clone"),
+  siteName: text("site_name").default("Michel's Travel"),
   commissionPercentage: decimal("commission_percentage", { precision: 5, scale: 2 }).default("8.50"),
   heroTitle: text("hero_title").default("Find Your Next Adventure"),
   heroSubtitle: text("hero_subtitle").default("Best prices on flights worldwide."),
   testMode: boolean("test_mode").default(true).notNull(),
+  // Registro extensível de provedores de API (presidente 21/dez/2026): Duffel,
+  // Nuitee e outras companhias cadastráveis no painel. Só nomes de env de
+  // chave — valor de chave nunca no banco. Ver shared/providers.ts.
+  providerRegistry: jsonb("provider_registry"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -173,6 +204,33 @@ export const seniorAlerts = pgTable("senior_alerts", {
   resolvedAt: timestamp("resolved_at"),
 });
 
+// === CRUISE REQUESTS (formulário de busca de cruzeiro, 17/dez/2026) ===
+// Fila assistida: cliente pede no site, Muse busca pessoalmente no
+// CB Agent Tools (bastidor, white-label) e retorna cotação datada em
+// tiers; fechamento/pagamento do presidente. Sem preço prometido.
+export const cruiseRequests = pgTable("cruise_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  protocol: text("protocol").notNull().unique(), // MT-CRZ-XXXXXX
+  status: text("status").default("queued").notNull(), // queued, searching, quoted, closed
+  region: text("region").notNull(),
+  departurePort: text("departure_port"),
+  month: text("month"), // YYYY-MM
+  exactDate: text("exact_date"), // YYYY-MM-DD
+  nights: text("nights"),
+  adults: integer("adults").default(2).notNull(),
+  childrenAges: jsonb("children_ages"),
+  cabin: text("cabin"),
+  budget: text("budget"),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  notes: text("notes"),
+  language: text("language").default("pt"),
+  source: text("source").default("site-cruzeiros"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // === FEATURED DEALS (Zapier/Social Media Promotions) ===
 export const featuredDeals = pgTable("featured_deals", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -271,11 +329,13 @@ export const insertLiveSessionMessageSchema = createInsertSchema(liveSessionMess
 export const insertInternalThreadSchema = createInsertSchema(internalThreads).omit({ id: true, createdAt: true, lastMessageAt: true });
 export const insertInternalMessageSchema = createInsertSchema(internalMessages).omit({ id: true, createdAt: true });
 export const insertVoiceEscalationSchema = createInsertSchema(voiceEscalations).omit({ id: true, createdAt: true, resolvedAt: true });
+export const insertCruiseRequestSchema = createInsertSchema(cruiseRequests).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSeniorAlertSchema = createInsertSchema(seniorAlerts).omit({ id: true, createdAt: true, resolvedAt: true });
 export const insertFeaturedDealSchema = createInsertSchema(featuredDeals).omit({ id: true, createdAt: true, lastPublishedAt: true });
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, createdAt: true });
 export const insertBookingLogSchema = createInsertSchema(bookingLogs).omit({ id: true, createdAt: true });
+export const insertStripeWebhookEventSchema = createInsertSchema(stripeWebhookEvents).omit({ id: true, createdAt: true });
 export const insertKnowledgeBaseSchema = createInsertSchema(knowledgeBase).omit({ id: true, updatedAt: true });
 
 // === TYPES ===
@@ -304,6 +364,8 @@ export type InternalMessage = typeof internalMessages.$inferSelect;
 export type InsertInternalMessage = z.infer<typeof insertInternalMessageSchema>;
 
 export type VoiceEscalation = typeof voiceEscalations.$inferSelect;
+export type CruiseRequest = typeof cruiseRequests.$inferSelect;
+export type InsertCruiseRequest = z.infer<typeof insertCruiseRequestSchema>;
 export type InsertVoiceEscalation = z.infer<typeof insertVoiceEscalationSchema>;
 
 export type SeniorAlert = typeof seniorAlerts.$inferSelect;
@@ -319,6 +381,8 @@ export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 
 export type BookingLog = typeof bookingLogs.$inferSelect;
+export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
+export type InsertStripeWebhookEvent = z.infer<typeof insertStripeWebhookEventSchema>;
 export type InsertBookingLog = z.infer<typeof insertBookingLogSchema>;
 
 export type KnowledgeBaseEntry = typeof knowledgeBase.$inferSelect;
@@ -364,6 +428,9 @@ export interface FlightSegment {
 
 export interface FlightSlice {
   duration: string;
+  /* Bagagem incluída NESTA perna (mínimo entre segmentos/passageiros,
+     nunca promessa maior que a da companhia). Frente 2, 17/dez/2026. */
+  baggages?: FlightPassengerBaggage[];
   originCode: string;
   originCity: string | null;
   destinationCode: string;
@@ -387,6 +454,8 @@ export interface FlightPassengerInfo {
 
 export interface FlightOffer {
   id: string;
+  provider?: "duffel" | "nuitee";
+  providerOfferId?: string;
   airline: string;
   flightNumber: string;
   departureTime: string;
@@ -471,3 +540,38 @@ export interface OrderSyncResult {
   slices?: any[];
   paymentStatus?: any;
 }
+
+// === UNIVERSAL TICKET PRICES (base própria; fonte TAAP) ===
+// Preço de ingresso Universal vive aqui, atualizado por recotação
+// verificada no TAAP. O site lê esta base; frescor 36h fail-closed
+// é aplicado na leitura (shared/universalTickets.ts).
+export const universalTicketPrices = pgTable("universal_ticket_prices", {
+  id: text("id").primaryKey(), // ex.: uor-2d-park-to-park-adult
+  days: integer("days").notNull(),
+  type: text("type").notNull(), // base | park-to-park
+  parks: jsonb("parks").notNull(), // ["usf","ioa"] etc.
+  audience: text("audience").notNull(), // adult | child
+  express: boolean("express").default(false).notNull(),
+  useWindowDays: integer("use_window_days"),
+  dateSpecific: boolean("date_specific").default(false).notNull(),
+  priceAmount: decimal("price_amount", { precision: 12, scale: 2 }),
+  currency: text("currency").default("USD").notNull(),
+  taxesIncluded: boolean("taxes_included"),
+  source: text("source").default("TAAP").notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  validFrom: text("valid_from"),
+  validUntil: text("valid_until"),
+  conditions: text("conditions"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const universalTicketPriceHistory = pgTable("universal_ticket_price_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ticketId: text("ticket_id").notNull(),
+  priceAmount: decimal("price_amount", { precision: 12, scale: 2 }),
+  currency: text("currency").default("USD").notNull(),
+  source: text("source").default("TAAP").notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
+  snapshot: jsonb("snapshot"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});

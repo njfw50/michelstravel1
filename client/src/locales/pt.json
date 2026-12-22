@@ -5,12 +5,12 @@
     "price_per_adult": "Preço por adulto",
     "select": "Selecionar",
     "direct": "Voo Direto",
-    "stop": "1 Parada",
-    "stops": "{count} Paradas",
-    "changeable": "Alterável",
-    "details_unavailable": "Detalhes imperdíveis",
+    "stop": "1 escala",
+    "stops": "{count} escalas",
+    "changeable": "Permite alterações",
+    "details_unavailable": "Detalhes indisponíveis",
     "price_per_traveler": "Preço por Viajante",
-    "final_price_taxes": "Preço Final com Taxas ja incluidas"
+    "final_price_taxes": "Preço final com taxas incluídas"
   },
   "results": {
     "loading": "Por favor aguarde, estamos buscando as melhores tarifas para você...",
@@ -26,12 +26,14 @@
     "no_flights": "Nenhum voo foi encontrado",
     "no_flights_desc": "Tente ajustar as datas ou os filtros da busca.",
     "search_loading": {
-      "title": "Estamos projetando sua melhor experiência de voar...",
-      "step1": "Sincronizando malha aérea global",
-      "step2": "Filtrando tarifas e conexões inteligentes",
-      "step3": "Validando assentos e bagagens incluidas",
-      "step4": "Analisando informações de conforto e segurança",
-      "step5": "Finalizando sua seleção exclusiva"
+      "title": "Buscando voos…",
+      "step1": "Buscando voos disponíveis",
+      "step2": "Comparando tarifas",
+      "step3": "Conferindo bagagem e regras",
+      "step4": "Organizando as opções",
+      "step5": "Finalizando sua seleção exclusiva",
+      "departure": "Partida",
+      "destination": "Destino"
     },
     "error": "Não conseguimos carregar os voos. Por favor, tente novamente.",
     "searching_airlines": "Buscando entre centenas de companhias...",
@@ -40,14 +42,14 @@
     "evening": "Noite (18h - 24h)",
     "night": "Madrugada (00h - 06h)",
     "no_airlines": "Nenhuma companhia disponível",
-    "price_range": "Intervalo de Preços",
+    "price_range": "Preço Máximo",
     "no_price_data": "Preço indisponível",
     "departure_time": "Horário de Saída",
-    "filter_desc": "Refine sua busca com filtros exclusivos",
-    "filter_active": "filtro ativado",
+    "filter_desc": "Refine sua busca com filtros",
+    "filter_active": "Filtros ativos",
     "filters_active": "filtros ativados",
     "of": "de",
-    "clear_filters": "Limpar Filtros",
+    "clear_filters": "Limpar",
     "no_matching_flights": "Nenhum voo corresponde à sua busca",
     "adjust_filters": "Tente ajustar os filtros para encontrar mais opções.",
     "from": "a partir de",
@@ -61,12 +63,12 @@
     "return_flights": "{count} opções de volta disponíveis",
     "outbound_selected": "Voo de ida selecionado",
     "change_outbound": "Alterar voo de ida",
-    "select_outbound": "Selecione seu voo de ida",
+    "select_outbound": "Escolher ida",
     "select_return": "Agora, escolha seu voo de volta",
     "showing": "Exibindo",
     "show_more": "Mostrar mais voos",
-    "senior_title": "Curadoria Premium Michels",
-    "senior_description": "Voos selecionados por nossos especialistas para garantir o máximo conforto, menor tempo de conexão e uma experiência de viagem superior.",
+    "senior_title": "Voos Sênior Michels",
+    "senior_description": "Voos escolhidos pelos nossos especialistas: menos tempo de conexão e mais conforto na sua viagem.",
     "senior_summary_title": "Resumo do modo especial",
     "senior_summary_priority": "Prioridade",
     "senior_summary_connections": "Conexões",
@@ -91,16 +93,23 @@
     "senior_assistant": "Falar com assistente",
     "senior_call": "Chamar no WhatsApp",
     "senior_back": "Voltar",
-    "senior_badge": "Consultoria Premium",
+    "senior_badge": "Sênior",
     "option": "opção",
     "found": "encontradas",
     "transparency_title": "Transparência Michels",
-    "transparency_desc": "Os preços apresentados incluem todas as taxas obrigatórias. Nossa inteligência atualiza as tarifas a cada 5 minutos para garantir a precisão total da sua reserva.",
-    "adjust_search": "Ajustar Busca"
+    "transparency_desc": "Os preços incluem todas as taxas obrigatórias. Tarifas mudam — reconfirmamos tudo antes de emitir.",
+    "adjust_search": "Ajustar Busca",
+    "outboundFrom": "Ida saindo de",
+    "whatsapp_cta": "Falar no WhatsApp",
+    "price_per_traveler": "Preço por viajante",
+    "final_price": "Preço final, taxas inclusas",
+    "outbound_from": "Ida a partir de",
+    "flight_details_unavailable": "Detalhes do voo indisponíveis"
   },
   "nav": {
     "flights": "Voos",
-    "blog": "Outras Informações",
+    "blog": "Blog",
+    "senior": "Sênior",
     "admin": "Dashboard",
     "logout": "Sair",
     "signin": "Entrar",
@@ -108,7 +117,23 @@
     "profile": "Perfil",
     "messages": "Mensagens",
     "help": "Ajuda",
-    "sub_brand": "Opção eficiente"
+    "sub_brand": "Opção eficiente",
+    "packages": "Pacotes",
+    "mobile_flights": "Voos",
+    "mobile_trips": "Viagens",
+    "mobile_messages": "Chat",
+    "mobile_profile": "Perfil",
+    "menu": "Menu",
+    "select_language": "Escolher idioma",
+    "hotels": "Hotéis",
+    "cruises": "Cruzeiros",
+    "universal": "Universal",
+    "destinations": "Destinos",
+    "activities": "Atividades",
+    "group_travel": "Viajar",
+    "group_account": "Minha conta",
+    "group_agency": "Agência",
+    "mobile_packages": "Pacotes"
   },
   "login": {
     "title": "Crie Sua Conta ou Faça Seu Login",
@@ -119,7 +144,6 @@
     "continue_email": "Continuar com Email",
     "or": "ou",
     "terms_notice": "Ao seguir, você concorda com nossos Termos de Uso e Política de Privacidade.",
-    "admin_access": "Acesso Administrativo",
     "back": "Voltar",
     "sign_in": "Entrar",
     "create_account": "Criar Conta",
@@ -132,7 +156,7 @@
     "email_label": "Email",
     "email_placeholder": "voce@exemplo.com",
     "password_label": "Senha",
-    "password_placeholder": "Digite sua senha segura",
+    "password_placeholder": "Digite sua senha",
     "sign_in_button": "Entrar com Email",
     "create_account_button": "Criar Conta",
     "signin_failed": "Falha no login. Por favor, tente novamente.",
@@ -140,10 +164,25 @@
     "generic_error": "Erro ao entrar. Tente novamente mais tarde.",
     "github_email_required": "Seu GitHub precisa ter um email principal verificado para continuar.",
     "github_not_configured": "Login via GitHub ainda não está disponível.",
-    "github_oauth_failed": "Falha na autenticação com GitHub. Por favor, tente outra vez."
+    "github_oauth_failed": "Falha na autenticação com GitHub. Por favor, tente outra vez.",
+    "welcome_back": "Bem-vindo de volta à Michel's Travel",
+    "create_profile": "Crie seu perfil",
+    "join_desc": "Gerencie suas viagens e reservas num só lugar.",
+    "forgot_password": "Esqueci minha senha",
+    "forgot_desc": "Informe seu e-mail e registramos o pedido de recuperação.",
+    "forgot_button": "Pedir recuperação",
+    "forgot_queued": "Pedido registrado. Nossa equipe conclui a recuperação e te avisa — sem promessa de e-mail automático por enquanto.",
+    "phone_label": "Telefone com código do país *",
+    "phone_placeholder": "+1 862 555 0100",
+    "address_label": "Rua e número *",
+    "city_label": "Cidade *",
+    "state_label": "Estado *",
+    "postal_label": "CEP/ZIP *",
+    "country_label": "País (ex.: US, BR) *",
+    "registration_required_note": "Para comprar, e-mail, telefone e endereço cadastrados são obrigatórios."
   },
   "footer": {
-    "slogan": "A excelência em cada detalhe da sua viagem. Curadoria especializada, pagamentos seguros e suporte humanizado em todo o mundo.",
+    "slogan": "Preço verificado na fonte, pagamento seguro e suporte humano em todo o mundo.",
     "company": "Empresa",
     "about": "Sobre Nós",
     "careers": "Carreiras",
@@ -158,24 +197,28 @@
     "go": "Enviar",
     "contact_title": "Fale Conosco",
     "contact_desc": "Fale conosco por telefone, e-mail ou mensagem para tirar dúvidas sobre voos, reservas e documentos.",
-    "contact_cta": "Converse com nossa equipe",
+    "contact_cta": "Vamos conversar?",
     "phone_label": "Telefone",
     "email_label": "E-mail",
     "rights": "Todos os direitos reservados.",
     "seal_nj": "Operação registrada em New Jersey",
     "seal_nj_sub": "Atendimento para EUA, Brasil e rotas internacionais",
-    "seal_iata": "Tarifas e emissões com suporte IATA",
-    "seal_iata_sub": "Operação respaldada por agências credenciadas",
+    "seal_iata": "Emissão com suporte da agência",
+    "seal_iata_sub": "Pagamento seguro",
     "seal_stripe": "Pagamento seguro e protegido",
-    "seal_stripe_sub": "Checkout garantido pela Stripe",
+    "seal_stripe_sub": "Checkout protegido",
     "seal_ssl": "Conexão segura",
     "seal_ssl_sub": "Navegação com criptografia ativa",
     "motto": "Atendimento claro e suporte humano",
-    "premium_partner": "Parceiro Premium de Destinos",
-    "elite_travel": "Gestão de Viagens Elite",
+    "premium_partner": "Michel's Travel",
+    "elite_travel": "Agência de viagens",
     "regional_support": "Suporte Regional Ativo",
     "whatsapp_support": "Suporte via WhatsApp",
-    "secure_email": "E-mail Seguro"
+    "secure_email": "E-mail Seguro",
+    "registered": "Agência registrada em New Jersey desde 2023",
+    "registered_short": "Registrada em NJ desde 2023",
+    "registration_line": "Michels Travel · Newark, NJ · Agência registrada em New Jersey desde 2023 · Operação com a Cruise Brothers, agência credenciada IATA",
+    "how_you_buy": "Como reservar"
   },
   "home": {
     "board": {
@@ -199,76 +242,78 @@
       "col_destination": "Destino"
     },
     "hero": {
-      "whatsapp_topic": "Consulta de Passagem Premium",
-      "whatsapp_details": "Cheguei pelo novo Hero VIP",
-      "badge": "Curadoria de Viagens & Concierge Exclusivo",
-      "title": "A Arte de Viajar Bem: Excelência, Conforto e Suporte Exclusivo",
-      "desc": "Descubra um novo padrão de consultoria. Oferecemos curadoria inteligente e suporte concierge para viajantes exigentes. Cuidamos de cada detalhe para que você apenas aproveite o destino.",
+      "whatsapp_topic": "Minha próxima viagem",
+      "whatsapp_details": "Olá! Gostaria de planejar uma viagem.",
+      "badge": "Sua agência de viagens em Newark",
+      "badge_short": "Viaje com a gente",
+      "title": "O mundo está mais perto de você.",
+      "desc": "Passagens aéreas, hotéis e experiências pelo mundo. Planeje sua próxima viagem com quem entende de viajar e cuida de você.",
       "btn_explore": "Explorar Destinos",
-      "btn_consulting": "Consultoria Privada",
+      "btn_consulting": "Falar com nossa equipe",
       "cta": "Buscar Voos",
       "perks": {
         "1": "Tarifas ao vivo",
         "2": "Atendimento em português, inglês e espanhol",
-        "3": "Fluxo de compra com acompanhamento real"
+        "3": "Atendimento humano na sua reserva"
       },
       "box": {
-        "badge": "Concierge 24h",
-        "sub": "Experiência Sob Medida",
-        "title": "Assessoramos cada passo da sua jornada com uma presença invisível e contínua.",
-        "desc": "Tranquilidade em todo o processo: desde a curadoria impecável da rota até nosso suporte proativo, antecipando imprevistos e ajustando planos antes que eles o afetem.",
-        "whatsapp_topic": "Consulta de Passagem Premium",
-        "whatsapp_details": "Cheguei pelo novo Hero VIP"
+        "badge": "Atendimento personalizado",
+        "sub": "Do seu jeito",
+        "title": "Sua viagem, com o cuidado de quem está ao seu lado.",
+        "desc": "Ajudamos você a escolher seu voo, entender as condições da passagem e esclarecer suas dúvidas antes do embarque.",
+        "whatsapp_topic": "Minha próxima viagem",
+        "whatsapp_details": "Olá! Gostaria de planejar uma viagem."
       }
     },
     "trending": "Destinos em Alta",
-    "midnight_experience": "Experiência Premium",
+    "midnight_experience": "Experiência Michels",
     "toolbox": {
       "title": "Ferramentas do Viajante",
-      "subtitle": "Informações Dinâmicas",
+      "subtitle": "Tudo para planejar sua viagem",
       "weather": "Clima (GRU)",
       "exchange": "Taxa de Câmbio",
       "status": "Status de Voo",
       "monitoring": "Monitoramento ao Vivo",
-      "access": "Acessar Painel"
+      "access": "Ver ferramentas",
+      "desc": "Clima, câmbio, status de voo e outras ferramentas úteis para planejar — tudo num só lugar."
     },
     "intel": {
-      "badge": "Insights ao Vivo",
-      "title": "Midnight Inteligência",
-      "r1": "Rotas para o Brasil com 15% de queda na última semana",
-      "r2": "EWR → GRU: Melhor época de reserva é 45 dias antes",
-      "r3": "Trending: Voos para Lisboa via Newark em alta"
+      "badge": "Planeje melhor",
+      "title": "Dicas para sua viagem",
+      "r1": "Compare preços de voos para o Brasil em diferentes datas.",
+      "r2": "Vai de Newark a São Paulo? Pesquise com antecedência.",
+      "r3": "Pensando em Lisboa? Confira as opções saindo de Newark."
     },
     "care": {
       "badge": "Cuidado Sênior",
       "title": "Segurança & Conforto",
       "r1": "Assistência especial em escalas: Peça com 48h de antecedência",
       "r2": "Prefira voos diretos para reduzir o cansaço na chegada",
-      "r3": "Suporte 24h via WhatsApp exclusivo para passageiros"
+      "r3": "Suporte via WhatsApp para passageiros"
     },
     "stats": {
       "routes": "Rotas Ativas",
-      "partners": "Parceiros Premium",
+      "partners": "Parceiros",
       "travelers": "Viajantes Felizes",
       "speed": "Velocidade de Busca",
-      "network": "Rede Global",
-      "alliance_title": "Nossa Rede de Alianças",
-      "alliance_desc": "Conexão direta com as maiores alianças aéreas para garantir sua segurança e conforto global.",
+      "network": "Companhias na busca",
+      "alliance_title": "Companhias que você encontra aqui",
+      "alliance_desc": "Tarifas de companhias aéreas disponíveis nas fontes de busca da agência. A companhia operadora de cada voo aparece na oferta, antes de você fechar.",
       "ready": "Pronto para decolar",
       "airlines": "Companhias Aéreas",
       "destinations": "Destinos",
       "support": "Suporte",
-      "secure": "Segurança Garantida"
+      "secure": "Compra segura"
     },
     "how": {
       "title": "Como Funciona",
       "subtitle": "Um processo simples para você pesquisar, comparar e reservar seu voo com total segurança.",
       "step1_title": "Encontre Seu Voo",
-      "step1_desc": "Informe sua origem, destino e datas. Nosso sistema compara centenas de companhias aéreas em tempo real para trazer as melhores ofertas.",
+      "step1_desc": "Informe de onde você sai, para onde vai e quando pretende viajar. Compare as opções disponíveis.",
       "step2_title": "Escolha e Pague",
-      "step2_desc": "Selecione o voo ideal para você. Pague com total segurança, sem taxas escondidas, e receba a confirmação imediatamente.",
+      "step2_desc": "Escolha seu voo, confira os detalhes da reserva e revise o preço antes de pagar.",
       "step3_title": "Receba Seu Bilhete",
-      "step3_desc": "Pronto! Seu bilhete eletrônico chega em segundos no seu e-mail. Agora é só embarcar e aproveitar a viagem."
+      "step3_desc": "Assim que sua passagem for emitida, você receberá o bilhete por e-mail. Boa viagem!"
     },
     "testimonials": {
       "title": "Depoimentos dos Nossos Clientes",
@@ -286,56 +331,43 @@
     "cta": {
       "title": "Pronto para sua próxima jornada?",
       "subtitle": "Pesquise tarifas, compare opções e reserve com o suporte dedicado da Michels Travel sempre que precisar.",
-      "button": "Buscar passagens"
-    },
-    "assistant": {
-      "label": "ASSISTENTE VIRTUAL",
-      "title": "Precisa de ajuda? Converse com a Mia",
-      "desc": "Nossa assistente virtual está pronta para ajudar com buscas, bagagem, documentos e dúvidas sobre sua reserva, antes de direcionar para um atendente humano.",
-      "feature1": "Respostas ágeis e precisas sobre seus voos e reservas",
-      "feature2": "Suporte completo para bagagens, documentos e vistos",
-      "feature3": "Atendimento personalizado em Português, Inglês e Espanhol",
-      "feature4": "Encaminhamento imediato para um atendente humano quando precisar",
-      "cta": "Comece a Conversar Agora",
-      "chat_greeting": "Olá! Sou a Mia, sua assistente de viagens. Como posso ajudar você hoje?",
-      "chat_user": "Quero viajar para Miami",
-      "chat_reply": "Encontrei voos a partir de $680! Deseja que eu busque as melhores ofertas para você?",
-      "chat_placeholder": "Digite sua mensagem aqui..."
+      "button": "Buscar passagens",
+      "mia_button": "Falar com a MIA"
     },
     "search": {
-      "badge": "Buscar voos ao vivo",
-      "title": "Para onde deseja viajar?",
-      "desc": "Encontre e reserve seu voo agora mesmo. Comparação inteligente em tempo real para os melhores preços do mercado.",
+      "badge": "Voos em tempo real",
+      "title": "Para onde vamos?",
+      "desc": "Compare voos, horários e preços para encontrar a passagem que combina com sua viagem.",
       "tag": "Disponibilidade validada antes do pagamento"
     },
     "senior": {
-      "badge": "Design de Jornada",
-      "title": "Tranquilidade absoluta: ritmamos sua viagem ao seu tempo.",
-      "desc": "Desenvolvemos uma curadoria especial para nossos viajantes mais exigentes. Nossa tecnologia se funde ao cuidado humano para guiar de perto cada aspecto da reserva, sem sobressaltos e com absoluta clareza passo a passo.",
-      "btn": "Explorar Experiência"
+      "badge": "Cuidado em cada detalhe",
+      "title": "Viaje no seu ritmo, com mais tranquilidade.",
+      "desc": "Cada pessoa tem seu jeito de viajar. Nossa equipe ajuda você a entender as opções e organizar sua reserva, respeitando suas necessidades.",
+      "btn": "Saiba como funciona"
     },
     "office": {
       "badge": "Newark / Ironbound",
-      "title": "Liderança no mercado de viagens para o Brasil.",
-      "desc": "Estamos no coração de Ironbound (Newark, NJ) garantindo tarifas exclusivas para sua família voar para o Brasil, Europa, e por todos os Estados Unidos. Nosso atendimento humanizado pelo WhatsApp garante o conforto que você precisa antes de voar.",
+      "title": "De Newark para o mundo.",
+      "desc": "Do Ironbound, em Newark, ajudamos você a viajar pelo Brasil, pelos Estados Unidos e pelo mundo. Conte com nossa equipe pelo WhatsApp para planejar sua próxima viagem.",
       "btn_whatsapp": "Falar no WhatsApp",
       "btn_location": "Ironbound Newark"
     },
     "exp": {
       "badge": "A Experiência Michels",
-      "title": "Onde a sofisticação de um serviço impecável cruza com rotas inteligentes.",
-      "desc": "Elevamos a sua jornada a outro patamar de qualidade. Operamos com máxima fluidez para trazer clareza, proteção absoluta da transação e isenção total de preocupações ou surpresas.",
+      "title": "Da primeira pesquisa ao embarque, estamos com você.",
+      "desc": "Elevamos a sua jornada a outro patamar de qualidade. Trabalhamos para trazer clareza e segurança em cada etapa da transação.",
       "step1": {
         "title": "Conexões Inteligentes",
-        "desc": "Nosso sistema cruza a malha aérea mundial instantaneamente para encontrar as rotas mais imperdíveis com o menor preço online."
+        "desc": "Nosso sistema cruza a malha aérea mundial para encontrar boas rotas com bom preço."
       },
       "step2": {
         "title": "Reserva Descomplicada",
         "desc": "Confirmamos as regras de bagagem, os assentos e emitimos seus recibos em uma plataforma blindada de alto padrão e sem burocracia."
       },
       "step3": {
-        "title": "Emissão Imediata",
-        "desc": "Sua passagem gerada aprovada em segundos entregue de imediato no seu e-mail particular e app, acompanhada de total suporte comercial pré-embarque."
+        "title": "Seu bilhete eletrônico",
+        "desc": "Após a emissão, você recebe sua passagem por e-mail e conta com nossa equipe para esclarecer dúvidas antes do embarque."
       }
     },
     "airlines": {
@@ -344,40 +376,40 @@
       "tag": "logos ativos",
       "tag_alt": "Rede pronta para operar",
       "f1": {
-        "title": "Acordos Comerciais Fortes",
-        "desc": "Negociamos taxas de bagagem e horários preferenciais direto na fonte das companhias para bater o preço do mercado livre."
+        "title": "Mais opções para viajar",
+        "desc": "Compare tarifas, horários e condições de bagagem para escolher o voo que melhor atende às suas necessidades."
       },
       "f2": {
-        "title": "Inventário Global Ao Vivo",
-        "desc": "Tenha acesso às prateleiras e passagens de última hora de todas as companhias disponíveis mundialmente."
+        "title": "Voos pelo mundo",
+        "desc": "Encontre opções de voos nacionais e internacionais conforme a disponibilidade das companhias aéreas."
       },
       "f3": {
         "title": "Sua Viagem Com Apoio Premium",
-        "desc": "Tenha a Michels Travel do seu lado. Apoio no WhatsApp con consultores verdadeiros, aptos a ajudá-lo na resolução rápida de problemas ou remarcação se necessário."
+        "desc": "Conte com a equipe da Michel's Travel pelo WhatsApp para esclarecer dúvidas e receber orientação sobre alterações na sua viagem."
       },
       "routes": "Rotas em evidência"
     },
     "deals": {
       "badge": "Oportunidades em destaque",
       "title": "Ofertas em Destaque",
-      "desc": "Explore os destinos mais incríveis por preços que cabem no bolso da sua família. Selecionamos passagens aéreas e rotas estratégicas focando na perfeita aliança entre excelência, baixo preço de cotação e exclusividade antes de subirem de preço.",
+      "desc": "Explore os destinos mais incríveis por preços que cabem no bolso da sua família. Selecionamos passagens aéreas e rotas estratégicas com foco em bom preço e boa experiência.",
       "btn_guide": "Ver guia de viagem",
       "from": "A partir de",
-      "btn_open": "Abrir tarifa"
+      "btn_open": "Abrir tarifa",
+      "provenance": "Ofertas verificadas: o preço de cada cartão foi conferido na fonte na data indicada. Tarifas mudam — reconfirmamos tudo antes de emitir.",
+      "verified_on": "Verificado em {date}",
+      "stops_one": "1 parada",
+      "stops_many": "{count} paradas",
+      "days": "{count} dias",
+      "departing_from": "Saindo de",
+      "empty": "Nenhuma oferta disponível no momento — fale com a gente no WhatsApp.",
+      "illustrative": "Foto ilustrativa"
     },
-    "bot": {
-      "badge": "Mia dentro da venda",
-      "title": "Sua Consultora de Viagens Digital Inteligente.",
-      "desc": "Pode fazer pesquisas ilimitadas! A Mia é a nossa robô amigável criada com base nas políticas da empresa, preparada para identificar seus desejos e indicar a tarifa final que mais te favorece, e te transferir aos nossos agentes ao vivo quando solicitado.",
-      "f1": "Cotação avançadíssima em qualquer idioma",
-      "f2": "Apresentação assertiva da rota mais segura e econômica via Chat",
-      "f3": "Redirecionamento automático e transparente ao fluxo final seguro",
-      "f4": "Conexão com um atendente humano instantaneamente caso queira suporte pessoal",
-      "btn": "Falar com a Mia",
-      "msg1": "Quero um voo com menos conexoes e apoio em portugues.",
-      "msg2": "Posso refinar a rota, comparar opcoes e manter um humano disponivel se voce precisar.",
-      "whatsapp_badge": "WhatsApp",
-      "whatsapp_desc": "Com apenas um toque você conversa em tempo real com diretores da Michels Travel, unificando a segurança das agências do passado à praticidade premium do futuro."
+    "trust": {
+      "f1": "Agência registrada em New Jersey desde 2023",
+      "f2": "Atendimento em português, inglês e espanhol",
+      "f3": "Preços verificados na fonte antes de publicar",
+      "f4": "Atendimento humano, do início ao embarque"
     }
   },
   "search": {
@@ -391,7 +423,9 @@
     "midnight_search": "Busca Inteligente",
     "city_placeholder": "Cidade ou Aeroporto",
     "departure": "Data de Ida",
+    "departure_short": "Ida",
     "return": "Data de Volta",
+    "return_short": "Volta",
     "date_placeholder": "Selecione a data",
     "optional": "Opcional",
     "passengers_class": "Passageiros & Classe",
@@ -415,7 +449,9 @@
     "departure_date": "Data de Partida",
     "multi_city_add": "+ Adicionar Trecho",
     "validation_error": "Erro na Busca",
-    "fill_all_fields": "Por favor, preencha todos os campos do trecho"
+    "fill_all_fields": "Por favor, preencha todos os campos do trecho",
+    "return_before_departure": "A volta não pode ser antes da ida. Escolha outra data.",
+    "airport_pick": "Escolha o aeroporto na lista de sugestões (ou digite o código IATA, ex. EWR)."
   },
   "class": {
     "economy": "Classe Econômica",
@@ -460,6 +496,7 @@
     "select_doc_type": "Selecione o tipo",
     "doc_passport": "Passaporte",
     "doc_national_id": "Cédula de Identidade / RG / CPF",
+    "doc_national_id_generic": "Documento de Identidade Nacional",
     "doc_drivers_license": "Carteira de Motorista",
     "doc_travel_doc": "Documento de Viagem",
     "doc_other": "Outro Documento",
@@ -499,7 +536,7 @@
     "step_details": "Dados dos Passageiros",
     "step_payment": "Pagamento",
     "processing": "Processando...",
-    "secure_payment": "Pagamento seguro e protegido. Cancelamento gratuito em até 24 horas. Sem taxas ocultas.",
+    "secure_payment": "Pagamento seguro e protegido. As regras de cancelamento variam por tarifa — confirmamos tudo antes de pagar. Sem taxas ocultas da agência.",
     "processing_title": "Confirmando Sua Reserva",
     "processing_wait": "Por favor, aguarde um momento, é rápido...",
     "processing_validating": "Verificando disponibilidade do voo...",
@@ -529,18 +566,19 @@
     "price_updated_desc": "O valor do voo foi alterado. Confira o novo total antes de continuar.",
     "error": "Erro",
     "error_desc": "Não conseguimos recuperar os detalhes deste voo.",
-    "invalid_email": "Email inválido",
+    "invalid_email": "E-mail inválido",
     "min_digits": "Mínimo 7 dígitos",
     "audio_guide_confirm": "Por favor, confirme que escutou o guia de áudio.",
     "terms_accept": "Você deve aceitar os termos.",
     "doc_number_required": "O número do documento é obrigatório.",
     "doc_expiry_required": "A data de validade é obrigatória.",
     "issuing_country_required": "O país emissor é obrigatório.",
+    "doc_type_country_mismatch": "Este tipo de documento não é emitido pelo país selecionado. Escolha um documento desse país.",
     "nationality_required": "A nacionalidade é obrigatória.",
     "pax_fill_details": "Clique para preencher os dados",
     "name_coach": {
       "title": "Consultoria de Nomes",
-      "intro": "Identificamos uma possível melhoria na formatação do seu nome para garantir que o bilhete seja emitido perfeitamente.",
+      "intro": "Identificamos uma possível melhoria na formatação do seu nome para que o bilhete seja emitido sem problemas.",
       "pending": "Aguardando confirmação...",
       "corrected": "Nome corrigido com sucesso.",
       "review": "Por favor, revise o nome digitado.",
@@ -550,7 +588,7 @@
       "title": "Reserva Simplificada",
       "description": "Modo assistido para máxima facilidade",
       "badge": "Modo Fácil",
-      "assistant": "Assistente Mia",
+      "assistant": "Assistente de reserva",
       "call": "Ligar via WhatsApp",
       "back": "Voltar"
     },
@@ -560,11 +598,63 @@
     "extra_baggage": "Bagagem Extra",
     "helpful_note": "Nota importante para sua viagem",
     "stuck_help": "Precisa de ajuda com este passo?",
-    "accept_terms": "Eu aceito os termos e condições"
+    "accept_terms": "Eu aceito os termos e condições",
+    "step_progress": "Passo {{current}} de {{total}}",
+    "passenger_primary_header": "Passageiro 1 de {{total}} — Titular da reserva",
+    "exact_document_spelling_hint": "Preencha exatamente como consta no documento oficial",
+    "unique_contact_heading": "Contato único da reserva",
+    "unique_contact_subtitle": "Todos os bilhetes, recibos e avisos da companhia aérea serão enviados para este contato.",
+    "unique_contact_synced": "Atualizado automaticamente para toda a reserva",
+    "unique_contact_group_notice": "Reserva para {{count}} viajantes: este contato único receberá os bilhetes, o recibo e os alertas de alteração de voo de todo o grupo.",
+    "confirm_unique_contact_cta": "Confirmar contato e continuar",
+    "confirm_exact_name_self": "Confirmo que meu nome completo está exatamente como no documento",
+    "confirm_exact_name_other": "Confirmo que o nome completo deste passageiro está exatamente como no documento",
+    "confirm_exact_name_required": "Obrigatório confirmar o nome exato do documento",
+    "save_and_next_passenger": "Salvar e ir para Passageiro",
+    "continue_to_unique_contact": "Continuar para contato único",
+    "continue": "Continuar",
+    "continue_to_review": "Continuar para revisão",
+    "continue_without_extras": "Continuar sem extras",
+    "review_title": "Revise e confirme tudo",
+    "review_edit": "Editar",
+    "review_flights_section": "Voos Selecionados",
+    "review_passengers_section": "Passageiros — Nome Exato como no Documento",
+    "review_contact_section": "Contato Único",
+    "review_baggage_rules_section": "Bagagem, Assentos e Regras da Tarifa",
+    "review_final_total": "TOTAL FINAL",
+    "review_confirm_pay_cta": "Confirmar e ir para o pagamento",
+    "review_confirm_hold_cta": "Confirmar pré-reserva grátis ($0,00)",
+    "review_no_charge_yet": "Nenhuma cobrança foi realizada até este momento.",
+    "auth_gate_mia": "Seu voo está guardado aqui. Pra continuar a reserva, entre na sua conta ou crie seu cadastro — eu te trago de volta pra este mesmo passo.",
+    "auth_gate_title": "Entre ou crie sua conta pra continuar",
+    "auth_gate_desc": "A busca é livre, sem login. Pra reservar, precisamos do seu cadastro completo: e-mail, telefone e endereço.",
+    "auth_gate_flight_kept": "Seu voo escolhido fica preservado enquanto você entra ou se cadastra.",
+    "complete_registration_mia": "Você já entrou. Falta completar seu cadastro (e-mail, telefone e endereço) pra eu liberar a reserva — seu voo fica guardado.",
+    "complete_registration_button": "Completar meu cadastro",
+    "return_to_flight_desc": "Complete o que falta, salve, e volte pro seu voo escolhido — ele continua guardado.",
+    "return_to_flight_button": "Voltar pro meu voo"
+  },
+  "scanner": {
+    "card_title": "Escanear documento (Passaporte ou ID)",
+    "card_helper": "Preenchimento automático via câmera/arquivo ou digite manualmente abaixo.",
+    "open_button": "Escanear documento (Passaporte ou ID)",
+    "close_button": "Cancelar scanner",
+    "autofilled_badge": "Preenchido pelo scanner — confira",
+    "mode_passport": "Passaporte (MRZ)",
+    "mode_license": "Driver's License (PDF417)",
+    "camera_prompt": "Use a câmera do dispositivo ou envie uma foto nítida do documento.",
+    "start_camera": "Ativar câmera",
+    "upload_file": "Enviar foto",
+    "processing": "Lendo dados do documento no navegador...",
+    "capture": "Capturar",
+    "paste_mrz_summary": "Colar linhas MRZ manualmente (opcional)",
+    "apply_mrz": "Validar e preencher",
+    "success_extracted": "Dados extraídos. Revise cada campo antes de confirmar.",
+    "error_unreadable": "Não foi possível ler o documento automaticamente. Preencha os campos manualmente abaixo."
   },
   "payment": {
     "title": "Detalhes de Pagamento",
-    "subtitle": "Finalize seu pagamento para garantir sua reserva",
+    "subtitle": "Finalize seu pagamento para confirmar sua reserva",
     "booking_ref": "Código da Reserva",
     "total": "Valor Total",
     "pay_now": "Pagar Agora",
@@ -604,83 +694,8 @@
     "error": "Não foi possível carregar os serviços de bagagem.",
     "no_extras": "Nenhuma opção extra disponível para este voo."
   },
-  "admin": {
-    "field_placeholder_airport": "Cidade ou Aeroporto (Ex: GRU)",
-    "login_password_placeholder": "Digite sua senha secreta",
-    "security_auth": "Autenticação de Segurança",
-    "live_chat": {
-      "voice_message": "Mensagem de Voz",
-      "reply_placeholder": "Digite sua resposta...",
-      "subtitle": "Atendimento em tempo real com viajantes",
-      "title": "Chat ao Vivo",
-      "start_call": "Iniciar Videochamada",
-      "recording": "Gravando...",
-      "recording_label": "Gravando",
-      "stop_recording": "Parar",
-      "send_audio": "Enviar Áudio",
-      "video_call": "Videochamada",
-      "audio": "Áudio",
-      "sessions": "Sessões",
-      "requests": "Solicitações",
-      "active_sessions": "Em Andamento",
-      "new_service": "Novo Atendimento",
-      "search_now": "Pesquisar agora",
-      "share": "compartilhar",
-      "shared": "compartilhado",
-      "fare_search": "Pesquisa de Tarifas",
-      "origin": "Origem",
-      "destination": "Destino",
-      "departure_date": "Data de Ida",
-      "chat_channel": "Canal de Chat",
-      "your_message_placeholder": "Sua mensagem...",
-      "add_note_placeholder": "Adicionar nota para o viajante...",
-      "no_flights_searched": "Nenhum voo pesquisado",
-      "secure_consultation_room": "Sala de Consulta Segura"
-    },
-    "dashboard": "Painel de Controle",
-    "welcome": "Bem-vindo novamente!",
-    "happening": "Confira as últimas novidades.",
-    "total_revenue": "Receita Total",
-    "commissions": "Comissões",
-    "total_bookings": "Total de Reservas",
-    "recent_searches": "Buscas Recentes",
-    "revenue_overview": "Visão Geral da Receita",
-    "recent_bookings": "Reservas Recentes",
-    "no_bookings": "Ainda não há reservas realizadas.",
-    "test_mode": "Ambiente de Simulação Segura",
-    "test_mode_desc": "Ao ativar, o sistema funciona com dados simulados e não processa reservas reais.",
-    "test_mode_enabled": "SIMULAÇÃO ATIVA",
-    "test_mode_disabled": "MODO DE PRODUÇÃO ATIVO",
-    "test_mode_banner": "AMBIENTE DE SIMULAÇÃO – Cotações demonstrativas e protegidas. Nenhuma fatura real será emitida",
-    "test_mode_warning": "Atenção: para desativar o modo de teste, configure uma chave de produção para buscas de voos.",
-    "test_mode_toggle_on": "Ativar Modo de Teste",
-    "test_mode_toggle_off": "Desativar Modo de Teste",
-    "test_mode_safe": "Proteção ativada – não serão emitidas reservas reais",
-    "test_mode_live": "Cuidado – reservas reais serão processadas",
-    "token_status": "Status da Conexão",
-    "token_test": "Credenciais de Homologação",
-    "token_production": "Conexão Oficial (Sistema Ativo)",
-    "logout": "Sair do Painel",
-    "commission_title": "Configuração de Comissão",
-    "commission_desc": "Defina a porcentagem de comissão aplicada a cada reserva.",
-    "commission_label": "Percentual de Comissão",
-    "commission_save": "Salvar",
-    "commission_saved": "Comissão atualizada com sucesso",
-    "commission_updated": "Nova taxa de comissão definida:",
-    "commission_error": "Erro",
-    "commission_range": "A comissão deve estar entre 0% e 100%.",
-    "commission_example": "Exemplo: em uma reserva de $1.000, sua comissão será",
-    "login_title": "Acesso Administrativo",
-    "login_subtitle": "Insira sua senha de acesso para gerenciar a plataforma",
-    "password_label": "Senha de Acesso",
-    "password_placeholder": "Sua senha secreta",
-    "login_button": "Entrar no Painel",
-    "login_footer": "Sistema de Gestão Blindado",
-    "login_error": "Erro de Autenticação",
-    "login_failed": "Senha incorreta ou acesso negado"
-  },
   "cookie": {
-    "message": "Utilizamos cookies para garantir a melhor experiência e segurança em sua navegação.",
+    "message": "Utilizamos cookies para o funcionamento do site e para a sua segurança.",
     "accept": "Aceitar",
     "decline": "Recusar",
     "privacy": "Política de Privacidade"
@@ -699,27 +714,35 @@
     "cta_button": "Buscar Voos",
     "elite_experience": "Guia de Viagens de Elite",
     "explore_unexplained": "Explore o Inexplicável.",
-    "curated_destinations": "Curadoria de destinos, inteligência de viagem e roteiros desenhados para quem busca o extraordinário.",
+    "curated_destinations": "Destinos, inteligência de viagem e roteiros desenhados para quem busca o extraordinário.",
     "search_placeholder": "Busque cidades, dicas ou experiências...",
     "explore": "Explorar",
     "trending_now": "Em Alta Agora",
     "pulse_title": "O Pulso dos Destinos",
-    "pulse_desc": "Selecione uma capital para ver insights em tempo real do nosso motor de inteligência.",
-    "curation_city": "Curadoria por Cidade",
+    "pulse_desc": "Selecione uma capital para ver clima e tarifa.",
+    "curation_city": "Destinos por Cidade",
     "details": "Detalhes",
     "chronicles_title": "Crônicas de Viagem",
     "chronicles_subtitle": "Relatos imersivos e guias profundos escritos por especialistas.",
     "high_conversion_headline": "Sua próxima crônica começa aqui.",
     "next_adventure_desc": "Não apenas viaje. Tenha uma história inesquecível para contar. Encontre passagens com a inteligência Michels Travel.",
     "start_adventure": "Buscar Voos Agora",
-    "exclusive_article": "Artigo Exclusivo",
+    "exclusive_article": "Artigo em Destaque",
     "immersion_time": "{count} min de imersão",
-    "experience_curator": "Curador de Experiências",
+    "experience_curator": "Especialista em Experiências",
     "next_stop": "Próxima Parada",
     "more_chronicles": "Ver mais crônicas",
-    "mia_guide_prompt": "Quer um guia AI personalizado?",
-    "mia_guide_desc": "Nossa IA Mia pode desenhar um roteiro exclusivo baseado no seu perfil viajante agora mesmo.",
-    "talk_to_mia": "Falar com Mia"
+    "guide_prompt": "Quer um roteiro personalizado?",
+    "guide_desc": "Nossa equipe monta um roteiro sob medida para o seu perfil de viajante — fale com a gente no WhatsApp.",
+    "talk_whatsapp": "Falar no WhatsApp",
+    "hero_title": "Explore o Inexplicável.",
+    "advanced_filters": "Buscar no blog",
+    "pulse_note": "Clima ao vivo e tarifa conferida — sem números inventados.",
+    "seo_title": "Guia de Viagens de Elite",
+    "seo_desc": "Explore o mundo com dicas de especialistas. Destinos, roteiros e viagens premium.",
+    "best_fare": "Melhor Tarifa",
+    "liked": "Gostou?",
+    "fare_basis": "{route} · partida {departure} · verificado em {verified}"
   },
   "checkout": {
     "success_title": "Pagamento Confirmado!",
@@ -734,7 +757,7 @@
     "title": "Pagamento Confirmado!",
     "subtitle": "Sua reserva foi concluída com sucesso.",
     "ref_code": "Código de Reserva",
-    "save_ref": "Sua confirmação foi enviada por e-mail. Guarde seu código de referência para consultas futuras.",
+    "save_ref": "Guarde seu código de referência: é com ele que você consulta sua reserva em Minhas Viagens e fala com a Michel's Travel.",
     "flight_details": "Detalhes do Voo",
     "outbound": "Voo de Ida",
     "return": "Voo de Volta",
@@ -755,10 +778,10 @@
     "baggage_notice": "A franquia de bagagem varia. Revise as políticas da companhia para evitar taxas.",
     "id_notice": "Leve documento oficial com foto. Viagens internacionais exigem passaporte válido por 6 meses.",
     "arrival_notice": "Chegue 2h antes para voos domésticos e 3h para internacionais.",
-    "agency_title": "Precisa de Ajuda?",
+    "agency_title": "Michel's Travel",
     "registered": "Registrada em New Jersey, EUA",
     "view_receipt": "Ver Recibo",
-    "print": "Imprimir Confirmação",
+    "print": "Imprimir / salvar em PDF",
     "my_trips": "Minhas Viagens",
     "back_home": "Voltar ao Início",
     "booking_date": "Reserva feita em",
@@ -779,7 +802,33 @@
     "receipt_error": "Erro no Recibo",
     "receipt_error_desc": "Não foi possível carregar o recibo.",
     "whatsapp_help_topic": "Ajuda após a reserva",
-    "whatsapp_help_details": "Página: Confirmação de Reserva"
+    "whatsapp_help_details": "Página: Confirmação de Reserva",
+    "code_meaning": "MT é o código da Michel's Travel. O localizador da companhia é o código em destaque no seu bilhete.",
+    "view_ticket": "Ver meu bilhete",
+    "noshow_notice": "Se você não comparecer ao embarque (no-show), o voo é perdido e a tarifa pode não ter reembolso.",
+    "change_notice": "Alteração e cancelamento seguem as regras da sua tarifa; fale com a Michel's Travel antes do voo.",
+    "contact_whatsapp": "Falar no WhatsApp",
+    "contact_email": "Enviar e-mail",
+    "mia_intro_issued_locator": "Oi, eu sou a MIA, da Michel's Travel. Confirmei aqui: pagamento feito e bilhete emitido. Localizador da companhia: {locator}. Está guardado aqui comigo.",
+    "mia_intro_issued": "Oi, eu sou a MIA, da Michel's Travel. Confirmei aqui: pagamento feito e bilhete emitido, guardado aqui comigo.",
+    "mia_intro_paid_pending_issuance": "Oi, eu sou a MIA, da Michel's Travel. Confirmei o pagamento, mas a emissão do bilhete ainda está pendente. Assim que emitir, o localizador aparece aqui.",
+    "mia_intro_awaiting": "Oi, eu sou a MIA, da Michel's Travel. Ainda estou aguardando a confirmação do pagamento e da emissão — quando os dois confirmarem, eu te digo aqui.",
+    "mia_intro_attention": "Oi, eu sou a MIA, da Michel's Travel. O status desta reserva precisa de atenção, então não vou confirmar pagamento nem emissão por aqui. Chama a gente no WhatsApp (862) 350-1161.",
+    "mia_ask_email": "Você quer que eu te envie a confirmação por e-mail?",
+    "yes": "Sim",
+    "no": "Não",
+    "mia_queued": "Pedido registrado. Assim que nosso envio de e-mail estiver ativo, sua confirmação sai para o seu e-mail. Guarde seu código MT.",
+    "mia_no_thanks": "Tudo bem. Seu código MT fica guardado aqui e em Minhas Viagens.",
+    "mia_chat_button": "Confirmar com a MIA",
+    "mia_email_error": "Não consegui registrar agora. Fale com a gente no WhatsApp.",
+    "upsell_title": "Complete sua viagem",
+    "upsell_sub": "Aproveite e adicione serviços para o seu destino. Sem compromisso: você vê as opções antes de decidir.",
+    "upsell_activities": "Atividades no destino",
+    "upsell_hotel": "Hotel",
+    "upsell_transfer": "Transfer do aeroporto",
+    "upsell_insurance": "Seguro viagem",
+    "upsell_car": "Aluguel de carro",
+    "upsell_cta": "Ver opções"
   },
   "scan": {
     "title": "Escaneie seu Documento",
@@ -817,7 +866,7 @@
     "attempt_enhanced": "Otimização da leitura...",
     "attempt_original": "Verificando informações originais...",
     "attempt_full_document": "Analisando o documento completo...",
-    "multi_attempt_notice": "Múltiplas análises para garantir o melhor resultado...",
+    "multi_attempt_notice": "Múltiplas análises para obter o melhor resultado possível...",
     "photo_tips_title": "Dicas para Foto Perfeita",
     "photo_tip_light": "Use iluminação uniforme e evite sombras",
     "photo_tip_focus": "Mantenha a foto focada e nítida",
@@ -861,11 +910,11 @@
   },
   "about": {
     "title": "Quem Somos",
-    "subtitle": "A trajetória de uma família imigrante que transformou o sonho de facilitar viagens em uma empresa sólida e confiável.",
+    "subtitle": "Uma família imigrante, um sonho e a vontade de aproximar pessoas do mundo. Assim nasceu a Michel's Travel.",
     "story_title": "Nossa História",
     "story_p1": "A Michels Travel nasceu de uma necessidade real. Em 2018, Michel, um brasileiro que se mudou com a família para New Jersey, percebeu como era difícil encontrar passagens aéreas. Sites confusos, preços que mudavam a cada clique, taxas escondidas e a insegurança de pagar mais do que devia.",
     "story_p2": "Michel começou ajudando amigos e vizinhos a encontrar os melhores preços para o Brasil, Portugal e outros destinos. Passava horas garimpando tarifas, acompanhando promoções e negociando com companhias aéreas. Logo, o telefone não parava de tocar. As pessoas confiavam porque ele tratava cada viagem como se fosse a sua.",
-    "story_p3": "Assim nasceu a Michels Travel, registrada oficialmente em New Jersey, com o compromisso de fazer aquilo que Michel sempre fez: encontrar o melhor voo, pelo melhor preço, sem complicações. Hoje, com tecnologia de ponta para atender ainda mais pessoas.",
+    "story_p3": "Assim nasceu a Michels Travel, fundada em 2018 e registrada oficialmente em New Jersey em 2023, com o compromisso de fazer aquilo que Michel sempre fez: encontrar o melhor voo, pelo melhor preço, sem complicações. Hoje, com tecnologia de ponta para atender ainda mais pessoas.",
     "mission_title": "Nossa Missão",
     "mission_p1": "Acreditamos que viajar não deve ser um privilégio de quem entende sites complicados ou tem tempo sobrando para pesquisar. Todos merecem acesso a passagens justas, claras e contar com alguém confiável durante a jornada.",
     "mission_p2": "Por isso, criamos uma plataforma que conecta você às maiores companhias aéreas do mundo, mostra preços reais e transparentes, e permite reservar seu voo em minutos, com total segurança.",
@@ -876,14 +925,16 @@
     "value3_title": "Feita por Pessoas",
     "value3_desc": "Somos uma empresa familiar que entende suas necessidades porque vivemos a mesma realidade que você.",
     "today_title": "A Michels Travel Hoje",
-    "today_p1": "Hoje, a Michels Travel é muito mais que uma agência. Somos uma plataforma tecnológica pensada para facilitar sua vida. Nossa ferramenta compara voos em tempo real, nosso scanner evita erros no preenchimento, e nosso suporte está sempre pronto para ajudar você.",
-    "today_p2": "Mantemos a mesma filosofia do início: tratar cada cliente como família. Porque para nós, cada viagem importa — seja uma visita ao Brasil, uma lua de mel na Europa ou uma viagem de negócios de última hora, garantimos que tudo saia perfeito.",
+    "today_p1": "Hoje, a Michels Travel é muito mais que uma agência. Somos uma plataforma tecnológica pensada para facilitar sua vida. Nossa ferramenta compara voos em tempo real, nosso scanner ajuda a evitar erros no preenchimento, e nosso suporte está sempre pronto para ajudar você.",
+    "today_p2": "Mantemos a mesma filosofia do início: tratar cada cliente como família. Porque para nós, cada viagem importa — seja uma visita ao Brasil, uma lua de mel na Europa ou uma viagem de negócios de última hora, cuidamos de cada detalhe para você viajar tranquilo.",
     "cta_title": "Pronto para viajar?",
     "cta_desc": "Encontre agora o melhor voo para o seu destino. Rápido, seguro e sem complicações.",
     "cta_button": "Buscar Meu Voo"
   },
   "errors": {
-    "page_not_found": "Ops! A página que você procura não foi encontrada."
+    "page_not_found": "Ops! A página que você procura não foi encontrada.",
+    "somethingWentWrong": "Algo deu errado",
+    "back_home": "Voltar para a página inicial"
   },
   "help": {
     "title": "Central de Ajuda",
@@ -898,13 +949,13 @@
     "contact_messenger": "Mensagens",
     "contact_messenger_action": "Enviar mensagem",
     "contact_phone": "Telefone",
-    "response_time": "Resposta em até 24h",
+    "response_time": "Resposta em dias úteis",
     "languages": "PT / EN / ES",
     "secure": "Seus dados protegidos com total segurança",
     "cat_booking": "Reserva de Voos",
     "cat_booking_desc": "Descubra como encontrar e garantir suas passagens aéreas de forma simples e rápida.",
     "cat_payment": "Formas de Pagamento",
-    "cat_payment_desc": "Confira as opções disponíveis e a segurança garantida em cada transação.",
+    "cat_payment_desc": "Confira as opções disponíveis e como protegemos cada transação.",
     "cat_trips": "Minhas Viagens",
     "cat_trips_desc": "Gerencie suas reservas, realize cancelamentos e monitore sua bagagem facilmente.",
     "cat_account": "Minha Conta",
@@ -938,11 +989,11 @@
     "faq_edit_profile_q": "Como editar meu perfil?",
     "faq_edit_profile_a": "Após o login, acesse 'Meu Perfil' para atualizar suas informações e preferências pessoais de forma prática.",
     "faq_contact_q": "Como contato o suporte?",
-    "faq_contact_a": "Fale conosco via mensagens internas, chat com nossa assistente virtual Mia, e-mail ou telefone. Estamos prontos para ajudar!",
+    "faq_contact_a": "Fale conosco pelo WhatsApp, e-mail ou telefone. Estamos prontos para ajudar!",
     "faq_response_time_q": "Qual o tempo de resposta do suporte?",
-    "faq_response_time_a": "Respondemos em até 24 horas. Para casos urgentes, utilize o chat com Mia, disponível 24 horas por dia, 7 dias por semana.",
+    "faq_response_time_a": "Respondemos em dias úteis. Para casos urgentes, fale com a gente no WhatsApp.",
     "faq_live_help_q": "Posso falar com um atendente ao vivo?",
-    "faq_live_help_a": "Claro! Peça atendimento ao vivo pelo chat com Mia e um especialista estará pronto para ajudar você em tempo real."
+    "faq_live_help_a": "Claro! Chame a nossa equipe no WhatsApp e um especialista vai atender você."
   },
   "messenger": {
     "title": "Mensagens",
@@ -995,18 +1046,106 @@
     "data_protected_desc": "Suas informações seguem os mais rígidos padrões de privacidade e segurança.",
     "security_title": "Segurança da Conta",
     "login_required": "Login Necessário",
-    "login_required_desc": "Você precisa estar logado para acessar esta página."
-  },
-  "chatbot": {
-    "greeting": "Olá! Eu sou a Mia, sua assistente Midnight. Como posso iluminar sua jornada hoje?",
-    "status_online": "Online & Pronta",
-    "placeholder": "Digite sua mensagem...",
-    "book_now": "Reservar Agora",
-    "talk_to_agent": "Falar com Agente",
-    "smart_agent": "Agente Inteligente",
-    "secure_badge": "Sessão Blindada & Criptografada",
-    "error_message": "Ops, algo deu errado na conexão. Tente novamente.",
-    "close": "Fechar Chat"
+    "login_required_desc": "Você precisa estar logado para acessar esta página.",
+    "tab_overview": "Visão geral",
+    "tab_personal": "Dados pessoais",
+    "tab_documents": "Documentos",
+    "tab_travelers": "Viajantes",
+    "tab_preferences": "Preferências",
+    "tab_loyalty": "Fidelidade",
+    "tab_payments": "Pagamentos",
+    "tab_bookings": "Minhas Reservas",
+    "tab_alerts": "Alertas de preço",
+    "tab_notifications": "Notificações",
+    "tab_security": "Segurança",
+    "tab_privacy": "Privacidade",
+    "tab_help": "Ajuda com a MIA",
+    "full_name": "Nome completo",
+    "date_of_birth": "Data de nascimento",
+    "emergency_name": "Contato de emergência (nome)",
+    "emergency_phone": "Contato de emergência (telefone)",
+    "preferred_destinations": "Destinos preferidos (separados por vírgula)",
+    "accessibility_needs": "Necessidades de acessibilidade",
+    "add": "Adicionar",
+    "remove": "Remover",
+    "empty_list": "Nada salvo ainda.",
+    "issuing_country": "País emissor",
+    "doc_type": "Tipo de documento",
+    "doc_number": "Número do documento",
+    "doc_expiry": "Validade",
+    "holder_name": "Nome no documento",
+    "relationship": "Parentesco",
+    "rel_spouse": "Cônjuge",
+    "rel_child": "Filho(a)",
+    "rel_parent": "Pai/Mãe",
+    "rel_sibling": "Irmão/Irmã",
+    "rel_friend": "Amigo(a)",
+    "rel_other": "Outro",
+    "seat": "Assento",
+    "seat_window": "Janela",
+    "seat_aisle": "Corredor",
+    "seat_middle": "Meio",
+    "no_preference": "Sem preferência",
+    "meal": "Refeição",
+    "cabin": "Classe",
+    "language": "Idioma",
+    "currency": "Moeda",
+    "home_airport": "Aeroporto de origem",
+    "senior_mode": "Modo sênior (letras grandes, um passo por vez)",
+    "loyalty_program": "Programa / companhia",
+    "loyalty_number": "Número de membro",
+    "payment_note": "Guardamos só a bandeira e os 4 últimos dígitos. O cartão completo nunca fica salvo aqui; ele é usado com segurança no pagamento da reserva.",
+    "card_brand": "Bandeira",
+    "card_last4": "Últimos 4 dígitos",
+    "card_expiry": "Validade (MM/AAAA)",
+    "card_default": "Cartão principal",
+    "alert_origin": "Origem",
+    "alert_destination": "Destino",
+    "alert_departure": "Ida",
+    "alert_return": "Volta",
+    "alert_max_price": "Preço máximo (US$)",
+    "alert_active": "Alerta ativo",
+    "notif_booking": "Atualizações das minhas reservas",
+    "notif_price": "Alertas de preço",
+    "notif_promo": "Promoções e novidades",
+    "notif_email": "Por e-mail",
+    "notif_whatsapp": "Por WhatsApp",
+    "consent_terms": "Aceito os termos de uso",
+    "consent_privacy": "Aceito a política de privacidade",
+    "consent_marketing": "Aceito receber ofertas",
+    "consent_sharing": "Aceito compartilhar dados necessários para emitir minhas reservas",
+    "email_verified": "E-mail verificado",
+    "email_unverified": "E-mail ainda não verificado",
+    "verify_email": "Verificar meu e-mail",
+    "verify_queued": "Pedido registrado. O envio do e-mail de verificação está na fila da agência; avisamos quando sair.",
+    "change_password": "Trocar senha",
+    "current_password": "Senha atual",
+    "new_password": "Nova senha (mínimo 8 caracteres)",
+    "password_changed": "Senha trocada com sucesso.",
+    "password_error": "Confira a senha atual e tente de novo.",
+    "sign_out_others": "Encerrar outras sessões",
+    "sign_out_others_done": "Outras sessões encerradas.",
+    "export_data": "Exportar meus dados",
+    "delete_account": "Apagar minha conta",
+    "delete_warning": "Isso apaga seu perfil e anonimiza sua conta. Reservas ficam como registro da agência, sem seus dados pessoais. Não dá para desfazer.",
+    "delete_confirm": "Apagar definitivamente",
+    "bookings_empty": "Você ainda não tem reservas nesta conta.",
+    "booking_code": "Código da reserva",
+    "booking_total": "Total",
+    "see_all_trips": "Ver todas em Minhas Reservas",
+    "help_mia": "Falar com a MIA",
+    "help_whatsapp": "WhatsApp da agência",
+    "completeness": "Perfil completo",
+    "address_title": "Endereço cadastrado",
+    "address_desc": "Necessário para comprar. Complete e salve — a compra destrava na hora.",
+    "address_street": "Rua e número",
+    "address_line2": "Complemento (opcional)",
+    "address_city": "Cidade",
+    "address_state": "Estado",
+    "address_zip": "CEP / ZIP",
+    "address_country": "País",
+    "address_missing": "Falta completar para poder comprar:",
+    "complete_now": "Completar agora"
   },
   "trips": {
     "title": "Minhas Viagens",
@@ -1072,5 +1211,866 @@
     "reason_characters": "Identificamos caracteres que podem não ser aceitos pelos sistemas das companhias aéreas.",
     "reason_spacing": "Ajustamos o espaçamento para seguir o padrão internacional de aviação.",
     "reason_case": "Corrigimos as letras maiúsculas para garantir a leitura correta no check-in."
+  },
+  "packages": {
+    "badge": "Pacotes voo + hotel",
+    "title": "Pacotes prontos para viajar",
+    "subtitle": "Voo e hotel juntos, com preço fechado para 2 pessoas — verificado no TAAP na data indicada em cada cartão. Sem surpresa na hora de pagar.",
+    "subtitle_reconfirm": "Voo e hotel juntos para 2 pessoas. Os preços estão sendo reconfirmados no TAAP — nenhum valor é fechado sem a reconfirmação, e nada é cobrado antes de você confirmar o preço final.",
+    "seo_title": "Pacotes de viagem — Michels Travel",
+    "seo_desc": "Pacotes voo + hotel para 2 pessoas. Preço verificado no TAAP na data de cada cartão; vencido, é reconfirmado antes de qualquer pagamento. Porto, Lisboa, Terra Santa, Orlando e mais.",
+    "provenance_line": "Preços verificados no TAAP — a data de cada verificação está no cartão do pacote.",
+    "provenance_reconfirm": "Preços em reconfirmação no TAAP — cada cartão mostra a data da última verificação.",
+    "back_home": "Voltar para a página inicial",
+    "empty": "Nenhum pacote disponível no momento — fale com a gente no WhatsApp.",
+    "footer_note": "Os valores são o total para 2 pessoas, com voos e hotel incluídos, conforme verificado no TAAP. Taxas e condições são reconfirmadas antes da emissão — o valor final é sempre confirmado com você antes de qualquer pagamento.",
+    "nights": "noites",
+    "hotel": "Hotel incluído",
+    "includes_flights": "Passagens aéreas ida e volta para {count} pessoas",
+    "includes_hotel": "Hotel incluído — {nights} noites",
+    "total_for_2": "Total para 2 pessoas",
+    "verified_on": "Preço verificado em {date}",
+    "reconfirm": "Preço a reconfirmar",
+    "reconfirm_desc": "Última verificação: {date}. O preço pode ter mudado — reconfirme o preço na busca online antes de decidir.",
+    "cta_buy": "Quero comprar",
+    "cta_reconfirm": "Pedir reconfirmação",
+    "note": "Nada é cobrado por aqui — você escolhe e confirma tudo no fluxo online antes de pagar."
+  },
+  "security": {
+    "badge": "Compra segura",
+    "title": "Como você compra com segurança",
+    "desc": "Sem letra miúda e sem promessa que não se pode provar. Isto é o que é verdade sobre comprar com a Michel's Travel:",
+    "i1": "Agência registrada em New Jersey desde 2023.",
+    "i2": "Operação com a Cruise Brothers, agência credenciada IATA.",
+    "i3": "Emissão via TAAP e direto com a companhia aérea.",
+    "i4": "Código da reserva (localizador) conferível no site da companhia.",
+    "i5": "Pagamento no cartão com recibo.",
+    "i6": "Avaliações reais de clientes no Google.",
+    "note": "Não usamos selos de governo nem certificados que não existem. Se tiver qualquer dúvida sobre a sua compra, fale com um humano — não com um robô.",
+    "cta": "Falar com um humano no WhatsApp",
+    "whatsapp_topic": "Dúvida sobre segurança da compra",
+    "whatsapp_details": "Cheguei pela página de segurança do site."
+  },
+  "common": {
+    "selectLanguage": "Selecionar idioma",
+    "navigation": "Navegação",
+    "previous": "Anterior",
+    "next": "Próximo"
+  },
+  "eticket": {
+    "officialElectronicTicket": "Bilhete eletrônico",
+    "departureDate": "Data de partida",
+    "returnDate": "Data de retorno",
+    "number": "Número do bilhete eletrônico",
+    "gateScan": "Leitura do código",
+    "title": "Seu bilhete Michel's Travel",
+    "subtitle": "Imprima ou salve como PDF para apresentar no aeroporto.",
+    "baggage": "Bagagem",
+    "qr_hint": "Aponte a câmera: abre suas reservas no site da companhia. Digite o localizador e o sobrenome acima.",
+    "print": "Imprimir / salvar em PDF",
+    "save_pdf": "Salvar PDF",
+    "passenger": "Passageiro",
+    "agency_code": "Código Michel's Travel",
+    "airline_locator": "Localizador da companhia",
+    "issued": "Bilhete emitido",
+    "issued_use_locator": "Emitido — use o localizador da companhia",
+    "checked_bag": "despachada",
+    "carry_on": "de mão",
+    "leg": "Trecho",
+    "flight": "Voo",
+    "terminal": "Terminal",
+    "fare_rules": "Regras da sua tarifa",
+    "refund_allowed": "Reembolso antes da partida permitido",
+    "refund_not_allowed": "Tarifa sem reembolso antes da partida",
+    "change_allowed": "Alteração antes da partida permitida",
+    "change_not_allowed": "Tarifa sem alteração antes da partida",
+    "checkin_with_locator": "No check-in da companhia, digite o localizador e o sobrenome:",
+    "mia_text_issued_locator": "Confirmei: pagamento feito e bilhete emitido — localizador {locator}, guardado aqui comigo. Precisou de qualquer coisa antes do voo, me chama.",
+    "mia_text_issued": "Confirmei: pagamento feito e bilhete emitido, guardado aqui comigo. Precisou de qualquer coisa antes do voo, me chama.",
+    "mia_text_paid_pending_issuance": "Confirmei o pagamento, mas a emissão do bilhete ainda está pendente. Assim que emitir, o localizador aparece aqui — não vou afirmar emissão antes disso.",
+    "mia_text_awaiting": "Ainda estou aguardando a confirmação do pagamento e da emissão. Quando os dois confirmarem, eu te digo aqui.",
+    "mia_text_attention": "O status desta reserva precisa de atenção, então não vou confirmar pagamento nem emissão por aqui. Chama a gente no WhatsApp (862) 350-1161.",
+    "mia_button": "Falar com a MIA",
+    "not_found_title": "Bilhete não encontrado",
+    "not_found_desc": "Não localizei esse bilhete. Se você já pagou, sua reserva está segura — chama a gente no WhatsApp.",
+    "before_travel": "Antes de viajar",
+    "print_doc_title": "Bilhete eletrônico · Documento de viagem",
+    "print_fare": "Tarifa",
+    "print_airline": "Companhia",
+    "print_checkin": "Check-in na companhia",
+    "print_itinerary": "Itinerário completo",
+    "print_local_times": "Horários locais de cada aeroporto",
+    "print_total_duration": "Duração total",
+    "print_nonstop": "Voo direto",
+    "print_stops": "conexão(ões)",
+    "print_departure": "Partida",
+    "print_arrival": "Chegada",
+    "print_duration": "Duração",
+    "print_layover": "Conexão em",
+    "print_not_included": "Não incluída nesta tarifa",
+    "print_baggage_confirm": "Confira a franquia da sua tarifa com a Michel's Travel antes de viajar.",
+    "print_fare_base": "Tarifa base",
+    "print_taxes": "Taxas e encargos",
+    "print_baggage_extra": "Bagagem extra",
+    "print_agency_service": "Serviço Michel's Travel",
+    "print_fare_taxes": "Passagem aérea (tarifa + taxas)",
+    "print_rules_confirm": "Alteração, cancelamento e reembolso seguem as regras da tarifa adquirida; confirme com a Michel's Travel antes do voo.",
+    "print_keep_doc": "Guarde este documento e apresente o localizador da companhia no aeroporto, com documento oficial com foto.",
+    "print_help": "Precisou de ajuda antes, durante ou depois do voo: WhatsApp (862) 350-1161 ou contato@michelstravel.com.",
+    "print_name_doc": "Confira: o nome no bilhete tem que ser igual ao do documento de viagem.",
+    "print_gate": "Portão e terminal podem mudar: confira nos telões do aeroporto e no site/app da companhia no dia do voo.",
+    "print_boarding": "Depois do check-in, guarde o cartão de embarque da companhia (celular ou impresso) até o fim da viagem.",
+    "print_disruption": "Atraso ou cancelamento: a companhia reacomoda; fale também com a Michel's Travel pelo WhatsApp (862) 350-1161.",
+    "print_seat_extra": "Assento marcado e serviços extras podem ter custo à parte, conforme a companhia.",
+    "print_entry_req": "Confira exigências do destino antes de viajar: documento, visto e vacinas são responsabilidade do passageiro.",
+    "print_personal_item": "Item pessoal e limites de peso/medida: confirme com a companhia antes de fechar a mala."
+  },
+  "fase2": {
+    "universal": {
+      "hero": {
+        "title": "Universal Orlando Resort: quatro parques, um só destino — e o hotel certo para você",
+        "subtitle": "Universal Studios Florida, Islands of Adventure, o novo Epic Universe e o parque aquático Volcano Bay. A Michel's Travel monta o seu pacote completo — hotel + ingressos + voo — e acompanha você do primeiro contato ao retorno."
+      },
+      "hotels": {
+        "intro": {
+          "title": "Primeiro, o hotel: a escolha que muda a viagem inteira",
+          "text": "Na Universal Orlando, o hotel não é só onde você dorme. É ele que define quanto tempo você passa em fila, a que horas entra nos parques e como chega até eles. Os 8 hotéis do resort dão Early Park Admission aos hóspedes — entrada antecipada em atrações selecionadas, com ingresso válido. Só 3 deles incluem o Universal Express Unlimited. Abaixo, hotel por hotel, com os benefícios confirmados. O preço da sua data é a confirmar — fale conosco e montamos o pacote."
+        },
+        "benefits_all": {
+          "title": "O que todos os 8 hotéis do resort oferecem",
+          "text": "Early Park Admission — entrada em um dos parques até 1 hora antes da abertura, em atrações selecionadas, com ingresso válido. Transporte gratuito para os parques e o CityWalk — ônibus, táxi aquático ou trilha a pé, conforme o hotel. Entrega gratuita das suas compras dos parques e do CityWalk no hotel. Pagamento com a chave do quarto nas lojas e restaurantes do resort. A hospedagem não inclui o ingresso: cada dia de parque precisa de um ingresso à parte."
+        },
+        "portofino": {
+          "name": "Loews Portofino Bay Hotel",
+          "category": "Signature Collection — categoria mais alta do resort",
+          "text": "Inspirado em um vilarejo da costa italiana, é o hotel mais sofisticado da Universal Orlando. Inclui Universal Express Unlimited gratuito para todos os hóspedes do quarto — acesso à fila expressa nas atrações participantes do Universal Studios Florida e do Islands of Adventure, do check-in até o fechamento dos parques no dia do check-out. Não vale no Epic Universe nem no Volcano Bay. Early Park Admission incluído. Acesso aos parques por táxi aquático, ônibus gratuito e trilhas a pé. Ideal para quem quer o máximo de conforto e o menor tempo em fila."
+        },
+        "hardrock": {
+          "name": "Hard Rock Hotel",
+          "category": "Signature Collection — categoria mais alta do resort",
+          "text": "O hotel da música, com a caminhada mais curta até os parques, segundo a Universal. Inclui Universal Express Unlimited gratuito para todos os hóspedes do quarto — acesso à fila expressa nas atrações participantes do Universal Studios Florida e do Islands of Adventure, do check-in até o fechamento dos parques no dia do check-out. Não vale no Epic Universe nem no Volcano Bay. Early Park Admission incluído. Acesso aos parques por táxi aquático, ônibus gratuito e trilhas a pé. Ideal para quem quer estar a poucos minutos da entrada dos parques e furar a fila sem pagar o Express à parte."
+        },
+        "royalpacific": {
+          "name": "Loews Royal Pacific Resort",
+          "category": "Signature Collection — categoria mais alta do resort",
+          "text": "Resort de inspiração polinésia, o mais tranquilo dos três hotéis com Express incluído. Inclui Universal Express Unlimited gratuito para todos os hóspedes do quarto — acesso à fila expressa nas atrações participantes do Universal Studios Florida e do Islands of Adventure, do check-in até o fechamento dos parques no dia do check-out. Não vale no Epic Universe nem no Volcano Bay. Early Park Admission incluído. Acesso aos parques por táxi aquático, ônibus gratuito e trilhas a pé. Ideal para famílias e casais que querem o Express incluído em um ambiente mais calmo."
+        },
+        "sapphirefalls": {
+          "name": "Loews Sapphire Falls Resort",
+          "category": "Signature Collection — sem Express Unlimited incluído",
+          "text": "Resort caribenho com táxi aquático para os parques — o conforto da Signature Collection sem o preço dos hotéis com Express. Não inclui Universal Express Unlimited: quem quiser a fila expressa compra o Express à parte. Early Park Admission incluído. Acesso aos parques por táxi aquático e ônibus gratuito, e trilha a pé até o Volcano Bay. Ideal para quem quer resort completo e acesso fácil aos parques, e não faz questão do Express incluído na diária."
+        },
+        "aventura": {
+          "name": "Universal Aventura Hotel",
+          "category": "Prime Value — moderno, com bom custo",
+          "text": "Hotel moderno, com vista para os parques e ambiente jovem. Não inclui Universal Express Unlimited: quem quiser a fila expressa compra o Express à parte. Early Park Admission incluído. Acesso aos parques por ônibus gratuito e trilhas a pé — inclusive a pé até o Volcano Bay. Ideal para casais e famílias pequenas que querem ficar dentro do resort, perto de tudo, sem pagar a diária mais alta."
+        },
+        "cabanabay": {
+          "name": "Universal Cabana Bay Beach Resort",
+          "category": "Value Inns and Suites — o melhor para famílias grandes",
+          "text": "Resort retrô com clima de praia, dois parques de lazer com rio lento e toboáguas — lazer incluído na diária do hotel, a confirmar as condições na data da viagem. Não inclui Universal Express Unlimited: quem quiser a fila expressa compra o Express à parte. Early Park Admission incluído. Acesso aos parques por ônibus gratuito e trilhas a pé — inclusive a pé até o Volcano Bay. Suítes família para até 6 hóspedes. Ideal para famílias com crianças que precisam de espaço, lazer no hotel e o menor custo dentro do resort."
+        },
+        "surfside": {
+          "name": "Universal Endless Summer Resort – Surfside Inn and Suites",
+          "category": "Value Inns and Suites — a diária mais econômica do resort",
+          "text": "Hotel de praia descontraído, com quartos e suítes de dois quartos para até 6 hóspedes. Não inclui Universal Express Unlimited: quem quiser a fila expressa compra o Express à parte. Early Park Admission incluído. Acesso aos parques por ônibus gratuito. Ideal para famílias grandes que querem dormir dentro do resort pagando a menor diária — e usar a diferença para mais dias de parque."
+        },
+        "dockside": {
+          "name": "Universal Endless Summer Resort – Dockside Inn and Suites",
+          "category": "Value Inns and Suites — a diária mais econômica do resort",
+          "text": "Irmão do Surfside, com a mesma proposta: praia, espaço e preço baixo dentro do resort. Quartos e suítes de dois quartos para até 6 hóspedes. Não inclui Universal Express Unlimited: quem quiser a fila expressa compra o Express à parte. Early Park Admission incluído. Acesso aos parques por ônibus gratuito. Ideal para famílias grandes que querem a menor diária do resort e não abrem mão da entrada antecipada nos parques."
+        },
+        "compare": {
+          "title": "Como escolher entre os 8",
+          "text": "Quer o Express incluído na diária? Portofino Bay, Hard Rock Hotel ou Royal Pacific — e só eles. Quer resort completo com táxi aquático, sem o preço do Express? Sapphire Falls. Quer ficar perto de tudo pagando menos? Aventura ou Cabana Bay. Quer a menor diária para a família inteira? Surfside ou Dockside. Diga as suas datas, quantas pessoas e o que importa mais — fila, preço ou conforto — e a Michel's Travel indica o hotel certo e monta o pacote.",
+          "table": {
+            "hotel": "Hotel",
+            "category": "Categoria / linha",
+            "express": "Express incluído",
+            "profileHeader": "Perfil ideal",
+            "profile": {
+              "portofino": "Máximo conforto e menor tempo em fila",
+              "hardrock": "Estar a poucos minutos dos parques e furar a fila",
+              "royalpacific": "Express incluído em ambiente mais calmo",
+              "sapphirefalls": "Resort completo sem o preço do Express",
+              "aventura": "Custo-benefício, perto de tudo",
+              "cabanabay": "Famílias com crianças: espaço e lazer no hotel",
+              "surfside": "Famílias grandes, menor diária",
+              "dockside": "Menor diária, com entrada antecipada"
+            },
+            "yes": "Sim",
+            "no": "Não"
+          }
+        }
+      },
+      "parks": {
+        "title": "Os parques",
+        "studios": {
+          "title": "Universal Studios Florida",
+          "text": "O parque original: cinema em escala real. Diagon Alley, do The Wizarding World of Harry Potter, e atrações para todas as idades no coração do resort."
+        },
+        "ioa": {
+          "title": "Universal Islands of Adventure",
+          "text": "O parque da adrenalina. Jurassic World VelociCoaster, Hagrid's Magical Creatures Motorbike Adventure e Hogsmeade, do The Wizarding World of Harry Potter."
+        },
+        "epic": {
+          "title": "Universal Epic Universe",
+          "text": "O parque mais novo da Universal Orlando, inaugurado em 2025. Cinco mundos: Celestial Park, Super Nintendo World, Dark Universe, How to Train Your Dragon — Isle of Berk e The Wizarding World of Harry Potter — Ministry of Magic. O Express Unlimited dos hotéis não vale neste parque. Ingressos e disponibilidade a confirmar para a sua data."
+        },
+        "volcano": {
+          "title": "Universal Volcano Bay",
+          "text": "O parque aquático do resort, com o vulcão Krakatau no centro. É um parque à parte: precisa de ingresso próprio e o Express Unlimited dos hotéis não vale aqui. Funcionamento e datas a confirmar para a sua viagem."
+        }
+      },
+      "package": {
+        "title": "Hotel + ingressos + voo: o pacote montado pela Michel's Travel",
+        "text": "A perícia da agência está na combinação. Primeiro definimos o hotel certo para o seu grupo — com ou sem Express incluído, perto dos parques ou com a menor diária. Depois os ingressos: quantos dias de parque, quais parques e se o Epic Universe entra no roteiro. Por fim o voo, com chegada e retorno pensados para o seu check-in e check-out. Um pacote, um atendimento, uma pessoa responsável do início ao fim. Valores a confirmar para as suas datas."
+      },
+      "faq": {
+        "q1": "Qual é o melhor dia para ir aos parques?",
+        "a1": "Depende da data, do parque e do seu hotel. Dias de semana costumam ser mais tranquilos, e o Early Park Admission do seu hotel muda o começo do dia. Pergunte antes de fechar: conferimos o calendário da sua data e indicamos os melhores dias do seu pacote.",
+        "q2": "Quais documentos preciso levar?",
+        "a2": "Para viagens internacionais, passaporte válido. Para voos domésticos nos Estados Unidos, documento oficial aceito pela TSA. Confirme os documentos da sua viagem conosco antes de embarcar — os requisitos mudam conforme a nacionalidade e o roteiro.",
+        "q3": "A Universal é boa para crianças pequenas?",
+        "a3": "Sim. Os parques têm áreas e atrações para crianças, e o Cabana Bay Beach Resort e os hotéis Endless Summer foram feitos para famílias. Altura mínima e disponibilidade de cada atração variam — conferimos tudo para a idade dos seus filhos antes de fechar o pacote.",
+        "q4": "O ingresso do parque já vem com o hotel?",
+        "a4": "Não. A hospedagem não inclui o ingresso: cada dia de parque precisa de um ingresso à parte. Por isso montamos o pacote completo — hotel + ingressos + voo — para você não comprar nada duas vezes nem faltar nada."
+      },
+      "cta": "Montar minha viagem Universal",
+      "badge": "Universal Orlando",
+      "title": "Universal Orlando: ingressos e hotel juntos",
+      "subtitle": "Ingressos e hotel na mesma página, para comparar e resolver tudo de uma vez. Venda só do que estiver confirmado na fonte.",
+      "tickets_title": "Ingressos",
+      "hotels_title": "Hotéis perto do parque",
+      "tickets_unknown": "Ingressos a confirmar — fale no WhatsApp",
+      "hotel_example": "Cartão de exemplo",
+      "hotel_photo_note": "Foto ilustrativa — não é o hotel",
+      "no_price": "Preço a confirmar",
+      "tickets": {
+        "title": "Ingressos Universal Orlando",
+        "anchor": "Ingressos e preços",
+        "subtitle": "Escolha categoria, dias, tipo e visitante. Ingressos datados para início em 15/jan/2027. Preço conferido no TAAP aparece com a data de verificação; sem conferência atual, o cartão mostra preço a reconfirmar.",
+        "days": "Dias de parque",
+        "type": "Tipo de ingresso",
+        "parks": "Parques",
+        "audience": "Visitante",
+        "adult": "Adulto (10+ anos)",
+        "child": "Criança (3–9 anos)",
+        "base": "Um parque por dia",
+        "parkToPark": "Park-to-Park (troca de parque no mesmo dia)",
+        "day": "dia",
+        "daysPlural": "dias",
+        "perPerson": "por pessoa",
+        "reconfirm": "Preço a reconfirmar",
+        "reconfirmNote": "Valor sendo reconfirmado no TAAP. Fale com a agência para o preço de hoje.",
+        "verified": "Verificado no TAAP em",
+        "taxesIn": "impostos incluídos",
+        "taxesOut": "impostos não incluídos",
+        "cta": "Enviar seleção para confirmar",
+        "empty": "Nenhum ingresso nesta combinação.",
+        "usf": "Universal Studios Florida",
+        "ioa": "Islands of Adventure",
+        "epic": "Epic Universe",
+        "volcano": "Volcano Bay fechado de 26/out/2026 a 01/abr/2027 — nenhuma combinação de jan/2027 inclui.",
+        "category": "Categoria",
+        "ticket": "Ingressos",
+        "express": "Express Pass (sem admissão)",
+        "traveler": "Por viajante",
+        "startDate": "Preço para início em",
+        "verifiedTaap": "verificado no TAAP em",
+        "freeCancel": "Cancelamento grátis até 14/jan/2027",
+        "residents": "Residentes dos EUA e Canadá",
+        "useWindow": "Uso entre",
+        "and": "e",
+        "typeBase": "Base",
+        "typeParkToPark": "Park-to-Park",
+        "typeEpic": "Epic Universe",
+        "typePromo": "Promo",
+        "typeBaseEpic": "Base + Epic",
+        "typeP2pEpic": "Park-to-Park + Epic",
+        "typeExpress": "Express",
+        "typeExpressUnlimited": "Express Unlimited",
+        "selectionNote": "Aqui você confere e seleciona. A emissão e a confirmação são feitas pela Michel's Travel, direto com você — sem pagamento de ingresso no site."
+      }
+    },
+    "cruzeiros": {
+      "hero": {
+        "title": "Cruzeiro: o hotel viaja com você",
+        "subtitle": "Acorde em um destino novo a cada dia, sem trocar de hotel e sem refazer as malas. A Michel's Travel trabalha com MSC, Royal Caribbean, Carnival, Norwegian e Costa — e monta o seu cruzeiro com voo e hotel antes e depois do embarque. Valores a confirmar para a sua data e cabine."
+      },
+      "largest": {
+        "badge": "O maior navio de cruzeiro do mundo",
+        "title": "Icon of the Seas: o primeiro da classe Icon",
+        "text": "O Icon of the Seas, da Royal Caribbean, entrou em serviço em janeiro de 2024 como o maior navio de cruzeiro do mundo — e abriu a classe Icon. Hoje ele divide o título com os navios-irmãos Star of the Seas (agosto de 2025) e Legend of the Seas (julho de 2026): os três têm o mesmo tamanho recorde. A Michel's Travel monta a sua viagem em um deles com voo e hotel antes e depois do embarque. Datas, roteiros e cabines a confirmar para a sua viagem.",
+        "stats": {
+          "gt": {
+            "value": "248.663",
+            "label": "toneladas de arqueação bruta"
+          },
+          "length": {
+            "value": "364 m",
+            "label": "de comprimento"
+          },
+          "cabins": {
+            "value": "2.805",
+            "label": "cabines"
+          },
+          "guests": {
+            "value": "5.610",
+            "label": "passageiros em ocupação dupla (até 7.600)"
+          }
+        }
+      },
+      "regions": {
+        "title": "Para onde navegar",
+        "caribe": {
+          "title": "Caribe",
+          "text": "O roteiro mais procurado saindo da Flórida: Bahamas, Caribe Oriental e Caribe Ocidental, em viagens curtas e longas. Embarque em Miami, Fort Lauderdale ou Port Canaveral e acorde em Nassau, Cozumel, Roatán ou nas ilhas privativas das companhias. Roteiros e escalas a confirmar para a sua data."
+        },
+        "mediterraneo": {
+          "title": "Mediterrâneo",
+          "text": "Itália, Espanha, Grécia e França em um só roteiro, com embarque na Europa. História, gastronomia e mar — e a Michel's Travel cuida do voo até o porto e do hotel nas pontas da viagem. Roteiros, portos de embarque e datas a confirmar."
+        },
+        "europanorte": {
+          "title": "Europa do Norte",
+          "text": "Fiordes, capitais do norte da Europa e travessias que só o navio alcança. Roteiros sazonais: datas, portos de embarque e navios a confirmar para a sua viagem."
+        },
+        "americadosul": {
+          "title": "América do Sul",
+          "text": "O cruzeiro mais perto de casa para quem sai do Brasil: litoral brasileiro e vizinhos, com embarque em portos da América do Sul. Roteiros, portos de embarque e datas a confirmar para a sua viagem."
+        }
+      },
+      "lines": {
+        "title": "As companhias com que trabalhamos",
+        "msc": {
+          "text": "MSC Cruzeiros — navios modernos de toque europeu, fortes em famílias e no Caribe saindo de Miami e Port Canaveral. MSC Seashore e MSC World America operam no Caribe a partir de Miami; MSC Seashore também a partir de Port Canaveral. Navio, roteiro e cabine a confirmar para a sua data.",
+          "name": "MSC Cruzeiros"
+        },
+        "royal": {
+          "text": "Royal Caribbean — os maiores navios do mundo no Caribe. Icon of the Seas, com embarque em Miami, e Star of the Seas e Utopia of the Seas, com embarque em Port Canaveral. Navio, roteiro e cabine a confirmar para a sua data.",
+          "name": "Royal Caribbean"
+        },
+        "carnival": {
+          "text": "Carnival — o cruzeiro divertido, com navios grandes saindo da Flórida. Carnival Celebration, com embarque em Miami, e Mardi Gras, com embarque em Port Canaveral. Navio, roteiro e cabine a confirmar para a sua data.",
+          "name": "Carnival"
+        },
+        "norwegian": {
+          "text": "Norwegian Cruise Line — estilo livre, sem horário fixo para jantar, com navios no Caribe e em Nova York. Norwegian Aqua, com embarque em Port Canaveral. Navios, roteiros e cabines a confirmar para a sua data.",
+          "name": "Norwegian Cruise Line"
+        },
+        "costa": {
+          "text": "Costa Cruzeiros — a companhia italiana, forte no Mediterrâneo e na América do Sul. Navios, roteiros e portos de embarque a confirmar para a sua data.",
+          "name": "Costa Cruzeiros"
+        }
+      },
+      "included": {
+        "title": "O que está incluído a bordo",
+        "text": "Em geral, conforme a tarifa e a companhia: a cabine, as refeições nos restaurantes principais, os espetáculos e o entretenimento, as piscinas e as áreas de lazer. Bebidas, restaurantes especializados, excursões em terra, internet e taxas variam por companhia, navio e tarifa — e são confirmados antes de você fechar. Nada é cobrado sem a sua aprovação."
+      },
+      "cabins": {
+        "title": "As cabines",
+        "interna": {
+          "title": "Cabine interna",
+          "text": "Sem janela, com o menor valor do navio. Ideal para quem passa o dia fora da cabine e quer investir o resto no roteiro. Valor a confirmar para a sua data e navio."
+        },
+        "externa": {
+          "title": "Cabine externa",
+          "text": "Com janela e vista para o mar, sem varanda. Luz natural e o mar ao acordar, por um valor intermediário. Valor a confirmar para a sua data e navio."
+        },
+        "varanda": {
+          "title": "Cabine com varanda",
+          "text": "Varanda privativa para o café da manhã com o mar e o pôr do sol sem sair da cabine. A escolha mais pedida para o Caribe. Valor a confirmar para a sua data e navio."
+        },
+        "suite": {
+          "title": "Suíte",
+          "text": "Mais espaço, banheiro maior e serviços diferenciados conforme o navio e a companhia. Para quem quer o máximo de conforto e atendimento a bordo. Valor e benefícios a confirmar para a sua data e navio."
+        }
+      },
+      "ports": {
+        "title": "Portos de embarque",
+        "text": "Miami, Fort Lauderdale e Port Canaveral, na Flórida — os três a poucas horas de Orlando — e Nova York, na costa leste. A Michel's Travel combina o voo e o hotel com o dia do embarque, para você chegar sem correria. Porto, navio e data a confirmar para a sua viagem."
+      },
+      "faq": {
+        "q1": "Qual é a melhor época para fazer um cruzeiro no Caribe?",
+        "a1": "Depende do navio, do roteiro e do seu orçamento. Há saídas o ano inteiro a partir da Flórida. Diga a sua data e conferimos as saídas, os navios e os valores — a confirmar — antes de você decidir.",
+        "q2": "Quais documentos preciso para embarcar?",
+        "a2": "Para cruzeiros internacionais, passaporte válido. Os requisitos mudam conforme a nacionalidade, o roteiro e os portos de escala — e alguns destinos pedem visto. Confirme os documentos da sua viagem conosco antes de fechar.",
+        "q3": "Cruzeiro é bom para crianças?",
+        "a3": "Sim. Os navios têm clubes infantis por idade, piscinas, espetáculos e atividades para a família inteira — e a cabine certa faz diferença quando se viaja com crianças. As idades atendidas e as atividades variam por navio: conferimos para a idade dos seus filhos antes de fechar.",
+        "q4": "O que acontece se o meu voo atrasar no dia do embarque?",
+        "a4": "É por isso que a Michel's Travel monta voo e hotel junto com o cruzeiro, com margem para o dia do embarque. Chegar com antecedência é a forma de não perder o navio. O plano para a sua data é feito com você, antes de fechar."
+      },
+      "cta": {
+        "title": "Seu cruzeiro começa com uma conversa",
+        "label": "Pedir cotação no WhatsApp",
+        "text": "Diga a data, o porto e quem viaja. A gente confere navio, cabine e valores na fonte e monta o conjunto: voo, hotel antes e depois do embarque e o retorno."
+      },
+      "badge": "Cruzeiros",
+      "title": "Cruzeiros com voo e hotel resolvidos",
+      "subtitle": "No cruzeiro, a gente resolve o conjunto: voo, hotel antes e depois do embarque, e o retorno. O que aparece aqui é só o que está confirmado na fonte.",
+      "no_price": "Preço a confirmar",
+      "nights": "{n} noites",
+      "departure": "Embarque: {port}",
+      "departure_unknown": "Porto de embarque a confirmar",
+      "includes_note": "Na negociação incluímos voo, hotel e retorno. Aqui aparece só o confirmado.",
+      "region_caribbean": "Caribe",
+      "region_mediterranean": "Mediterrâneo",
+      "region_northern_europe": "Europa do Norte",
+      "region_south_america": "América do Sul"
+    },
+    "photos": {
+      "portofino": {
+        "caption": "Loews Portofino Bay Hotel — refúgio italiano no Universal Orlando Resort",
+        "credit": "Foto: Miosotis Jade, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "hard-rock": {
+        "caption": "Hard Rock Hotel — o hotel do rock, a poucos passos dos parques",
+        "credit": "Foto: Katy Warner, CC BY-SA 2.0, via Wikimedia Commons"
+      },
+      "royal-pacific": {
+        "caption": "Loews Royal Pacific Resort — piscina tropical com clima de ilha do Pacífico",
+        "credit": "Foto: Farragutful, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "sapphire-falls": {
+        "caption": "Loews Sapphire Falls Resort — o Caribe no coração do Universal Orlando",
+        "credit": "Foto: Farragutful, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "endless-summer": {
+        "caption": "Endless Summer Resort — Surfside Inn and Suites (à direita) e Dockside Inn and Suites (à esquerda)",
+        "credit": "Foto: Harobouri, CC0, via Wikimedia Commons"
+      },
+      "hero-globe": {
+        "caption": "O icônico Globo do Universal Orlando ao pôr do sol",
+        "credit": "Foto: Kev Cook, CC BY 4.0, via Wikimedia Commons"
+      },
+      "usf-gateway": {
+        "caption": "Entrada do Universal Studios Florida, com o Globo do Universal",
+        "credit": "Foto: Bob Linsdell, CC BY 3.0, via Wikimedia Commons"
+      },
+      "ioa-lighthouse": {
+        "caption": "O farol Pharos marca a entrada do Islands of Adventure",
+        "credit": "Foto: Blocks72, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "hogsmeade": {
+        "caption": "Hogsmeade, a vila bruxa do Mundo Mágico de Harry Potter",
+        "credit": "Foto: via Flickr / Wikimedia Commons, CC BY 2.0, via Wikimedia Commons"
+      },
+      "hogwarts": {
+        "caption": "A entrada do castelo de Hogwarts — o coração do Mundo Mágico de Harry Potter",
+        "credit": "Foto: via Flickr / Wikimedia Commons, CC BY 2.0, via Wikimedia Commons"
+      },
+      "velocicoaster": {
+        "caption": "VelociCoaster — a montanha-russa mais rápida e intensa do Islands of Adventure",
+        "credit": "Foto: Eric A. Soto, CC BY-SA 2.0, via Wikimedia Commons"
+      },
+      "hulk": {
+        "caption": "The Incredible Hulk Coaster — lançamento a 64 km/h em 2 segundos",
+        "credit": "Foto: Lawrence Rayner, CC BY 2.0, via Wikimedia Commons"
+      },
+      "volcano-bay": {
+        "caption": "Volcano Bay — o vulcão Krakatau, coração do parque aquático",
+        "credit": "Foto: Paulo Guereta, CC BY 2.0, via Wikimedia Commons"
+      },
+      "celestial-park": {
+        "caption": "Celestial Park — o jardim celestial que une os mundos do Epic Universe",
+        "credit": "Foto: Gfgbeach, CC0, via Wikimedia Commons"
+      },
+      "epic-entrance": {
+        "caption": "A entrada do Universal Epic Universe — o quarto parque do resort",
+        "credit": "Foto: CANthony0125, domínio público, via Wikimedia Commons"
+      },
+      "super-nintendo-world": {
+        "caption": "Super Nintendo World — entre no jogo no Epic Universe",
+        "credit": "Foto: Jeremy Thompson, CC BY 4.0, via Wikimedia Commons"
+      },
+      "citywalk": {
+        "caption": "Universal CityWalk — restaurantes, lojas e vida noturna entre os parques",
+        "credit": "Foto: Miosotis Jade, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "msc-divina": {
+        "caption": "MSC Divina — elegância italiana em alto-mar, saindo da Flórida",
+        "credit": "Foto: Beyond My Ken, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "oasis": {
+        "caption": "Oasis of the Seas — um dos maiores navios do mundo, da Royal Caribbean",
+        "credit": "Foto: Master0Garfield, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "icon-of-the-seas": {
+        "caption": "Icon of the Seas, da Royal Caribbean — o maior navio de cruzeiro do mundo, ao norte de Porto Rico",
+        "credit": "Foto: Corey Seeman, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "mardi-gras": {
+        "caption": "Mardi Gras — o navio mais inovador da Carnival, movido a gás natural liquefeito",
+        "credit": "Foto: kees torn, CC BY-SA 2.0, via Wikimedia Commons"
+      },
+      "norwegian-gem-getaway": {
+        "caption": "Norwegian Getaway e Norwegian Gem no Caribe — a Norwegian em São Cristóvão e Nevis",
+        "credit": "Foto: Z thomas, CC BY 4.0, via Wikimedia Commons"
+      },
+      "costa-deliziosa": {
+        "caption": "Costa Deliziosa — o estilo italiano da Costa Cruzeiros no Mediterrâneo",
+        "credit": "Foto: Wolfgang Fricke, CC BY 3.0, via Wikimedia Commons"
+      },
+      "pool-qm2": {
+        "caption": "Dias de piscina a bordo — a vida no deck de um transatlântico",
+        "credit": "Foto: David Jones, CC BY 2.0, via Wikimedia Commons"
+      },
+      "balcony-norwegian-dawn": {
+        "caption": "A varanda da sua cabine — café da manhã com vista para o mar",
+        "credit": "Foto: Captain-tucker, CC BY-SA 3.0, via Wikimedia Commons"
+      },
+      "nassau": {
+        "caption": "Nassau, Bahamas — três navios no porto mais famoso do Caribe",
+        "credit": "Foto: Kiran891, CC BY-SA 4.0, via Wikimedia Commons"
+      },
+      "endless-summer-surfside": {
+        "caption": "Endless Summer Resort — Surfside Inn and Suites, em destaque à direita do panorama",
+        "credit": "Foto: Harobouri, CC0, via Wikimedia Commons"
+      },
+      "endless-summer-dockside": {
+        "caption": "Endless Summer Resort — Dockside Inn and Suites, em destaque à esquerda do panorama",
+        "credit": "Foto: Harobouri, CC0, via Wikimedia Commons"
+      },
+      "diagon-alley": {
+        "caption": "Beco Diagonal, no Universal Studios Florida",
+        "credit": "Foto: HarshLight, CC BY 2.0, via Wikimedia Commons"
+      }
+    },
+    "human": {
+      "title": "Quem cuida da sua viagem",
+      "desc": "Você fala com gente, não com robô. A agência acompanha do primeiro contato até o embarque.",
+      "who": "Michel Silva de Souza, da Michel's Travel, e a equipe de atendimento da agência.",
+      "channel": "WhatsApp",
+      "response": "Respondemos no horário de atendimento. Fora dele, a MIA responde na hora aqui no site e a gente retoma no próximo horário.",
+      "cta_whatsapp": "Chamar no WhatsApp",
+      "note": "Sem taxa escondida: o valor da agência é informado antes de fechar.",
+      "cta_contact": "Fale conosco"
+    },
+    "price": {
+      "to_confirm": "Preço a confirmar",
+      "expired": "Tarifa expirada — a reconfirmar",
+      "why_flight": "Tarifa econômica, bagagem de mão incluída",
+      "why_bag": "Bagagem: {detail}",
+      "why_unknown": "Bagagem a confirmar"
+    },
+    "destinos": {
+      "badge": "Destinos",
+      "seo_title": "Destinos | Michel's Travel — Brasil, Portugal, Europa, Orlando, Terra Santa e Caribe",
+      "seo_desc": "Rio, São Paulo, Belo Horizonte, Vitória, Brasília, Salvador, Fortaleza, Manaus, Lisboa, Porto, Londres, Orlando, Terra Santa e Caribe: por que ir, melhor época, aeroporto e busca de voos na Michel's Travel.",
+      "search_placeholder": "Buscar cidade, país ou destino…",
+      "empty": "Nenhum destino encontrado para essa busca.",
+      "labels": {
+        "why": "Por que ir",
+        "season": "Melhor época",
+        "airport": "Aeroporto",
+        "price_ref": "Preço de referência",
+        "price_date": "11/dez/2026",
+        "faq_title": "Perguntas frequentes",
+        "photo": "Foto",
+        "cropped": "recortada"
+      },
+      "hero": {
+        "eyebrow": "Destinos Michel's Travel",
+        "title": "O mundo inteiro, a partir da sua próxima data.",
+        "subtitle": "Brasil de norte a sul, Portugal e Europa, Orlando e os Estados Unidos, Terra Santa e Caribe — cada destino com o motivo certo para ir, a melhor época em linhas gerais, o aeroporto de chegada e o caminho direto para buscar o voo ou montar o pacote. Sem rodeio, sem preço inventado: quando há referência de preço nesta página, ela vem datada e é confirmada ao vivo antes de qualquer fechamento.",
+        "cta_search": "Buscar voos",
+        "cta_packages": "Ver pacotes"
+      },
+      "trust": {
+        "item1": "Preço datado ou preço nenhum. Referência sem data não entra nesta página.",
+        "item2": "Você busca, compara e fecha dentro da Michel's Travel.",
+        "item3": "Voo, hotel e roteiro no mesmo lugar. Um destino pode virar só passagem — ou viagem completa.",
+        "item4": "Fale conosco quando a data, a bagagem ou o roteiro pedirem um olhar humano antes de fechar."
+      },
+      "choose": {
+        "title": "Como escolher em 30 segundos",
+        "text": "Quer praia com cidade grande? Rio, Salvador e Fortaleza. Quer família, compras e negócios? São Paulo e Orlando. Quer voltar para casa em Minas ou no Espírito Santo? Belo Horizonte e Vitória, direto ao ponto. Quer capital, arquitetura e centro do país? Brasília. Quer floresta de verdade? Manaus, porta da Amazônia. Quer Europa falando português? Lisboa e Porto. Quer a capital clássica? Londres. Quer fé e história viva? Terra Santa. Quer mar turquesa sem pensar em nada? Caribe. Escolheu? Toque no destino, busque a sua data e compare — o preço que vale é o da busca ao vivo."
+      },
+      "groups": {
+        "brasil": {
+          "title": "Brasil — voltar, visitar, descobrir"
+        },
+        "europa": {
+          "title": "Portugal e Europa — o Velho Mundo, sem complicação"
+        },
+        "orlando": {
+          "title": "Orlando e Estados Unidos — férias em família, do seu jeito"
+        },
+        "terrasanta": {
+          "title": "Terra Santa — fé e história onde tudo aconteceu"
+        },
+        "caribe": {
+          "title": "Caribe — mar turquesa, zero preocupação"
+        }
+      },
+      "items": {
+        "rio": {
+          "name": "Rio de Janeiro",
+          "tagline": "a cidade que dispensa apresentação",
+          "why": "O Rio é o cartão-postal que continua maior ao vivo: Copacabana e Ipanema para o mar, Pão de Açúcar e Corcovado para a vista que todo mundo reconhece, Santa Teresa, Lapa e o centro histórico para a cidade de verdade, além de samba, futebol e uma mesa que vai do boteco à alta gastronomia. Serve para primeira viagem ao Brasil, para matar a saudade, para lua de mel e para quem quer praia sem abrir mão de capital cultural.",
+          "season": "Ano inteiro, com mar mais quente e dias longos no verão (dezembro a março) e clima mais ameno e seco entre maio e setembro — período excelente para passear sem o calor mais forte. Carnaval e Réveillon pedem reserva com antecedência.",
+          "airport": "Galeão (GIG) para voos internacionais; Santos Dumont (SDU) para voos domésticos.",
+          "cta": "Buscar voos para o Rio",
+          "price": "a partir de US$ 695 + US$ 75 de taxa da agência por passageiro — referência do Banco Vivo verificada em 11/dez/2026, sujeita a data, disponibilidade e bagagem; preço final confirmado ao vivo antes de fechar."
+        },
+        "saopaulo": {
+          "name": "São Paulo",
+          "tagline": "a metrópole que nunca dorme",
+          "why": "São Paulo é trabalho, família, compras, gastronomia de todos os sotaques e a maior oferta cultural do país: Avenida Paulista, museus, teatros, feiras, bairros inteiros dedicados a uma cozinha ou a um comércio. É também a grande porta de entrada e de conexões para o Brasil inteiro — muita viagem começa, termina ou passa por aqui, e quem conhece aproveita a escala em vez de apenas esperá-la.",
+          "season": "Ano inteiro. Outono e inverno (abril a agosto) trazem temperaturas mais agradáveis para andar pela cidade; dezembro concentra festas, compras e maior procura por voos.",
+          "airport": "Guarulhos (GRU) para voos internacionais; Congonhas (CGH) para voos domésticos; Viracopos (VCP), em Campinas, como alternativa.",
+          "cta": "Buscar voos para São Paulo",
+          "price": "a partir de US$ 839 — referência do Banco Vivo verificada em 11/dez/2026, sujeita a data, disponibilidade e bagagem; preço final confirmado ao vivo antes de fechar."
+        },
+        "belohorizonte": {
+          "name": "Belo Horizonte",
+          "tagline": "Minas na mesa e no coração",
+          "why": "Belo Horizonte é a capital da hospitalidade mineira: Praça da Liberdade e seu circuito cultural, Mercado Central para provar Minas inteira num só lugar, Pampulha com a obra de Oscar Niemeyer e uma vida de bares e restaurantes que é patrimônio afetivo de quem é de lá. E é a base perfeita para as cidades históricas — Ouro Preto, Mariana, Tiradentes e Inhotim ficam a uma viagem curta de carro.",
+          "season": "Ano inteiro, com período mais seco e agradável entre abril e setembro; o verão é mais quente e chuvoso, mas é quando a cidade ferve de festa e reencontro.",
+          "airport": "Confins (CNF), o aeroporto internacional da capital mineira.",
+          "cta": "Buscar voos para Belo Horizonte",
+          "price": "a partir de US$ 822 — referência do Banco Vivo verificada em 11/dez/2026, sujeita a data, disponibilidade e bagagem; preço final confirmado ao vivo antes de fechar."
+        },
+        "vitoria": {
+          "name": "Vitória",
+          "tagline": "a ilha capixaba, mar e montanha no mesmo dia",
+          "why": "Vitória é qualidade de vida com vista para o mar: Praia do Canto e Camburi para o dia a dia, o Convento da Penha em Vila Velha para a fé e para a vista, moqueca capixaba na panela de barro como manda a tradição — e, a poucas horas, as montanhas de Domingos Martins e Pedra Azul trocam o calor da praia pelo clima de serra. Para quem é do Espírito Santo, é a volta para casa; para quem não conhece, é o Brasil que muita gente ainda não descobriu.",
+          "season": "Ano inteiro, com sol forte no verão e temperaturas mais suaves entre maio e setembro; a serra capixaba pede um agasalho leve nas noites de inverno.",
+          "airport": "Eurico de Aguiar Salles (VIX), em Vitória.",
+          "cta": "Buscar voos para Vitória",
+          "price": "a partir de US$ 1.019 — referência do Banco Vivo verificada em 11/dez/2026, sujeita a data, disponibilidade e bagagem; preço final confirmado ao vivo antes de fechar."
+        },
+        "brasilia": {
+          "name": "Brasília",
+          "tagline": "a capital desenhada no cerrado",
+          "why": "Brasília é arquitetura em escala monumental: a Catedral, o Congresso, o Palácio da Alvorada e o Eixo Monumental contam, em concreto e céu aberto, a história de uma capital construída do zero. Some o Lago Paranoá ao entardecer, os parques, a gastronomia de todo o Brasil reunida numa cidade só e a posição central que facilita seguir para qualquer região do país.",
+          "season": "O período seco, de maio a setembro, tem céu azul e noites frescas — o melhor para conhecer a cidade a pé; entre outubro e abril chove mais e o verde do cerrado aparece.",
+          "airport": "Brasília Internacional (BSB), um dos grandes centros de conexão do Brasil.",
+          "cta": "Buscar voos para Brasília"
+        },
+        "salvador": {
+          "name": "Salvador",
+          "tagline": "onde o Brasil começou",
+          "why": "Salvador é história, fé e festa na mesma rua: o Pelourinho com suas igrejas e casarões coloridos, o Elevador Lacerda ligando cidade alta e baixa, a Baía de Todos os Santos, acarajé, moqueca e o tambor que você ouve antes de ver. É a capital afro-brasileira, dona de um Carnaval lendário e de praias urbanas que emendam em praias de cartão-postal pelo litoral baiano.",
+          "season": "Ano inteiro, com mar quente sempre; entre setembro e março o sol é mais firme, e o Carnaval pede planejamento e reserva antecipada.",
+          "airport": "Deputado Luís Eduardo Magalhães (SSA).",
+          "cta": "Buscar voos para Salvador"
+        },
+        "fortaleza": {
+          "name": "Fortaleza",
+          "tagline": "sol, vento e mar verde",
+          "why": "Fortaleza é a capital do sol do Nordeste: Praia de Iracema, Meireles e a Beira-Mar para caminhar, feirinhas e restaurantes à beira do Atlântico, e a porta de saída para Jericoacoara, Canoa Quebrada e Cumbuco — dunas, lagoas e kitesurf a poucas horas da capital. Cidade grande com alma de praia, ideal para férias em família e para quem quer calor garantido no roteiro.",
+          "season": "O segundo semestre, de julho a dezembro, concentra os dias mais secos e ensolarados; o primeiro semestre tem mais chuva, mas o mar continua quente.",
+          "airport": "Pinto Martins (FOR).",
+          "cta": "Buscar voos para Fortaleza"
+        },
+        "manaus": {
+          "name": "Manaus",
+          "tagline": "a porta da Amazônia",
+          "why": "Manaus é onde a floresta encontra a cidade: o Teatro Amazonas no meio da selva urbana, o Mercado Municipal, o encontro das águas do Rio Negro com o Solimões e os passeios de barco que levam a comunidades ribeirinhas, igarapés e à floresta de verdade. É a viagem para quem quer ver o Brasil profundo, com estrutura de capital e natureza em escala continental.",
+          "season": "Entre junho e novembro, com menos chuva, os passeios de rio e trilha rendem mais; na cheia, de dezembro a maio, a floresta alagada cria outra paisagem — igualmente impressionante, apenas diferente.",
+          "airport": "Eduardo Gomes (MAO).",
+          "cta": "Buscar voos para Manaus"
+        },
+        "lisboa": {
+          "name": "Lisboa",
+          "tagline": "luz, colinas e o Tejo",
+          "why": "Lisboa é a Europa que fala a sua língua: Alfama e seus miradouros, o elétrico amarelo subindo as colinas, Belém com os Jerónimos e o pastel ainda quente, o Chiado e o Bairro Alto para a noite, e o Tejo dourado no fim do dia. Base perfeita para Sintra, Cascais e Fátima, e a porta natural para seguir por Portugal e pela Europa.",
+          "season": "Primavera e outono (abril a junho e setembro a outubro) unem clima agradável e cidade mais respirável; o verão é quente e movimentado, o inverno é ameno para padrões europeus.",
+          "airport": "Humberto Delgado (LIS).",
+          "cta": "Buscar voos para Lisboa"
+        },
+        "porto": {
+          "name": "Porto",
+          "tagline": "vinho, rio e pedra antiga",
+          "why": "O Porto é caráter: a Ribeira colorida à beira do Douro, as caves de vinho do Porto em Vila Nova de Gaia, a Livraria Lello, a Torre dos Clérigos e pontes que são obra de arte. Come-se muito bem, anda-se muito a pé e o pôr do sol sobre o rio fecha o dia como poucos lugares na Europa. Combina naturalmente com Lisboa numa mesma viagem de trem.",
+          "season": "De maio a outubro, com dias longos e clima mais seco; o inverno é mais frio e chuvoso, mas a cidade ganha um charme recolhido e preços de baixa temporada costumam ajudar quem tem flexibilidade.",
+          "airport": "Francisco Sá Carneiro (OPO).",
+          "cta": "Buscar voos para o Porto"
+        },
+        "londres": {
+          "name": "Londres",
+          "tagline": "a capital clássica, sempre atual",
+          "why": "Londres é o museu a céu aberto que nunca fecha: Big Ben e o Tâmisa, a Torre de Londres, museus gratuitos de nível mundial, mercados, teatros do West End, bairros para cada gosto e um futebol que é religião local. É a primeira Europa de muita gente — e a cidade para a qual sempre se volta, porque nunca cabe numa viagem só.",
+          "season": "De maio a setembro, com dias longos e clima mais ameno; dezembro tem luzes, mercados de Natal e o inverno londrino em versão festa. Chuva pode aparecer em qualquer mês — guarda-chuva na mala, sempre.",
+          "airport": "Heathrow (LHR) como principal porta internacional; Gatwick (LGW) e outros aeroportos londrinos conforme a rota.",
+          "cta": "Buscar voos para Londres"
+        },
+        "orlando": {
+          "name": "Orlando",
+          "tagline": "parques, compras e dias que rendem",
+          "why": "Orlando é a capital mundial das férias em família: parques temáticos para todas as idades, outlets e shoppings, restaurantes de todos os sotaques e uma estrutura feita para receber bem quem vem de fora — inclusive em português e espanhol. Some os dias de descanso, as escapadas para a costa da Flórida e a facilidade de combinar voo, hotel e ingressos num pacote só, montado na medida da sua família.",
+          "season": "Ano inteiro. Janeiro a março e setembro a novembro costumam unir clima agradável e parques menos cheios fora de feriados; verão e festas de fim de ano pedem reserva antecipada e estratégia de roteiro.",
+          "airport": "Orlando International (MCO); Sanford (SFB) como alternativa em algumas rotas.",
+          "cta": "Buscar voos para Orlando",
+          "cta2": "Montar pacote Orlando",
+          "us_note": "Nova York, Miami, Boston, Chicago, Los Angeles e qualquer outra cidade americana entram na mesma busca — escolha o destino e a data em `/search` e compare ao vivo. Para viagem completa, com hotel e roteiro, o caminho é `/pacotes`.",
+          "us_title": "E os outros Estados Unidos?"
+        },
+        "terrasanta": {
+          "name": "Jerusalém e Terra Santa",
+          "tagline": "a viagem de uma vida",
+          "why": "Jerusalém, Belém, Nazaré, o Mar da Galileia, o Rio Jordão e o Mar Morto não são apenas lugares no mapa: são os cenários da fé de milhões de pessoas, com igrejas, sítios arqueológicos e cidades vivas ao redor deles. É uma viagem que pede roteiro bem montado, guia que conhece o terreno e tempo para viver cada lugar sem correria — exatamente o tipo de pacote que se constrói com calma, em grupo ou em família.",
+          "season": "Primavera e outono (março a maio e setembro a novembro) oferecem clima mais agradável para caminhar e visitar sítios ao ar livre; o verão é bem quente e o inverno pode ser frio e chuvoso em Jerusalém.",
+          "airport": "Ben Gurion (TLV), a principal porta de entrada, a cerca de uma hora de Jerusalém.",
+          "cta": "Ver pacotes Terra Santa"
+        },
+        "caribe": {
+          "name": "Caribe",
+          "tagline": "ilhas para desligar do mundo",
+          "why": "Punta Cana, Cancún e Riviera Maya, Aruba, Bahamas e as ilhas do Caribe Oriental e do Sul compartilham a mesma promessa: água turquesa, areia clara, resort com tudo resolvido e dias que passam devagar. É o destino de lua de mel, aniversário de casamento, férias em família e daquela escapada de inverno saindo do frio do Nordeste americano — em pacote com voo e hotel, ou embarcado num cruzeiro que visita várias ilhas de uma vez.",
+          "season": "De dezembro a abril, a estação mais seca e procurada; de maio a novembro há mais chuva e é a temporada oficial de furacões no Atlântico, o que pede atenção à flexibilidade e às condições da reserva.",
+          "airport": "Varia por ilha — por exemplo Punta Cana (PUJ), Cancún (CUN) e Aruba (AUA); o pacote certo indica a melhor porta para as suas datas.",
+          "cta": "Ver pacotes Caribe",
+          "photo_note": "Na foto: Miami, porta de entrada para o Caribe."
+        }
+      },
+      "faq": {
+        "q1": "Os preços desta página são finais?",
+        "a1": "Não. São referências datadas do Banco Vivo, verificadas em 11/dez/2026, sempre “a partir de”. Tarifa aérea muda por data, disponibilidade, classe e bagagem. O preço que vale é o confirmado na busca ao vivo e antes do fechamento — nunca feche contando com referência antiga.",
+        "q2": "Por que só quatro destinos têm preço aqui?",
+        "a2": "Porque só esses quatro tinham referência datada e verificada para publicar. Nos demais, preferimos não mostrar número nenhum a mostrar número inventado. Busque a sua data e veja o preço real do dia.",
+        "q3": "Posso montar voo + hotel + passeios num pacote só?",
+        "a3": "Pode. Destinos de pacote — Orlando, Terra Santa, Caribe e roteiros pelo Brasil e pela Europa — estão em `/pacotes`. Se o roteiro que você quer não estiver lá, fale conosco e montamos na medida.",
+        "q4": "Qual aeroporto devo escolher quando a cidade tem mais de um?",
+        "a4": "O cartão de cada destino indica a porta principal. Na busca, compare também os aeroportos alternativos da mesma cidade: às vezes a diferença de preço compensa — e às vezes o tempo de deslocamento come a economia. Na dúvida, fale conosco antes de fechar.",
+        "q5": "Qual é a melhor época para viajar pagando menos?",
+        "a5": "Em geral, fora de feriados, férias escolares e grandes eventos, com flexibilidade de datas. A “melhor época” de cada cartão fala de clima e experiência; preço depende da sua data exata — por isso a busca ao vivo manda.",
+        "q6": "Preciso de visto ou documento especial?",
+        "a6": "Depende do seu passaporte, do destino e de eventuais conexões. Regras mudam e variam por nacionalidade, então confirme a exigência do seu caso antes de fechar — fale conosco e orientamos você sobre onde verificar oficialmente.",
+        "q7": "A bagagem está incluída?",
+        "a7": "Depende da tarifa. Algumas incluem mala despachada, outras só bagagem de mão. Confira a inclusão na oferta antes de pagar e, se precisar de mala, compare o total já com a bagagem — é assim que a comparação fica honesta.",
+        "q8": "Posso parcelar ou pagar de outra forma?",
+        "a8": "As condições de pagamento aparecem no fechamento da sua reserva. Se precisar de uma condição diferente para a sua viagem, fale conosco antes de concluir a compra para avaliarmos o que é possível no seu caso.",
+        "a1_none": "Hoje não há preço de referência nesta página: as referências anteriores venceram e foram retiradas, porque tarifa velha não é preço. O preço que vale é o confirmado na busca ao vivo para a sua data, antes de qualquer fechamento.",
+        "a2_none": "Porque nenhum destino tem referência datada e fresca para publicar agora. Preferimos não mostrar número nenhum a mostrar número vencido ou inventado. Busque a sua data e veja o preço real do dia."
+      },
+      "final": {
+        "title": "Escolheu o destino? Agora escolha a data.",
+        "text": "Busque o voo, compare o pacote e confirme o preço ao vivo — tudo dentro da Michel's Travel. E quando a viagem pedir um olhar humano, estamos aqui.",
+        "cta_search": "Buscar voos",
+        "cta_packages": "Ver pacotes",
+        "cta_contact": "Fale conosco"
+      }
+    },
+    "dot": {
+      "greeting_home": "Oi! Sou a MIA. Posso ajudar a montar sua busca — para onde você quer ir?",
+      "greeting_destinos": "Oi! Sou a MIA. Me diz o destino ou o país, que eu sugiro as opções.",
+      "greeting_cruzeiros": "Oi! Sou a MIA. Quer cruzeiro de quantas noites, e saindo de onde?",
+      "greeting_universal": "Oi! Sou a MIA. Vamos montar Universal: ingressos, hotel, ou os dois?",
+      "suggest_dates": "Boa escolha. Confirme abaixo que eu preencho a busca — as datas você escolhe no formulário.",
+      "suggest_fill": "Preenchi o formulário com a sua escolha. Confira e confirme, por favor.",
+      "no_price": "Esse preço ainda não está verificado. Posso pedir a confirmação no WhatsApp.",
+      "human": "Claro — Fale conosco no WhatsApp (862) 350-1161 que um humano assume daqui.",
+      "off": "Atendimento humano neste setor. Fale no WhatsApp: +1 (862) 350-1161.",
+      "toggle_on": "MIA · Assistente",
+      "open_chat": "Falar com a MIA",
+      "toggle_off": "Atendimento humano",
+      "input_placeholder": "Escreva aqui…",
+      "confirm_button": "Confirmar",
+      "change_button": "Ajustar",
+      "assistant": "MIA"
+    },
+    "balloon": {
+      "title": "Falta conferir este campo",
+      "document_intl": "Viagem internacional: use o passaporte. Confira o nome e o número exatamente como estão no documento.",
+      "document_us": "Viagem dentro dos EUA: use a carteira de motorista (licença). Confira o nome e o número exatamente como estão no documento.",
+      "document_br": "Viagem no Brasil: use a identidade ou o CPF. Confira o nome e o número exatamente como estão no documento.",
+      "document_only": "Só aceitamos documentos oficiais aceitos em aeroportos (TSA / autoridades internacionais).",
+      "name_mismatch": "O nome não confere com o documento. Confira letra por letra.",
+      "number_mismatch": "O número não confere com o documento. Confira dígito por dígito.",
+      "required": "Este campo é obrigatório para emitir a passagem.",
+      "close": "Entendi"
+    },
+    "sector": {
+      "home": "Página inicial",
+      "destinos": "Destinos",
+      "cruzeiros": "Cruzeiros",
+      "universal": "Universal",
+      "vendas": "Vendas"
+    }
+  },
+  "error_boundary": {
+    "title": "Algo deu errado",
+    "desc": "Ocorreu um erro inesperado ao mostrar esta página. Atualize a página; se você já pagou, sua reserva está segura — fale com a Michel's Travel no WhatsApp (862) 350-1161.",
+    "btn_home": "Voltar para a página inicial",
+    "btn_refresh": "Atualizar a página"
+  },
+  "receipt": {
+    "title": "Recibo de compra",
+    "code": "Código da reserva",
+    "passenger": "Passageiro(s)",
+    "flight": "Voo",
+    "date": "Data da compra",
+    "payment": "Forma de pagamento",
+    "card_masked": "Cartão de crédito (dados protegidos)",
+    "status": "Status",
+    "item": "Passagem aérea (tarifa + taxas)",
+    "total": "Total pago",
+    "policies": "Alteração, cancelamento e reembolso seguem as regras da tarifa adquirida. Não comparecer ao embarque (no-show) pode resultar na perda do voo. Guarde este recibo e o código da reserva.",
+    "print": "Imprimir / salvar em PDF",
+    "not_found": "Recibo não encontrado. Confira o código e o e-mail da reserva."
+  },
+  "site": {
+    "test_mode_banner": "Modo teste — nenhuma cobrança real"
+  },
+  "journey": {
+    "progress": "Sua jornada",
+    "step_of": "Passo {current} de {total}",
+    "step_1": "Entrada",
+    "step_2": "Cadastro",
+    "step_3": "Busca",
+    "step_4": "Passageiro",
+    "step_5": "Pagamento",
+    "step_6": "Confirmação",
+    "step_7": "Bilhete",
+    "mia_open": "Falar com a MIA",
+    "mia_close": "Fechar a MIA",
+    "mia_here": "Estou aqui, no mesmo lugar, em toda a sua jornada",
+    "mia_1": "Oi! Sou a MIA. Entre com seu e-mail — se já tiver conta, eu reconheço você.",
+    "mia_2": "Cadastro guiado, um dado por vez. Completo, você já pode comprar.",
+    "mia_3": "Escolha o voo no cartão do trecho. Preço fechado, bagagem clara, sem surpresa.",
+    "mia_4": "Confira quem vai viajar. Seus dados do perfil já vêm preenchidos.",
+    "mia_5": "Confira o total fechado e confirme. Nada muda depois que você confirmar.",
+    "mia_6": "Reserva confirmada. Seu bilhete e o código MT estão aqui.",
+    "mia_7": "Este é seu bilhete. Guarde o localizador da companhia e chegue cedo ao aeroporto.",
+    "mia_trips": "Suas reservas num lugar só. Toque numa viagem pra ver o bilhete.",
+    "mia_profile": "Seu perfil completo protege sua compra e acelera a próxima viagem."
+  },
+  "login_extra": {
+    "remembered": "Reconhecemos você. É só confirmar a senha.",
+    "mia_intro": "Oi! Sou a MIA. Vou te guiar um dado por vez — sem pressa.",
+    "mia_step_account": "Primeiro, quem é você: nome, e-mail e senha.",
+    "mia_step_phone": "Agora seu telefone com código do país. É por ele que te achamos se algo mudar no voo.",
+    "mia_step_address": "Quase lá: seu endereço completo. Ele protege sua compra.",
+    "mia_step_review": "Confira tudo. Se estiver certo, sua conta nasce completa e você já pode comprar.",
+    "next": "Continuar",
+    "senior_mode": "Letras grandes",
+    "review_title": "Confira seus dados",
+    "missing": "Ainda falta: {field}"
+  },
+  "payment_extra": {
+    "acceptance": "Confirmo o pagamento de {amount} em dólares americanos (USD) e autorizo a emissão do bilhete após a confirmação. Aceite eletrônico registrado com data, hora e valor.",
+    "acceptance_required": "Marque a confirmação acima para liberar o pagamento.",
+    "item_fare": "Passagem (tarifa + taxas)",
+    "item_baggage": "Bagagem adicional",
+    "item_total": "Total fechado",
+    "mia": "Confira o total fechado. Nada muda depois que você confirmar."
+  },
+  "experiencias": {
+    "title": "Experiências",
+    "subtitle": "Passeios e atividades com preço final em um número só.",
+    "search_placeholder": "Cidade ou experiência",
+    "search": "Buscar",
+    "loading": "Buscando experiências…",
+    "unavailable": "Experiências a reconfirmar no momento. Fale com a MIA e a gente confirma para você.",
+    "empty": "Nenhuma experiência encontrada. Tente outra cidade.",
+    "price_confirm": "Preço a confirmar",
+    "select": "Selecionar",
+    "email": "Seu e-mail",
+    "continue_payment": "Continuar para pagamento",
+    "hold": "Reserva segurada por cerca de 10 minutos. Conclua o pagamento para confirmar.",
+    "pending": "Pagamento confirmado; confirmação pendente. Não pague de novo.",
+    "confirmed": "Experiência confirmada. Código:"
   }
 }
