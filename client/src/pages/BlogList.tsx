@@ -13,6 +13,7 @@
    real, não há parágrafo.
    ──────────────────────────────────────────────────────────────────── */
 import { useBlogPosts } from "@/hooks/use-blog";
+import { registryEntries, withinHistoryWindow } from "@/lib/blog-registry";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
@@ -101,7 +102,16 @@ const WEATHER_CONDITIONS: Record<string, { pt: string; es: string }> = {
 };
 
 export default function BlogList() {
-  const { data: posts, isLoading } = useBlogPosts();
+  const { data: queriedPosts } = useBlogPosts();
+  /* Blog-histórico nunca depende só da query/API (27/dez/2026: preview
+     serviu /blog com 0 posts mesmo com o registro versionado no
+     bundle). O registro local entra de forma síncrona na página; a
+     query só acrescenta artigos da API quando ela responde. */
+  const localPosts = registryEntries()
+    .filter((p) => withinHistoryWindow(p.createdAt))
+    .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+  const posts = queriedPosts && queriedPosts.length > 0 ? queriedPosts : localPosts;
+  const isLoading = false;
   const { t, language } = useI18n();
   /* Mia neutra (ordem do dono, 29/nov/2026): o card de guia
      personalizado agora abre o WhatsApp da equipe, não a Mia. */
