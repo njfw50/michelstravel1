@@ -219,7 +219,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
       className={cn(
-        "relative z-10 mx-auto w-full transition-all duration-300",
+        "relative z-10 mx-auto w-full min-w-0 text-left transition-all duration-300",
         isCompact 
           ? "rounded-2xl md:rounded-[26px] border border-white/10 bg-slate-900/40 backdrop-blur-3xl shadow-xl"
           : "max-w-6xl rounded-2xl md:rounded-[28px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-xl",
@@ -259,11 +259,11 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
         <form onSubmit={handleSearch} className={cn(isCompact ? "space-y-4" : "space-y-3 md:space-y-8")}>
           {tripType !== "multi-city" ? (
              <div className={cn(
-              "grid gap-2.5 md:gap-3.5 items-end",
+              "grid w-full min-w-0 gap-2.5 md:gap-3.5 items-end",
               isCompact ? "grid-cols-1 md:grid-cols-12" : "grid-cols-1 md:grid-cols-11"
             )}>
               {/* Origin & Destination Group */}
-              <div className={cn("relative flex flex-col md:grid gap-2 md:gap-4", isCompact ? "md:col-span-7 md:grid-cols-[1fr_auto_1fr]" : "md:col-span-7 md:grid-cols-[1fr_auto_1fr]")}>
+              <div className={cn("relative flex w-full min-w-0 flex-col md:grid md:items-end gap-2 md:gap-4", "md:col-span-7 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]")}>
                 {/* Departure Location */}
                 <div className="relative w-full min-w-0">
                     <LocationSearch
@@ -311,11 +311,11 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
 
               {/* Dates */}
               <div className={cn(
-                "grid gap-4",
-                isCompact ? "md:col-span-5 grid-cols-2" : "md:col-span-4 grid-cols-2"
+                "grid w-full min-w-0 gap-4 grid-cols-[minmax(0,1fr)_minmax(0,1fr)]",
+                isCompact ? "md:col-span-5" : "md:col-span-4"
               )}>
-                  <div className="relative">
-                    {!isCompact && <label className="text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2">{t("search.departure")}</label>}
+                  <div className="relative min-w-0">
+                    {!isCompact && <label className="text-left text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2">{t("search.departure")}</label>}
                     <Popover>
                       <PopoverTrigger asChild>
                         <button type="button" className={cn(
@@ -340,8 +340,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                     </Popover>
                   </div>
 
-                  <div className="relative">
-                    {!isCompact && <label className={cn("text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2", tripType === "one-way" && "opacity-20")}>{t("search.return")}</label>}
+                  <div className="relative min-w-0">
+                    {!isCompact && <label className={cn("text-left text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2", tripType === "one-way" && "opacity-20")}>{t("search.return")}</label>}
                     <Popover>
                       <PopoverTrigger asChild disabled={tripType === "one-way"}>
                         <button type="button" className={cn(
@@ -376,7 +376,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                     exit={{ opacity: 0, scale: 0.95 }}
                     className="grid grid-cols-1 md:grid-cols-11 gap-4 items-end bg-white/5 p-6 rounded-[32px] border border-white/5 relative group"
                   >
-                    <div className="md:col-span-3">
+                    <div className="min-w-0 md:col-span-3">
                       <LocationSearch
                         label={t("search.from")}
                         value={leg.origin}
@@ -391,7 +391,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                           <Plane className="h-4 w-4 text-blue-400 md:rotate-0 rotate-90" />
                        </div>
                     </div>
-                    <div className="md:col-span-3">
+                    <div className="min-w-0 md:col-span-3">
                       <LocationSearch
                         label={t("search.to")}
                         value={leg.destination}
@@ -463,10 +463,10 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           )}
 
           {/* Passengers & Search Button Row */}
-          <div className="grid grid-cols-1 md:grid-cols-11 gap-2.5 md:gap-6 items-end pt-3 md:pt-8 border-t border-white/5">
+          <div className="grid w-full min-w-0 grid-cols-1 md:grid-cols-11 gap-2.5 md:gap-6 items-end pt-3 md:pt-8 border-t border-white/5">
              {/* Passenger / Class Picker */}
-             <div className="md:col-span-7">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2">{t("search.pax_class")}</label>
+             <div className="min-w-0 md:col-span-7">
+                <label className="text-left text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2">{t("search.pax_class")}</label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <button type="button" className="h-12 md:h-16 w-full px-3.5 md:px-6 rounded-[5px] bg-slate-950/40 border border-white/10 text-white flex items-center gap-3 md:gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">

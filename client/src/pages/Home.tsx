@@ -239,6 +239,7 @@ export default function Home() {
                       local: a URL do Unsplash usada antes retornava 404. */}
                   <img
                     src="/images/hero-jet-sunset.jpg"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
                     alt=""
                     className="h-full w-full object-cover"
                   />
@@ -297,7 +298,7 @@ export default function Home() {
                       transition={{ delay: 0.05, duration: 0.3, ease: "easeOut" }}
                       className="mt-3.5 w-full md:mt-10"
                     >
-                      <FlightSearchForm className="hover:shadow-blue-500/5 transition-shadow duration-700" />
+                      <FlightSearchForm className="w-full text-left hover:shadow-blue-500/5 transition-shadow duration-700" />
                     </motion.div>
 
                     <p className="mt-provenance mt-6 !text-slate-300">

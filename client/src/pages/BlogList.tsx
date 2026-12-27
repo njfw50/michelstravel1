@@ -13,6 +13,7 @@
    real, não há parágrafo.
    ──────────────────────────────────────────────────────────────────── */
 import { useBlogPosts } from "@/hooks/use-blog";
+import { registryEntries, withinHistoryWindow } from "@/lib/blog-registry";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
@@ -37,9 +38,24 @@ import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import { SEO } from "@/components/SEO";
 import { useDestinationHighlights } from "@/hooks/use-destinations";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
+/* Capa do post: se o arquivo binário ainda não subiu para a branch
+   (preview sem as 10 capas), o onError troca por um fundo navy/dourado
+   digno com o ícone — nunca imagem quebrada nem cartão vazio. */
+function BlogCover({ src, alt, className, iconClassName }: { src?: string | null; alt: string; className: string; iconClassName: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className={`flex items-center justify-center bg-gradient-to-br from-[#0B1B3A] via-[#12244D] to-[#3D4EAB] ${className}`} aria-label={alt} role="img">
+        <BookOpen className={iconClassName} />
+      </div>
+    );
+  }
+  return <img src={src} alt={alt} className={className} onError={() => setFailed(true)} />;
+}
 
 function estimateReadTime(content: string | null | undefined): number {
   if (!content) return 3;
@@ -95,7 +111,20 @@ const WEATHER_CONDITIONS: Record<string, { pt: string; es: string }> = {
 };
 
 export default function BlogList() {
-  const { data: posts, isLoading } = useBlogPosts();
+  const { data: queryPosts, isLoading } = useBlogPosts();
+  /* Blog-histórico à prova de API/cache: o registro versionado
+     (25–26/dez) é mesclado na própria página. Mesmo se a query
+     voltar vazia (cache, API fora, banco ausente), os posts locais
+     aparecem; a API só acrescenta. */
+  const posts = useMemo(() => {
+    const local = registryEntries().filter((post) => withinHistoryWindow(post.createdAt));
+    const bySlug = new Map<string, (typeof local)[number]>();
+    for (const post of queryPosts || []) bySlug.set(post.slug, post as (typeof local)[number]);
+    for (const post of local) bySlug.set(post.slug, post);
+    return Array.from(bySlug.values())
+      .filter((post) => withinHistoryWindow(post.createdAt ? new Date(post.createdAt) : null))
+      .sort((a, b) => (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0));
+  }, [queryPosts]);
   const { t, language } = useI18n();
   /* Mia neutra (ordem do dono, 29/nov/2026): o card de guia
      personalizado agora abre o WhatsApp da equipe, não a Mia. */
@@ -285,6 +314,7 @@ export default function BlogList() {
           <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#0B1B3A]/40 via-[#0B1B3A]/85 to-[#0B1B3A]" />
           <img
             src="/images/hero-jet-sunset.jpg"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
             className="animate-slow-zoom h-full w-full object-cover"
             alt="Hero Background"
           />
@@ -572,17 +602,12 @@ export default function BlogList() {
                   >
                     <div className="absolute inset-0 z-0">
                       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#060D24] via-[#060D24]/40 to-transparent" />
-                      {featuredPost.coverImage ? (
-                        <img
-                          src={featuredPost.coverImage}
-                          alt={featuredPost.title}
-                          className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#0B1B3A]">
-                          <BookOpen className="h-20 w-20 text-white/20" />
-                        </div>
-                      )}
+                      <BlogCover
+                        src={featuredPost.coverImage}
+                        alt={featuredPost.title}
+                        className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                        iconClassName="h-20 w-20 text-[#E8B65D]/70"
+                      />
                     </div>
 
                     <div className="absolute inset-0 z-20 flex flex-col justify-end p-8 md:p-14">
@@ -633,17 +658,12 @@ export default function BlogList() {
               <Link key={post.slug} href={`/blog/${post.slug}`}>
                 <motion.div whileHover={{ y: -8 }} className="group flex h-full cursor-pointer flex-col">
                   <div className="relative mb-6 h-64 overflow-hidden rounded-[32px] border border-[#101E42]/10">
-                    {post.coverImage ? (
-                      <img
-                        src={post.coverImage}
-                        alt={post.title}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#F5EDDD]">
-                        <BookOpen className="h-10 w-10 text-[#6B7594]" />
-                      </div>
-                    )}
+                    <BlogCover
+                      src={post.coverImage}
+                      alt={post.title}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      iconClassName="h-10 w-10 text-[#E8B65D]/80"
+                    />
                   </div>
                   <div className="mb-3 flex items-center gap-3">
                     <span className="text-[11px] font-extrabold uppercase text-[#E58B48]">

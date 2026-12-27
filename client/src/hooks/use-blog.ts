@@ -24,6 +24,10 @@ export function useBlogPosts() {
     // a busca em seguida só acrescenta o que a API tiver.
     initialData: localInitial,
     initialDataUpdatedAt: 0,
+    // O QueryClient global usa staleTime Infinity: sem isto a queryFn
+    // nunca roda e um cache vazio de sessão anterior fica para sempre.
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const local = registryEntries();
       let apiPosts: BlogPost[] = [];
@@ -55,9 +59,11 @@ export function useBlogPosts() {
       for (const p of apiPosts) bySlug.set(p.slug, p);
       for (const p of local) bySlug.set(p.slug, p); // registro vence no mesmo slug
 
-      const result = Array.from(bySlug.values()).filter((p) =>
+      let result = Array.from(bySlug.values()).filter((p) =>
         withinHistoryWindow(p.createdAt ? new Date(p.createdAt) : null),
       );
+      // Registro local nunca some: API vazia/quebrada não apaga o histórico.
+      if (result.length === 0 && localInitial.length > 0) result = localInitial;
       result.sort((a, b) => {
         const da = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const db = b.createdAt ? new Date(b.createdAt).getTime() : 0;

@@ -98,6 +98,7 @@ export default function BlogPost() {
               transition={{ duration: 10, ease: "linear" }}
               src={post.coverImage}
               className="h-full w-full object-cover"
+              onError={(e) => { e.currentTarget.style.display = "none"; }}
               alt={post.title}
             />
           ) : (

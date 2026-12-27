@@ -163,16 +163,16 @@ export function LocationSearch({
   }, [wrapperRef]);
 
   return (
-    <div className={cn("relative", className)} ref={wrapperRef}>
+    <div className={cn("relative w-full min-w-0 text-left", className)} ref={wrapperRef}>
       {label && (
         <label className={cn(
-          "font-black block mb-2 pl-1 uppercase tracking-[0.25em] text-[10px]",
+          "font-black block mb-2 pl-1 text-left uppercase tracking-[0.25em] text-[10px]",
           dark ? "text-slate-200" : "text-slate-600"
         )}>{label}</label>
       )}
       
       <div className={cn(
-        "flex items-center relative transition-all duration-500",
+        "flex w-full min-w-0 items-center relative transition-all duration-500",
         dark 
           ? "bg-slate-950/40 border-white/10 hover:bg-white/5 hover:border-blue-500/50 focus-within:bg-white/5 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/10" 
           : "bg-slate-50 border-slate-50 hover:bg-white hover:border-blue-200 focus-within:bg-white focus-within:border-blue-600 focus-within:ring-8 focus-within:ring-blue-600/5",
@@ -185,7 +185,7 @@ export function LocationSearch({
           spellCheck={false}
           placeholder={placeholder || "Cidade ou Aeroporto"} 
           className={cn(
-            "border-none shadow-none focus-visible:ring-0 p-0 h-full min-w-0 flex-1 bg-transparent appearance-none",
+            "border-none shadow-none focus-visible:ring-0 p-0 h-full w-auto min-w-0 flex-1 basis-0 text-left bg-transparent appearance-none",
             dark ? "text-white placeholder:text-slate-300" : "text-slate-900 placeholder:text-slate-500",
             isLarge ? "text-sm md:text-lg font-black" : "text-[10px] md:text-sm font-bold",
           )}
