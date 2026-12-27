@@ -40,8 +40,8 @@ export default function Mia() {
   const copy = COPY[language as keyof typeof COPY] ?? COPY.pt;
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-white">{copy.title}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-slate-200">{copy.subtitle}</p>
+      <h1 className="text-2xl font-extrabold text-[#0B1B3A]">{copy.title}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-slate-700">{copy.subtitle}</p>
       <div className="mt-5">
         <MichelChat embedded />
       </div>

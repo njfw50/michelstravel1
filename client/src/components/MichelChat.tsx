@@ -136,10 +136,23 @@ function localReply(content: string): string {
  *  Um cartão por perna: origem→destino, data, passageiros e botão
  *  interno. Link interno comum vira clique; externo fica texto. */
 const CARD_COPY = {
-  pt: { leg: "Trecho", pax: (n: string) => `${n} ${n === "1" ? "passageiro" : "passageiros"}`, cta: "Ver voos deste trecho", round: "Ida e volta" },
-  en: { leg: "Leg", pax: (n: string) => `${n} ${n === "1" ? "traveler" : "travelers"}`, cta: "See flights for this leg", round: "Round trip" },
-  es: { leg: "Tramo", pax: (n: string) => `${n} ${n === "1" ? "pasajero" : "pasajeros"}`, cta: "Ver vuelos de este tramo", round: "Ida y vuelta" },
+  pt: { leg: "Trecho", pax: (n: string) => `${n} ${n === "1" ? "passageiro" : "passageiros"}`, cta: "Ver voos deste trecho", round: "Ida e volta", cabin: { economy: "Econômica", premium_economy: "Premium econômica", business: "Executiva", first: "Primeira classe" } as Record<string, string> },
+  en: { leg: "Leg", pax: (n: string) => `${n} ${n === "1" ? "traveler" : "travelers"}`, cta: "See flights for this leg", round: "Round trip", cabin: { economy: "Economy", premium_economy: "Premium economy", business: "Business", first: "First class" } as Record<string, string> },
+  es: { leg: "Tramo", pax: (n: string) => `${n} ${n === "1" ? "pasajero" : "pasajeros"}`, cta: "Ver vuelos de este tramo", round: "Ida y vuelta", cabin: { economy: "Económica", premium_economy: "Premium económica", business: "Ejecutiva", first: "Primera clase" } as Record<string, string> },
 } as const;
+
+/** Idioma do cartão = idioma da conversa (texto da resposta), não o
+ *  idioma da interface — cartão EN em conversa PT era defeito real. */
+function detectCardLang(content: string, fallback: string): string {
+  const t = content.toLowerCase();
+  const score = {
+    pt: (t.match(/\b(perfeito|voo|passageiros?|econômica|executiva|primeira classe|ida e volta|só ida|veja|opções)\b/g) || []).length,
+    en: (t.match(/\b(perfect|flight|travelers?|economy|business|first class|round trip|one way|here are|options)\b/g) || []).length,
+    es: (t.match(/\b(perfecto|vuelo|pasajeros?|económica|ejecutiva|primera clase|ida y vuelta|solo ida|mira|opciones)\b/g) || []).length,
+  };
+  const best = (Object.entries(score).sort((a, b) => b[1] - a[1])[0]);
+  return best && best[1] > 0 ? best[0] : fallback;
+}
 
 function fmtCardDate(iso: string | null, lang: string): string {
   if (!iso) return "";
@@ -150,7 +163,8 @@ function fmtCardDate(iso: string | null, lang: string): string {
   }).format(d);
 }
 
-function renderContent(content: string, lang: string) {
+function renderContent(content: string, uiLang: string) {
+  const lang = detectCardLang(content, uiLang);
   const copy = CARD_COPY[(lang as keyof typeof CARD_COPY)] ?? CARD_COPY.pt;
   const pattern = /\[([^\]]+)\]\((\/[^)\s]*|(?:https:\/\/)?(?:www\.)?michelstravel\.com[^)\s]*)\)|((?:https:\/\/)?(?:www\.)?michelstravel\.com\/[^\s)]*)|(\/(?:pacotes|search|cruzeiros|destinos|universal|hoteis|senior|mia|about|blog)(?:\?[^\s)]*)?)/g;
   const parts: Array<string | ReactNode> = [];
@@ -179,6 +193,7 @@ function renderContent(content: string, lang: string) {
       const date = fmtCardDate(q.get("date"), lang);
       const ret = fmtCardDate(q.get("returnDate"), lang);
       const pax = q.get("passengers") || q.get("adults") || "";
+      const cabin = copy.cabin[q.get("cabinClass") || ""] || "";
       parts.push(
         <span key={k++} className="my-2 block rounded-[5px] border border-white/15 bg-[#123a8f]/50 p-3 shadow-sm">
           <span className="block text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">{copy.leg} {legNo}</span>
@@ -186,7 +201,7 @@ function renderContent(content: string, lang: string) {
             {origin} <span aria-hidden>→</span> {destination}
           </span>
           <span className="mt-0.5 block text-xs font-semibold tabular-nums text-slate-300">
-            {[date, ret ? `${copy.round}: ${ret}` : "", pax ? copy.pax(pax) : ""].filter(Boolean).join(" · ")}
+            {[date, ret ? `${copy.round}: ${ret}` : "", pax ? copy.pax(pax) : "", cabin].filter(Boolean).join(" · ")}
           </span>
           <a href={href} className="mt-2 inline-flex min-h-10 items-center rounded-[5px] bg-[#0B1B3A] px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-[#12295c] focus-visible:ring-2 focus-visible:ring-[#E8B65D]">
             {copy.cta}

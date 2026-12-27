@@ -105,7 +105,7 @@ function StaysTestFlow() {
   return (
     <section aria-label="Fluxo de hotéis em modo teste" className="mt-3 rounded-[5px] bg-white p-3 shadow-md ring-1 ring-slate-200">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-black" style={{ color: "#ffffff" }}>Reserva de hotel — modo teste</h2>
+        <h2 className="text-base font-black" style={{ color: "#0B1B3A" }}>Reserva de hotel — modo teste</h2>
         <span className="rounded-[5px] px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white" style={{ background: CORAL }}>Teste · sem cobrança real</span>
       </div>
       <ol className="mt-2 flex flex-wrap gap-1 text-[11px] font-black uppercase tracking-widest">
@@ -134,10 +134,10 @@ function StaysTestFlow() {
               <li key={h.searchResultId} className="overflow-hidden rounded-[5px] ring-1 ring-slate-200">
                 {h.photo && <img src={h.photo} alt={`Foto de ${h.name}`} className="h-44 w-full object-cover" />}
                 <div className="p-3">
-                  <h3 className="text-base font-black text-white">{h.name}</h3>
+                  <h3 className="text-base font-black text-slate-900">{h.name}</h3>
                   <p className="text-xs font-semibold text-slate-600">{h.address ?? "endereço confirmar"} · {h.stars ?? "confirmar"} estrelas · nota {h.reviewScore ?? "confirmar"}</p>
-                  <p className="mt-1 text-xs text-slate-200">{h.amenities.slice(0, 8).join(" · ")}</p>
-                  <p className="mt-2 text-lg font-black tabular-nums" style={{ color: "#ffffff" }}>{fmtMoney(h.cheapestRate?.total)} <span className="text-xs font-bold text-slate-500">total da estadia (teste)</span></p>
+                  <p className="mt-1 text-xs text-slate-600">{h.amenities.slice(0, 8).join(" · ")}</p>
+                  <p className="mt-2 text-lg font-black tabular-nums" style={{ color: "#0B1B3A" }}>{fmtMoney(h.cheapestRate?.total)} <span className="text-xs font-bold text-slate-500">total da estadia (teste)</span></p>
                   <button disabled={busy} className="mt-2 rounded-[5px] px-3 py-2 text-sm font-black text-white disabled:opacity-50" style={{ background: CORAL }}
                     onClick={() => run(async () => { if (provider === "nuitee" && h.cheapestRate?.rateId) { setQuote({ quoteId: h.cheapestRate.rateId, accommodationName: h.name, checkIn, checkOut, total: h.cheapestRate.total }); setStep(3); } else setDetail(await postJson("/api/hotels/rates", { searchResultId: h.searchResultId })); })}>
                     Ver quartos e tarifas
@@ -148,10 +148,10 @@ function StaysTestFlow() {
           </ul>
           {detail && (
             <div className="mt-3 rounded-[5px] bg-slate-50 p-3">
-              <h3 className="text-sm font-black" style={{ color: "#ffffff" }}>{detail.hotel?.name} — quartos e tarifas (teste)</h3>
+              <h3 className="text-sm font-black" style={{ color: "#0B1B3A" }}>{detail.hotel?.name} — quartos e tarifas (teste)</h3>
               {(detail.rooms ?? []).map((room: any) => (
                 <div key={room.name} className="mt-2 border-t border-slate-200 pt-2">
-                  <p className="text-sm font-black text-white">{room.name}{room.beds ? ` · ${room.beds}` : ""}</p>
+                  <p className="text-sm font-black text-slate-900">{room.name}{room.beds ? ` · ${room.beds}` : ""}</p>
                   {(room.rates ?? []).map((rate: any) => (
                     <p key={rate.rateId} className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-black tabular-nums">{fmtMoney(rate.total)}</span>
@@ -316,7 +316,7 @@ export default function Hotels() {
                       <h2 className="min-w-0 flex-1 text-base font-black leading-tight text-slate-900">{h.name}</h2>
                       {h.rating !== null && (
                         <span className="shrink-0 text-right">
-                          <span className="block text-xs font-black" style={{ color: "#ffffff" }}>{ratingWord(h.rating)}</span>
+                          <span className="block text-xs font-black" style={{ color: "#0B1B3A" }}>{ratingWord(h.rating)}</span>
                           <span className="block text-[10px] uppercase tracking-widest text-slate-500">nota amostra</span>
                         </span>
                       )}
@@ -331,7 +331,7 @@ export default function Hotels() {
                         const { icon: Icon, label } = AMENITY[a];
                         return (
                           <li key={a} className="inline-flex items-center gap-1 rounded-[5px] bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
-                            <Icon className="h-3.5 w-3.5" style={{ color: "#ffffff" }} aria-hidden /> {label}
+                            <Icon className="h-3.5 w-3.5" style={{ color: "#0B1B3A" }} aria-hidden /> {label}
                           </li>
                         );
                       })}
@@ -352,10 +352,10 @@ export default function Hotels() {
                     <div className="mt-auto flex flex-wrap items-end gap-2 pt-3">
                       <div className="rounded-[5px] px-2.5 py-1.5" style={{ background: NAVY }}>
                         <span className="block text-[9px] font-black uppercase tracking-widest text-white/70">
-                          Total da estadia (AMOSTRA)
+                          Total da estadia
                         </span>
-                        <span className="block text-xl font-black leading-none tabular-nums text-white">
-                          US$ {h.totalSample}
+                        <span className="block text-base font-black leading-tight text-white">
+                          Preço a reconfirmar
                         </span>
                       </div>
                       <div className="ml-auto flex gap-1.5">
@@ -376,11 +376,11 @@ export default function Hotels() {
                 </div>
 
                 {detail === h.id && (
-                  <div className="border-t border-white/10 bg-slate-50 p-3 text-xs text-slate-200">
+                  <div className="border-t border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
                     {h.rooms.map((r) => (
                       <p key={r.name} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1">
                         <span className="inline-flex items-center gap-1 font-black text-slate-900">
-                          <BedDouble className="h-3.5 w-3.5" style={{ color: "#ffffff" }} aria-hidden /> {r.name}
+                          <BedDouble className="h-3.5 w-3.5" style={{ color: "#0B1B3A" }} aria-hidden /> {r.name}
                         </span>
                         <span>Reembolsável: {yn(r.refundable)}</span>
                         <span>Café: {yn(r.breakfast)}</span>
@@ -398,7 +398,7 @@ export default function Hotels() {
         {compare.length > 1 && (
           <section aria-label="Comparação de hotéis" className="mt-3 overflow-x-auto rounded-[5px] bg-white p-3 text-slate-100 shadow-md ring-1 ring-slate-200">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-black" style={{ color: "#ffffff" }}>Comparar ({compare.length}/4)</h2>
+              <h2 className="text-sm font-black" style={{ color: "#0B1B3A" }}>Comparar ({compare.length}/4)</h2>
               <button type="button" onClick={() => setCompare([])} aria-label="Limpar comparação" className="ml-auto"><X className="h-4 w-4" /></button>
             </div>
             <table className="mt-2 w-full text-left text-xs tabular-nums">
@@ -409,7 +409,7 @@ export default function Hotels() {
                     <td className="py-1.5 pr-2 font-bold">{h.name}</td><td className="py-1.5 pr-2">{h.stars}</td>
                     <td className="py-1.5 pr-2">{h.rating ?? "confirmar"}</td><td className="py-1.5 pr-2">{yn(h.breakfast)}</td>
                     <td className="py-1.5 pr-2">{yn(h.freeCancellation)}</td>
-                    <td className="py-1.5 font-black" style={{ color: "#ffffff" }}>US$ {h.totalSample}</td>
+                    <td className="py-1.5 font-black" style={{ color: "#0B1B3A" }}>US$ {h.totalSample}</td>
                   </tr>
                 ))}
               </tbody>

@@ -11,6 +11,7 @@ import {
   parseAgentFallbackRequest,
   buildAgentSearchSummary,
 } from "../server/services/chatbotFallback";
+import { miaSemanticTurn } from "../server/services/miaSemantic";
 
 let pass = 0;
 let fail = 0;
@@ -83,6 +84,25 @@ check("ida+volta: returnDate separado p/ cartão por trecho",
   (idaVolta.type === "search_flights" && idaVolta.args.returnDate === "2027-02-17") ||
   (idaVolta.type === "reply" && /2027-02-10/.test(idaVolta.message) && /2027-02-17/.test(idaVolta.message)),
   JSON.stringify(idaVolta));
+
+/* --- Mia semântica: casos reais dele (homologação local 27/dez) --- */
+const natalSem = miaSemanticTurn("Quero passar o Natal em Orlando", null, {}).decision;
+check("semântica: Natal-festa nunca origem NAT",
+  !/origin=NAT/.test(natalSem.reply || "") && /Orlando \(MCO\)/.test(natalSem.reply || ""),
+  natalSem.reply);
+const lisSem = miaSemanticTurn("Voo de Newark para Lisboa em 2027-01-15 para 4 adultos na executiva", null, {}).decision;
+const toqSem = miaSemanticTurn("E para Tóquio em 2027-02-10?", lisSem.state, {}).decision;
+check("semântica: viagem nova não herda 4 adultos nem executiva",
+  /1 adulto/.test(toqSem.reply || "") && !/4 adultos|executiva/.test(toqSem.reply || ""),
+  toqSem.reply);
+const enSem = miaSemanticTurn("Flight from Newark to Lisbon on 2027-01-15 for 2 adults, first class", null, {}).decision;
+check("semântica: EN first class no cartão/link",
+  /first class/.test(enSem.reply || "") && /cabinClass=first/.test(enSem.reply || ""),
+  enSem.reply);
+const ptSem = miaSemanticTurn("Quero voo de Newark para Orlando em 2027-02-02 volta 2027-02-09 para 1 adulto na econômica", null, {}).decision;
+check("semântica: PT econômica declarada + cabinClass no link do cartão",
+  /econômica/.test(ptSem.reply || "") && /cabinClass=economy/.test(ptSem.reply || ""),
+  ptSem.reply);
 
 console.log(`\n${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
