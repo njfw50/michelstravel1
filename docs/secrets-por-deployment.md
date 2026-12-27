@@ -1,7 +1,7 @@
 # Secrets por deployment — só nomes, nunca valores
 
 Item 7 do lote Código Canônico (presidente 22/dez/2026). Inventário por
-`grep process.env` no código: **55 nomes**. Este documento e o
+`grep process.env` no código: **58 nomes**. Este documento e o
 `.env.example` trazem **só nomes e finalidade** — valor de segredo
 nunca vai para chat, doc, commit ou log; só na tela de segredo do
 deployment, colado pelo presidente.
@@ -77,6 +77,7 @@ chat é regenerada antes do uso.
 |---|---|---|
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` | envio de e-mail | e-mail desligado |
 | `GITHUB_CLIENT_ID` `GITHUB_CLIENT_SECRET` `GITHUB_CALLBACK_URL` | login GitHub | OAuth indisponível |
+| `GOOGLE_CLIENT_ID` `GOOGLE_CLIENT_SECRET` `GOOGLE_CALLBACK_URL` | login Google (fail-closed sem os três; callback por deployment no wrangler) | botão Google some, login só e-mail |
 | `AI_PROVIDER` `GEMINI_API_KEY` `GEMINI_BASE_URL` `GROQ_API_KEY` `GROQ_BASE_URL` `GROQ_MODEL` `CHATBOT_PRIMARY_MODEL` `CHATBOT_FALLBACK_MODEL` `CHATBOT_AGENT_MODEL` | Mia/IA (Gemini/Groq) | fallback local |
 | `AI_INTEGRATIONS_OPENAI_API_KEY` `AI_INTEGRATIONS_OPENAI_BASE_URL` | integrações Replit (áudio/chat/imagem) | recurso indisponível |
 | `FACEBOOK_PAGE_ACCESS_TOKEN` `FACEBOOK_RECIPIENT_ID` | escalação por voz/Messenger | aviso e desligado |

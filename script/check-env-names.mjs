@@ -28,6 +28,8 @@ export const ENV_GROUPS = {
   duffel: ["DUFFEL_API_TOKEN", "DUFFEL_LIVE_TOKEN", "DUFFEL_WEBHOOK_SECRET"],
   email: ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"],
   github_oauth: ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GITHUB_CALLBACK_URL"],
+  // Login Google (fail-closed sem os três; callback por deployment no wrangler).
+  google_oauth: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_CALLBACK_URL"],
   ia: [
     "AI_PROVIDER", "GEMINI_API_KEY", "GEMINI_BASE_URL", "GROQ_API_KEY",
     "GROQ_BASE_URL", "GROQ_MODEL", "CHATBOT_PRIMARY_MODEL",
