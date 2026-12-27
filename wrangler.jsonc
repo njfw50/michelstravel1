@@ -49,7 +49,13 @@
     "vars": {
       "NODE_ENV": "preview",
       "PORT": "5000",
-      "APP_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev"
+      "APP_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev",
+      // 27/dez/2026: vars nao-secretas do preview vivem AQUI (wrangler
+      // preview usa este arquivo como fonte; var salva so no dashboard
+      // Previews Base nao chega ao preview ativo). GOOGLE_CLIENT_ID e
+      // GOOGLE_CLIENT_SECRET vao nas Settings DO PREVIEW da branch
+      // (segredo nunca no repo; Base so vale p/ preview novo).
+      "GOOGLE_CALLBACK_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev/api/auth/google/callback"
     },
     "containers": [
       {
