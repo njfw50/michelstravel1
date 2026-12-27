@@ -14,7 +14,8 @@ let dbInstance: Database | null = null;
 let hasWarnedMissingDatabaseUrl = false;
 
 export function isDatabaseConfigured() {
-  return Boolean(process.env.DATABASE_URL);
+  const url = process.env.DATABASE_URL;
+  return Boolean(url && url !== "undefined" && url !== "null");
 }
 
 function requireDatabaseUrl() {

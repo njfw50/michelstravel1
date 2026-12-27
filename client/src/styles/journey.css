@@ -1,0 +1,359 @@
+/* ─── Sistema visual único da jornada — Michel's Travel ──────────
+   Ordem do presidente 21/dez/2026: "cada passo aí tem que existir
+   num único estilo". Um só sistema pra entrada, cadastro, busca,
+   escolha, passageiro, pagamento, confirmação, bilhete, Minhas
+   Reservas e perfil: royal denso sem branco dominante, logo
+   oficial integral, progresso Entrada→Bilhete, MIA dentro do
+   fluxo, radius 5px, tipografia/botões/cartões consistentes.
+   Escopo .mt-journey (mesmo precedente do .mt-admin): a tela entra
+   no sistema pela raiz, sem reescrever cada cartão à mão. */
+
+.mt-journey {
+  --mt-navy: #07163d;
+  --mt-royal: #0a1f4d;
+  --mt-royal-2: #123a8f;
+  --mt-gold: #fbbf24;
+  --mt-coral: #fa5f52;
+  --mt-panel: linear-gradient(180deg, rgba(18, 58, 143, 0.42) 0%, rgba(10, 31, 77, 0.82) 100%);
+  --mt-section: rgba(10, 31, 77, 0.72);
+  --mt-inset: rgba(4, 18, 46, 0.62);
+  --mt-panel-border: rgba(255, 255, 255, 0.16);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #123a8f 0%, transparent 55%),
+    linear-gradient(180deg, #04122e 0%, var(--mt-navy) 40%, #0a2470 130%);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.mt-journey h1, .mt-journey h2, .mt-journey h3, .mt-journey h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Radius único 5px — círculos (avatar, passo do progresso) e o
+   logo oficial ficam fora, como manda a identidade. */
+.mt-journey [class*="rounded-"]:not(.rounded-full):not(.mt-logo) {
+  border-radius: 5px !important;
+}
+
+/* Cartões: nenhum branco dominante dentro da jornada. Painéis
+   claros antigos viram royal translúcido com borda única. */
+.mt-journey .bg-white,
+.mt-journey .bg-gray-50,
+.mt-journey .bg-gray-100,
+.mt-journey .bg-slate-50,
+.mt-journey .bg-slate-100,
+.mt-journey .bg-blue-50,
+.mt-journey .bg-blue-100 {
+  background: var(--mt-panel) !important;
+  border-color: var(--mt-panel-border) !important;
+  color: #ffffff;
+}
+.mt-journey .hover\:bg-gray-50:hover,
+.mt-journey .hover\:bg-blue-50:hover,
+.mt-journey .hover\:bg-white:hover {
+  background: rgba(18, 58, 143, 0.45) !important;
+}
+.mt-journey .border-gray-100,
+.mt-journey .border-gray-200,
+.mt-journey .border-gray-300,
+.mt-journey .border-blue-100,
+.mt-journey .border-blue-200 {
+  border-color: var(--mt-panel-border) !important;
+}
+
+/* Texto: hierarquia única sobre royal. */
+.mt-journey .text-gray-900, .mt-journey .text-gray-800,
+.mt-journey .text-gray-700, .mt-journey .text-slate-900,
+.mt-journey .text-slate-800 {
+  color: #ffffff !important;
+}
+.mt-journey .text-gray-600, .mt-journey .text-gray-500,
+.mt-journey .text-gray-400, .mt-journey .text-slate-600,
+.mt-journey .text-slate-500 {
+  color: #cbd5e1 !important;
+}
+.mt-journey .text-blue-500, .mt-journey .text-blue-600,
+.mt-journey .text-blue-700 {
+  color: #93c5fd !important;
+}
+
+/* Campos: mesmo royal, mesma borda, foco dourado visível. */
+.mt-journey input:not([type="checkbox"]):not([type="radio"]),
+.mt-journey select,
+.mt-journey textarea {
+  background: rgba(4, 18, 46, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 5px !important;
+  color: #ffffff !important;
+}
+/* Campo composto (LocationSearch): a caixa é o contêiner — o input
+   interno não ganha fundo/borda próprios, senão nasce uma segunda
+   caixa recuada e mais baixa dentro da primeira (defeito 27/dez:
+   Origem/Destino desalinhados de IDA/VOLTA, placeholder sobre a
+   borda interna). Geometria única: contêiner px-3, ícone 16px,
+   gap 6px, input esticado na altura toda. */
+.mt-journey input.mt-field-input {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.mt-journey input.mt-field-input:focus {
+  outline: none !important;
+  border-color: transparent !important;
+}
+.mt-journey input::placeholder, .mt-journey textarea::placeholder {
+  color: #94a3b8 !important;
+}
+.mt-journey input:focus, .mt-journey select:focus, .mt-journey textarea:focus {
+  outline: 2px solid rgba(251, 191, 36, 0.65) !important;
+  outline-offset: 1px;
+  border-color: var(--mt-gold) !important;
+}
+.mt-journey label { color: #e2e8f0; }
+
+/* Botões: primário royal com filete dourado (coral só sobre navy,
+   nunca sobre royal); secundário fantasma com borda única. */
+.mt-journey .bg-blue-600, .mt-journey .bg-blue-700 {
+  background: linear-gradient(180deg, var(--mt-royal-2) 0%, var(--mt-royal) 100%) !important;
+  box-shadow: inset 0 -2px 0 var(--mt-gold), 0 10px 24px rgba(2, 6, 23, 0.35) !important;
+  color: #ffffff !important;
+}
+.mt-journey .hover\:bg-blue-700:hover, .mt-journey .hover\:bg-blue-600:hover,
+.mt-journey .hover\:bg-blue-500:hover {
+  background: linear-gradient(180deg, #1a4aa8 0%, var(--mt-royal-2) 100%) !important;
+}
+.mt-journey button, .mt-journey a { -webkit-tap-highlight-color: transparent; }
+.mt-journey button, .mt-journey a[href], .mt-journey [role="button"] {
+  border-radius: 5px;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.mt-journey button:not(:disabled):active,
+.mt-journey a[href]:active,
+.mt-journey [role="button"]:active { transform: translateY(1px); }
+.mt-journey button:focus-visible, .mt-journey a:focus-visible,
+.mt-journey [role="button"]:focus-visible {
+  outline: 2px solid #ffffff !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.92) !important;
+}
+@media (hover: hover) {
+  .mt-journey button:not(:disabled):hover,
+  .mt-journey a[href]:hover,
+  .mt-journey [role="button"]:hover {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), 0 8px 20px rgba(2, 6, 23, 0.32);
+  }
+}
+
+/* Sênior: letras grandes e alvos altos no mesmo sistema. */
+.mt-journey--senior { font-size: 1.125rem; }
+.mt-journey--senior button, .mt-journey--senior a,
+.mt-journey--senior input, .mt-journey--senior select {
+  min-height: 3.5rem;
+}
+.mt-journey--senior p, .mt-journey--senior span,
+.mt-journey--senior label { line-height: 1.55; }
+
+/* Home inteira no estilo único (defeito 21/dez/2026: abaixo do
+   hero voltava branco/creme dominante). Cartão editorial claro,
+   creme e tintas navy das seções antigas viram o mesmo royal. */
+.mt-journey .mt-card {
+  background: var(--mt-panel) !important;
+  border-color: var(--mt-panel-border) !important;
+  box-shadow: 0 22px 48px rgba(2, 6, 23, 0.35) !important;
+  color: #ffffff;
+}
+.mt-journey .mt-eyebrow--navy { color: var(--mt-gold) !important; }
+.mt-journey [class*="bg-[#FBF7EF]"] {
+  background: rgba(18, 58, 143, 0.35) !important;
+}
+.mt-journey [class*="text-[#101E42]"] { color: #ffffff !important; }
+.mt-journey [class*="text-[#101E42]/10"] { color: rgba(255, 255, 255, 0.14) !important; }
+.mt-journey [class*="text-[#3D4A6B]"],
+.mt-journey [class*="text-[#6B7594]"] { color: #cbd5e1 !important; }
+.mt-journey [class*="border-[#101E42]"] {
+  border-color: var(--mt-panel-border) !important;
+}
+/* Logo de companhia: chip branco pequeno e contido — o logo
+   escuro continua legível sem branco dominante na seção. */
+.mt-journey .mt-logo-chip { background: #ffffff !important; }
+/* Preço das ofertas da home (vigia 21/dez/2026 04:03): a tinta
+   navy do cartão claro ficou escuro-sobre-escuro no painel royal.
+   Preço é o que vende — dourado legível sobre royal, procedência
+   e selo/ícones do cartão na mesma hierarquia clara. */
+.mt-journey .mt-price { color: var(--mt-gold) !important; }
+.mt-journey .mt-provenance { color: #cbd5e1 !important; }
+.mt-journey [class*="text-[#3D4EAB]"] { color: #93c5fd !important; }
+
+
+/* Telas vizinhas no mesmo sistema (defeito presidente 21/dez/2026
+   08:48, foto celular Universal): título branco sobre branco,
+   botão laranja gigante fora da identidade, seção branca
+   dominante. Universal/pacotes/destinos/hotéis/cruzeiros/blog
+   entram pela raiz .mt-journey; as tintas antigas dessas telas
+   ganham contraste provado sobre royal aqui, uma a uma. */
+/* Botão/selo pílula fora da identidade: radius único 5px também
+   em botão, link e selo (círculo de progresso/avatar e borrão
+   decorativo ficam fora). */
+.mt-journey button.rounded-full, .mt-journey a.rounded-full,
+.mt-journey span.rounded-full:not(.mt-progress-dot) {
+  border-radius: 5px !important;
+}
+/* Dourado da identidade no lugar do laranja solto: botão primário
+   dourado com tinta navy (contraste alto), hover mais claro. */
+.mt-journey .bg-amber-500 {
+  background: linear-gradient(180deg, #fcd34d 0%, var(--mt-gold) 100%) !important;
+  color: #07163d !important;
+  box-shadow: inset 0 -2px 0 rgba(7, 22, 61, 0.35), 0 10px 24px rgba(2, 6, 23, 0.35) !important;
+}
+.mt-journey .hover\:bg-amber-600:hover, .mt-journey .hover\:bg-amber-400:hover {
+  background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%) !important;
+  color: #07163d !important;
+}
+/* Seção de chamada: royal com filete dourado, nunca faixa
+   laranja/branca dominante; texto e botão na identidade. */
+.mt-journey .mt-cta-section {
+  background: linear-gradient(180deg, var(--mt-royal-2) 0%, var(--mt-royal) 100%);
+  border-top: 2px solid var(--mt-gold);
+  color: #ffffff;
+}
+.mt-journey .mt-cta-section .text-black,
+.mt-journey .mt-cta-section [class*="text-black/"] { color: #ffffff !important; }
+.mt-journey .bg-black {
+  background: linear-gradient(180deg, var(--mt-royal-2) 0%, var(--mt-royal) 100%) !important;
+  box-shadow: inset 0 -2px 0 var(--mt-gold) !important;
+  color: #ffffff !important;
+}
+.mt-journey .hover\:bg-slate-900:hover {
+  background: linear-gradient(180deg, #1a4aa8 0%, var(--mt-royal-2) 100%) !important;
+}
+/* Cartões/seções claras restantes das telas vizinhas. */
+.mt-journey .bg-amber-50, .mt-journey [class*="bg-amber-50/"],
+.mt-journey .bg-amber-100, .mt-journey .bg-slate-950 {
+  background: var(--mt-panel) !important;
+  border-color: var(--mt-panel-border) !important;
+  color: #ffffff;
+}
+.mt-journey .border-amber-200, .mt-journey .border-slate-900 {
+  border-color: var(--mt-panel-border) !important;
+}
+.mt-journey .text-amber-600, .mt-journey .text-amber-700 {
+  color: var(--mt-gold) !important;
+}
+.mt-journey .text-amber-900, .mt-journey .text-amber-200 {
+  color: #fde68a !important;
+}
+.mt-journey .text-emerald-700 { color: #6ee7b7 !important; }
+.mt-journey .text-slate-950, .mt-journey .text-slate-700 {
+  color: #ffffff !important;
+}
+.mt-journey .text-slate-300, .mt-journey .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+.mt-journey .hover\:text-slate-950:hover { color: #ffffff !important; }
+.mt-journey .border-slate-100, .mt-journey .border-slate-200 {
+  border-color: var(--mt-panel-border) !important;
+}
+.mt-journey .ring-slate-200 { --tw-ring-color: var(--mt-panel-border) !important; }
+.mt-journey [class*="text-[#5B6785]"],
+.mt-journey [class*="placeholder:text-[#5B6785]"]::placeholder {
+  color: #cbd5e1 !important;
+}
+.mt-journey [class*="bg-[#E8B65D]"] {
+  background: linear-gradient(180deg, #fcd34d 0%, var(--mt-gold) 100%) !important;
+  color: #07163d !important;
+}
+.mt-journey [class*="text-[#E8B65D]"] { color: var(--mt-gold) !important; }
+.mt-journey [class*="bg-[#FA5F52]"] { background: var(--mt-coral) !important; color: #ffffff !important; }
+
+.mt-journey [class*="text-[#0B1B3A]"] { color: #ffffff !important; }
+.mt-journey [class*="bg-[#E8B65D]"] { color: #07163d !important; }
+.mt-journey [class*="bg-[#F5EDDD]"],
+.mt-journey [class*="hover:bg-[#FBF7EF]"]:hover,
+.mt-journey [class*="hover:bg-[#F5EDDD]"]:hover {
+  background: rgba(18, 58, 143, 0.45) !important;
+  color: #ffffff !important;
+}
+.mt-journey [class*="hover:text-[#101E42]"]:hover,
+.mt-journey [class*="hover:text-[#0B1B3A]"]:hover { color: var(--mt-gold) !important; }
+.mt-journey article h2, .mt-journey article h3,
+.mt-journey article strong { color: #ffffff !important; }
+.mt-journey article p, .mt-journey article li { color: #e2e8f0 !important; }
+.mt-journey article a { color: #93c5fd !important; }
+
+/* Parecer Léo 21/dez/2026 08:53 — peso visual em blocos densos:
+   fundo, seção, cartão e recipiente interno têm tons próprios,
+   sem achatar blog/pacotes/cruzeiros numa cor única. Sobre a base
+   navy, os compostos ficam aprox. seção #091c49, cartão
+   #0c255f→#091d4a e inset #071941; branco/slate/dourado seguem
+   acima de 8:1 nesses tons (regressão calcula os números). */
+.mt-journey section.bg-white,
+.mt-journey section.bg-slate-50,
+.mt-journey section.bg-gray-50,
+.mt-journey footer.bg-white {
+  background: var(--mt-section) !important;
+  border-color: var(--mt-panel-border) !important;
+}
+.mt-journey .shadcn-card,
+.mt-journey article.bg-white,
+.mt-journey .mt-card {
+  background: var(--mt-panel) !important;
+  border: 1px solid var(--mt-panel-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px rgba(2, 6, 23, 0.34) !important;
+  color: #ffffff;
+}
+.mt-journey .shadcn-card .bg-white,
+.mt-journey .shadcn-card .bg-slate-50,
+.mt-journey .shadcn-card [class*="bg-white/"],
+.mt-journey article .bg-white,
+.mt-journey article [class*="bg-[#FBF7EF]"],
+.mt-journey article [class*="bg-[#F5EDDD]"] {
+  background: var(--mt-inset) !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+}
+@media (hover: hover) {
+  .mt-journey .shadcn-card:hover {
+    border-color: rgba(251, 191, 36, 0.42) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 46px rgba(2, 6, 23, 0.42) !important;
+  }
+}
+
+/* Vigia 21/dez/2026 20:03 — tintas escuras restantes sobre royal
+   (título/labels de /hoteis e /destinos escuro-sobre-escuro,
+   preço/ícone de oferta): bronze/navy/verde-escuro antigos viram
+   dourado/slate/verde-claro legíveis no painel royal. */
+.mt-journey [class*="text-[#96650F]"] { color: var(--mt-gold) !important; }
+.mt-journey [class*="text-[#2B3A5E]"] { color: #e2e8f0 !important; }
+.mt-journey [class*="text-[#E58B48]"] { color: #fdba74 !important; }
+.mt-journey [class*="text-[#128C4A]"] { color: #6ee7b7 !important; }
+/* Seção clara antiga já virou painel royal acima: título e label
+   com tinta navy inline (HotelSearchForm) precisam vencer o
+   inline com !important, senão somem no royal. */
+.mt-journey section.bg-white h2 { color: #ffffff !important; }
+.mt-journey section.bg-white label { color: #e2e8f0 !important; }
+/* Verde claro de sucesso/incluso: fundo royal-esverdeado com
+   texto claro, nunca branco sobre verde pálido. */
+.mt-journey .bg-emerald-50, .mt-journey .bg-emerald-100 {
+  background: rgba(6, 78, 59, 0.45) !important;
+  border-color: rgba(110, 231, 183, 0.35) !important;
+  color: #d1fae5;
+}
+.mt-journey .text-emerald-900 { color: #a7f3d0 !important; }
+/* Branco quase opaco (60–70%) era creme com texto branco por
+   cima ("SAIBA COMO FUNCIONA"): vira inset royal. */
+.mt-journey [class*="bg-white/60"], .mt-journey [class*="bg-white/70"] {
+  background: var(--mt-inset) !important;
+  border-color: var(--mt-panel-border) !important;
+  color: #ffffff;
+}
+
+/* Impressão (bilhete/recibo): papel branco, tinta preta — o
+   documento impresso continua legível no aeroporto. */
+@media print {
+  .mt-journey { background: #ffffff !important; color: #000000 !important; }
+  .mt-journey .bg-white, .mt-journey .bg-gray-50,
+  .mt-journey .bg-blue-50, .mt-journey .bg-blue-100 {
+    background: #ffffff !important; color: #000000 !important;
+  }
+}

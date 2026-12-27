@@ -1,7 +1,9 @@
 import { searchLocalAirports } from "@/lib/airports";
 
 /**
- * Dynamic conversational layer over the Senior form (Part D, 2026-12-09).
+ * Dynamic conversational layer over the Senior form (Part D, 2026-12-09;
+ * fluid-dialogue upgrade 2026-12-11: full sentences, negations and
+ * corrections — "não preciso de cadeira", "na verdade é março").
  *
  * Deterministic local interpreter used when the AI endpoint
  * (POST /api/senior/chat) is unavailable or does not understand — always
@@ -95,8 +97,17 @@ export function interpretSeniorText(raw: string): SeniorProposal[] {
   let seq = 0;
   const add = (p: Omit<SeniorProposal, "id">) => proposals.push({ ...p, id: `p${++seq}-${p.key}` });
 
-  // Needs — only when the client said it.
+  // Needs — only when the client said it, and never when they negated it
+  // in the same breath ("não preciso de cadeira de rodas").
+  const NEGATED: Partial<Record<SeniorNeedKind, RegExp>> = {
+    wheelchair: /(não|nao|sem|no|sin)[^.]{0,24}(cadeira de rodas|wheelchair|silla de ruedas)/i,
+    aisle_seat: /(não|nao|sem|no|sin)[^.]{0,24}(corredor|aisle|pasillo)/i,
+    direct_flight: /pode ter escala|com escala (pode|tudo bem)|puede tener escala/i,
+    checked_baggage: /(não|nao|sem|no|sin)[^.]{0,24}(mala despachada|despachar|checked bag)|só mala de mão|only carry|solo equipaje de mano/i,
+    companion: /viajo sozinh|traveling alone|viajo solo/i,
+  };
   for (const need of NEED_PATTERNS) {
+    if (NEGATED[need.kind]?.test(text)) continue;
     for (const pattern of need.patterns) {
       const m = text.match(pattern);
       if (m) {
@@ -113,28 +124,37 @@ export function interpretSeniorText(raw: string): SeniorProposal[] {
     }
   }
 
-  // Travel month (day stays "confirmar" unless a day was said).
+  // Travel dates from the full sentence: "25 de janeiro a 1 de fevereiro"
+  // gives departure + return; a correction ("na verdade é março") makes
+  // the last month mentioned win. Day stays "confirmar" unless said.
+  const dateHits: Array<{ month: number; day: number | null; m: RegExpMatchArray }> = [];
   for (const [name, month] of Object.entries(MONTHS)) {
-    const m = lower.match(new RegExp(`(?:dia\\s+)?(\\d{1,2})?\\s*(?:de\\s+)?${name}\\b`));
-    if (m) {
-      const day = m[1] ? Number(m[1]) : null;
-      add({
-        kind: "field",
-        key: "travelMonth",
-        label: day
-          ? `Quer viajar dia ${day} de ${MONTH_LABEL[month]} (ano: confirmar)`
-          : `Quer viajar em ${MONTH_LABEL[month]} (dia e ano: confirmar)`,
-        value: day ? `${month}/${day}` : `${month}`,
-        evidence: evidenceAround(text, m),
-      });
-      break;
+    const re = new RegExp(`(?:dia\\s+)?(\\d{1,2})?\\s*(?:de\\s+)?${name}\\b`, "g");
+    for (const m of lower.matchAll(re)) {
+      dateHits.push({ month, day: m[1] ? Number(m[1]) : null, m });
     }
   }
+  dateHits.sort((a, b) => (a.m.index || 0) - (b.m.index || 0));
+  const isCorrection = /na verdade|não,|nao,|corrige|muda|troca|actually|en realidad/.test(lower);
+  const chosen = isCorrection && dateHits.length ? [dateHits[dateHits.length - 1]] : dateHits.slice(0, 2);
+  chosen.forEach((hit, i) => {
+    const isReturn = i === 1;
+    add({
+      kind: "field",
+      key: isReturn ? "returnMonth" : "travelMonth",
+      label: hit.day
+        ? `${isReturn ? "Quer voltar" : "Quer viajar"} dia ${hit.day} de ${MONTH_LABEL[hit.month]} (ano: confirmar)`
+        : `${isReturn ? "Quer voltar" : "Quer viajar"} em ${MONTH_LABEL[hit.month]} (dia e ano: confirmar)`,
+      value: hit.day ? `${hit.month}/${hit.day}` : `${hit.month}`,
+      evidence: evidenceAround(text, hit.m),
+    });
+  });
 
   // Passengers.
-  const pax = lower.match(/(\d+|um|uma|dois|duas|tr[êe]s|quatro)\s+(pessoas|passageiros|viajantes|adultos|people|passengers|personas)/);
+  const pax = lower.match(/(\d+|um|uma|dois|duas|tr[êe]s|quatro|cinco|one|two|three|four|five|uno|dos|cuatro)\s+(pessoas|passageiros|viajantes|adultos|people|passengers|personas|pasajeros)/)
+    || lower.match(/\b(?:somos|seremos|we are)\s+(\d+|dois|duas|tr[êe]s|quatro|cinco|two|three|four|five|dos|cuatro)\b/);
   if (pax) {
-    const words: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, "três": 3, tres: 3, quatro: 4 };
+    const words: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, "três": 3, tres: 3, quatro: 4, cinco: 5, one: 1, two: 2, three: 3, four: 4, five: 5, uno: 1, dos: 2, cuatro: 4 };
     const n = words[pax[1]] || Number(pax[1]);
     if (n >= 1 && n <= 9) {
       add({ kind: "field", key: "passengers", label: `São ${n} viajante(s)`, value: String(n), evidence: evidenceAround(text, pax) });

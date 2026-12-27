@@ -3,6 +3,23 @@ import { build as viteBuild } from "vite";
 import { createHash } from "crypto";
 import { access, rm, readFile, stat, writeFile } from "fs/promises";
 
+
+// 27/dez/2026 deploy direto: binarios viajam como .b64 texto (conector GitHub
+// nao aceita binario); decodifica antes do Vite, byte a byte identico.
+import { readdirSync, readFileSync, writeFileSync, existsSync } from "fs";
+import { join } from "path";
+(function decodeBinaries(dir: string) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) decodeBinaries(p);
+    else if (e.name.endsWith(".b64")) {
+      const out = p.slice(0, -4);
+      const buf = Buffer.from(readFileSync(p, "utf-8"), "base64");
+      if (!existsSync(out) || !readFileSync(out).equals(buf)) writeFileSync(out, buf);
+    }
+  }
+})("client");
+
 console.log("[BUILD] Initializing pipeline...");
 
 const allowlist = [

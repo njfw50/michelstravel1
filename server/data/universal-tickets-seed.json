@@ -1,0 +1,1196 @@
+{
+ "verifiedAt": "2026-12-19T09:34:00-05:00",
+ "source": "TAAP",
+ "startDate": "2027-01-15",
+ "tickets": [
+  {
+   "id": "uor-1d-1park-base-adult",
+   "category": "ticket",
+   "days": 1,
+   "type": "base",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "1-Day 1-Park Base",
+    "pt": "1 dia · 1 parque (Studios ou Islands)",
+    "es": "1 día · 1 parque (Studios o Islands)"
+   },
+   "priceAmount": 179.36,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-1park-base-adult:2027-01-15",
+    "hash": "0236e5d8"
+   }
+  },
+  {
+   "id": "uor-1d-1park-base-child",
+   "category": "ticket",
+   "days": 1,
+   "type": "base",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "1-Day 1-Park Base",
+    "pt": "1 dia · 1 parque (Studios ou Islands)",
+    "es": "1 día · 1 parque (Studios o Islands)"
+   },
+   "priceAmount": 177.12,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-1park-base-child:2027-01-15",
+    "hash": "0e2a237a"
+   }
+  },
+  {
+   "id": "uor-1d-epic-adult",
+   "category": "ticket",
+   "days": 1,
+   "type": "epic",
+   "parks": [
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "1-Day Epic Universe",
+    "pt": "1 dia · Epic Universe",
+    "es": "1 día · Epic Universe"
+   },
+   "priceAmount": 201.78,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-epic-adult:2027-01-15",
+    "hash": "d9856792"
+   }
+  },
+  {
+   "id": "uor-1d-epic-child",
+   "category": "ticket",
+   "days": 1,
+   "type": "epic",
+   "parks": [
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "1-Day Epic Universe",
+    "pt": "1 dia · Epic Universe",
+    "es": "1 día · Epic Universe"
+   },
+   "priceAmount": 199.54,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-epic-child:2027-01-15",
+    "hash": "75fd5056"
+   }
+  },
+  {
+   "id": "uor-1d-2park-p2p-adult",
+   "category": "ticket",
+   "days": 1,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "1-Day 2-Park Park-to-Park",
+    "pt": "1 dia · 2 parques Park-to-Park",
+    "es": "1 día · 2 parques Park-to-Park"
+   },
+   "priceAmount": 228.97,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-2park-p2p-adult:2027-01-15",
+    "hash": "a1e08e08"
+   }
+  },
+  {
+   "id": "uor-1d-2park-p2p-child",
+   "category": "ticket",
+   "days": 1,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "1-Day 2-Park Park-to-Park",
+    "pt": "1 dia · 2 parques Park-to-Park",
+    "es": "1 día · 2 parques Park-to-Park"
+   },
+   "priceAmount": 226.84,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-2park-p2p-child:2027-01-15",
+    "hash": "e3f7d6a8"
+   }
+  },
+  {
+   "id": "uor-2d-2park-base-adult",
+   "category": "ticket",
+   "days": 2,
+   "type": "base",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "2-Day 2-Park Base",
+    "pt": "2 dias · 2 parques Base (um parque por dia)",
+    "es": "2 días · 2 parques Base (un parque por día)"
+   },
+   "priceAmount": 340.78,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-2d-2park-base-adult:2027-01-15",
+    "hash": "871abd4a"
+   }
+  },
+  {
+   "id": "uor-2d-2park-base-child",
+   "category": "ticket",
+   "days": 2,
+   "type": "base",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "2-Day 2-Park Base",
+    "pt": "2 dias · 2 parques Base (um parque por dia)",
+    "es": "2 días · 2 parques Base (un parque por día)"
+   },
+   "priceAmount": 335.47,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-2d-2park-base-child:2027-01-15",
+    "hash": "99962266"
+   }
+  },
+  {
+   "id": "uor-1d-base-1d-epic-adult",
+   "category": "ticket",
+   "days": 2,
+   "type": "base-epic",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "1-Day Base + 1-Day Epic",
+    "pt": "1 dia Base + 1 dia Epic (dias separados)",
+    "es": "1 día Base + 1 día Epic (días separados)"
+   },
+   "priceAmount": 362.09,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-base-1d-epic-adult:2027-01-15",
+    "hash": "16e7546e"
+   }
+  },
+  {
+   "id": "uor-1d-base-1d-epic-child",
+   "category": "ticket",
+   "days": 2,
+   "type": "base-epic",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "1-Day Base + 1-Day Epic",
+    "pt": "1 dia Base + 1 dia Epic (dias separados)",
+    "es": "1 día Base + 1 día Epic (días separados)"
+   },
+   "priceAmount": 356.76,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-base-1d-epic-child:2027-01-15",
+    "hash": "618e6b3b"
+   }
+  },
+  {
+   "id": "uor-2d-2park-p2p-adult",
+   "category": "ticket",
+   "days": 2,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "2-Day 2-Park Park-to-Park",
+    "pt": "2 dias · 2 parques Park-to-Park",
+    "es": "2 días · 2 parques Park-to-Park"
+   },
+   "priceAmount": 404.69,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-2d-2park-p2p-adult:2027-01-15",
+    "hash": "6678f78e"
+   }
+  },
+  {
+   "id": "uor-2d-2park-p2p-child",
+   "category": "ticket",
+   "days": 2,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "2-Day 2-Park Park-to-Park",
+    "pt": "2 dias · 2 parques Park-to-Park",
+    "es": "2 días · 2 parques Park-to-Park"
+   },
+   "priceAmount": 399.35,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-2d-2park-p2p-child:2027-01-15",
+    "hash": "58d8a978"
+   }
+  },
+  {
+   "id": "uor-3d-one-per-park-promo-adult",
+   "category": "ticket",
+   "days": 3,
+   "type": "promo",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "3-Day One Day Per Park Promo",
+    "pt": "3 dias · um dia por parque (Promo)",
+    "es": "3 días · un día por parque (Promo)"
+   },
+   "priceAmount": 415.34,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-21",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-one-per-park-promo-adult:2027-01-15",
+    "hash": "849000d7"
+   }
+  },
+  {
+   "id": "uor-3d-one-per-park-promo-child",
+   "category": "ticket",
+   "days": 3,
+   "type": "promo",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "3-Day One Day Per Park Promo",
+    "pt": "3 dias · um dia por parque (Promo)",
+    "es": "3 días · un día por parque (Promo)"
+   },
+   "priceAmount": 415.34,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-21",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-one-per-park-promo-child:2027-01-15",
+    "hash": "bd604855"
+   }
+  },
+  {
+   "id": "uor-1d-p2p-1d-epic-adult",
+   "category": "ticket",
+   "days": 2,
+   "type": "p2p-epic",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "1-Day Park-to-Park + 1-Day Epic",
+    "pt": "1 dia Park-to-Park + 1 dia Epic",
+    "es": "1 día Park-to-Park + 1 día Epic"
+   },
+   "priceAmount": 425.99,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-p2p-1d-epic-adult:2027-01-15",
+    "hash": "a932254e"
+   }
+  },
+  {
+   "id": "uor-1d-p2p-1d-epic-child",
+   "category": "ticket",
+   "days": 2,
+   "type": "p2p-epic",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "1-Day Park-to-Park + 1-Day Epic",
+    "pt": "1 dia Park-to-Park + 1 dia Epic",
+    "es": "1 día Park-to-Park + 1 día Epic"
+   },
+   "priceAmount": 420.66,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-18",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-1d-p2p-1d-epic-child:2027-01-15",
+    "hash": "6570b12b"
+   }
+  },
+  {
+   "id": "uor-3d-2d-p2p-1d-epic-promo-adult",
+   "category": "ticket",
+   "days": 3,
+   "type": "promo",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "3-Day: 2-Day Park-to-Park + 1-Day Epic Promo",
+    "pt": "3 dias: 2 dias Park-to-Park + 1 dia Epic (Promo)",
+    "es": "3 días: 2 días Park-to-Park + 1 día Epic (Promo)"
+   },
+   "priceAmount": 479.23,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-21",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-2d-p2p-1d-epic-promo-adult:2027-01-15",
+    "hash": "07cf4139"
+   }
+  },
+  {
+   "id": "uor-3d-2d-p2p-1d-epic-promo-child",
+   "category": "ticket",
+   "days": 3,
+   "type": "promo",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "3-Day: 2-Day Park-to-Park + 1-Day Epic Promo",
+    "pt": "3 dias: 2 dias Park-to-Park + 1 dia Epic (Promo)",
+    "es": "3 días: 2 días Park-to-Park + 1 día Epic (Promo)"
+   },
+   "priceAmount": 479.23,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-21",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-2d-p2p-1d-epic-promo-child:2027-01-15",
+    "hash": "ad492377"
+   }
+  },
+  {
+   "id": "uor-3d-base-adult",
+   "category": "ticket",
+   "days": 3,
+   "type": "base",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "3-Day Base",
+    "pt": "3 dias Base (um parque por dia)",
+    "es": "3 días Base (un parque por día)"
+   },
+   "priceAmount": 505.87,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-19",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-base-adult:2027-01-15",
+    "hash": "7d8b209d"
+   }
+  },
+  {
+   "id": "uor-3d-base-child",
+   "category": "ticket",
+   "days": 3,
+   "type": "base",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "3-Day Base",
+    "pt": "3 dias Base (um parque por dia)",
+    "es": "3 días Base (un parque por día)"
+   },
+   "priceAmount": 500.54,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-19",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-base-child:2027-01-15",
+    "hash": "fad9592e"
+   }
+  },
+  {
+   "id": "uor-3d-p2p-adult",
+   "category": "ticket",
+   "days": 3,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "3-Day Park-to-Park",
+    "pt": "3 dias Park-to-Park",
+    "es": "3 días Park-to-Park"
+   },
+   "priceAmount": 569.76,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-19",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-p2p-adult:2027-01-15",
+    "hash": "aee7f50e"
+   }
+  },
+  {
+   "id": "uor-3d-p2p-child",
+   "category": "ticket",
+   "days": 3,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "3-Day Park-to-Park",
+    "pt": "3 dias Park-to-Park",
+    "es": "3 días Park-to-Park"
+   },
+   "priceAmount": 564.43,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-19",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-3d-p2p-child:2027-01-15",
+    "hash": "3d3dd911"
+   }
+  },
+  {
+   "id": "uor-4d-p2p-adult",
+   "category": "ticket",
+   "days": 4,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "4-Day Park-to-Park",
+    "pt": "4 dias Park-to-Park",
+    "es": "4 días Park-to-Park"
+   },
+   "priceAmount": 591.06,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-20",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-4d-p2p-adult:2027-01-15",
+    "hash": "2c6d4967"
+   }
+  },
+  {
+   "id": "uor-4d-p2p-child",
+   "category": "ticket",
+   "days": 4,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "4-Day Park-to-Park",
+    "pt": "4 dias Park-to-Park",
+    "es": "4 días Park-to-Park"
+   },
+   "priceAmount": 585.73,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-20",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-4d-p2p-child:2027-01-15",
+    "hash": "77e7300a"
+   }
+  },
+  {
+   "id": "uor-5d-p2p-adult",
+   "category": "ticket",
+   "days": 5,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "5-Day Park-to-Park",
+    "pt": "5 dias Park-to-Park",
+    "es": "5 días Park-to-Park"
+   },
+   "priceAmount": 612.37,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-21",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-5d-p2p-adult:2027-01-15",
+    "hash": "0bc18efa"
+   }
+  },
+  {
+   "id": "uor-5d-p2p-child",
+   "category": "ticket",
+   "days": 5,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "5-Day Park-to-Park",
+    "pt": "5 dias Park-to-Park",
+    "es": "5 días Park-to-Park"
+   },
+   "priceAmount": 607.03,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-21",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-5d-p2p-child:2027-01-15",
+    "hash": "ea591419"
+   }
+  },
+  {
+   "id": "uor-6d-p2p-adult",
+   "category": "ticket",
+   "days": 6,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "6-Day Park-to-Park",
+    "pt": "6 dias Park-to-Park",
+    "es": "6 días Park-to-Park"
+   },
+   "priceAmount": 620.72,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-22",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-6d-p2p-adult:2027-01-15",
+    "hash": "eb62fb3d"
+   }
+  },
+  {
+   "id": "uor-6d-p2p-child",
+   "category": "ticket",
+   "days": 6,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "6-Day Park-to-Park",
+    "pt": "6 dias Park-to-Park",
+    "es": "6 días Park-to-Park"
+   },
+   "priceAmount": 615.47,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-22",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-6d-p2p-child:2027-01-15",
+    "hash": "c561b55b"
+   }
+  },
+  {
+   "id": "uor-7d-p2p-adult",
+   "category": "ticket",
+   "days": 7,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "adult",
+   "name": {
+    "en": "7-Day Park-to-Park",
+    "pt": "7 dias Park-to-Park",
+    "es": "7 días Park-to-Park"
+   },
+   "priceAmount": 636.51,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-23",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-7d-p2p-adult:2027-01-15",
+    "hash": "072b75b2"
+   }
+  },
+  {
+   "id": "uor-7d-p2p-child",
+   "category": "ticket",
+   "days": 7,
+   "type": "park-to-park",
+   "parks": [
+    "usf",
+    "ioa",
+    "epic"
+   ],
+   "audience": "child",
+   "name": {
+    "en": "7-Day Park-to-Park",
+    "pt": "7 dias Park-to-Park",
+    "es": "7 días Park-to-Park"
+   },
+   "priceAmount": 631.25,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-23",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-7d-p2p-child:2027-01-15",
+    "hash": "41af3e00"
+   }
+  },
+  {
+   "id": "uor-exp-1d-studios",
+   "category": "express",
+   "days": 1,
+   "type": "express",
+   "parks": [
+    "usf"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Pass — Universal Studios",
+    "pt": "Express · Universal Studios",
+    "es": "Express · Universal Studios"
+   },
+   "priceAmount": 159.74,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-studios:2027-01-15",
+    "hash": "a69be85d"
+   }
+  },
+  {
+   "id": "uor-exp-1d-islands",
+   "category": "express",
+   "days": 1,
+   "type": "express",
+   "parks": [
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Pass — Islands of Adventure",
+    "pt": "Express · Islands of Adventure",
+    "es": "Express · Islands of Adventure"
+   },
+   "priceAmount": 170.39,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-islands:2027-01-15",
+    "hash": "7b4574ec"
+   }
+  },
+  {
+   "id": "uor-exp-1d-2park",
+   "category": "express",
+   "days": 1,
+   "type": "express",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Pass — 2-Park",
+    "pt": "Express · 2 parques",
+    "es": "Express · 2 parques"
+   },
+   "priceAmount": 181.04,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-2park:2027-01-15",
+    "hash": "57f4d258"
+   }
+  },
+  {
+   "id": "uor-exp-1d-studios-unlimited",
+   "category": "express",
+   "days": 1,
+   "type": "express-unlimited",
+   "parks": [
+    "usf"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Unlimited — Universal Studios",
+    "pt": "Express Unlimited · Universal Studios",
+    "es": "Express Unlimited · Universal Studios"
+   },
+   "priceAmount": 215.38,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-studios-unlimited:2027-01-15",
+    "hash": "d72979b0"
+   }
+  },
+  {
+   "id": "uor-exp-1d-islands-unlimited",
+   "category": "express",
+   "days": 1,
+   "type": "express-unlimited",
+   "parks": [
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Unlimited — Islands of Adventure",
+    "pt": "Express Unlimited · Islands of Adventure",
+    "es": "Express Unlimited · Islands of Adventure"
+   },
+   "priceAmount": 226.16,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-islands-unlimited:2027-01-15",
+    "hash": "29266dd3"
+   }
+  },
+  {
+   "id": "uor-exp-1d-2park-unlimited",
+   "category": "express",
+   "days": 1,
+   "type": "express-unlimited",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Unlimited — 2-Park",
+    "pt": "Express Unlimited · 2 parques",
+    "es": "Express Unlimited · 2 parques"
+   },
+   "priceAmount": 236.92,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-2park-unlimited:2027-01-15",
+    "hash": "6a952f9c"
+   }
+  },
+  {
+   "id": "uor-exp-1d-epic",
+   "category": "express",
+   "days": 1,
+   "type": "express",
+   "parks": [
+    "epic"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "Express Pass — Epic Universe",
+    "pt": "Express · Epic Universe",
+    "es": "Express · Epic Universe"
+   },
+   "priceAmount": 283.99,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-1d-epic:2027-01-15",
+    "hash": "bbd5e842"
+   }
+  },
+  {
+   "id": "uor-exp-2d",
+   "category": "express",
+   "days": 2,
+   "type": "express",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "2-Day Express Pass",
+    "pt": "Express · 2 dias",
+    "es": "Express · 2 días"
+   },
+   "priceAmount": 388.71,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-2d:2027-01-15",
+    "hash": "f33b1d23"
+   }
+  },
+  {
+   "id": "uor-exp-2d-2park-unlimited",
+   "category": "express",
+   "days": 2,
+   "type": "express-unlimited",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "2-Day 2-Park Express Unlimited",
+    "pt": "Express Unlimited · 2 dias, 2 parques",
+    "es": "Express Unlimited · 2 días, 2 parques"
+   },
+   "priceAmount": 425.39,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-2d-2park-unlimited:2027-01-15",
+    "hash": "e9003986"
+   }
+  },
+  {
+   "id": "uor-exp-3d",
+   "category": "express",
+   "days": 3,
+   "type": "express",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "3-Day Express Pass",
+    "pt": "Express · 3 dias",
+    "es": "Express · 3 días"
+   },
+   "priceAmount": 516.51,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-3d:2027-01-15",
+    "hash": "2d5fd167"
+   }
+  },
+  {
+   "id": "uor-exp-4d",
+   "category": "express",
+   "days": 4,
+   "type": "express",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "4-Day Express Pass",
+    "pt": "Express · 4 dias",
+    "es": "Express · 4 días"
+   },
+   "priceAmount": 601.71,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-4d:2027-01-15",
+    "hash": "a318bbf1"
+   }
+  },
+  {
+   "id": "uor-exp-5d",
+   "category": "express",
+   "days": 5,
+   "type": "express",
+   "parks": [
+    "usf",
+    "ioa"
+   ],
+   "audience": "traveler",
+   "name": {
+    "en": "5-Day Express Pass",
+    "pt": "Express · 5 dias",
+    "es": "Express · 5 días"
+   },
+   "priceAmount": 649.64,
+   "currency": "USD",
+   "taxesIncluded": true,
+   "validFrom": "2027-01-15",
+   "validUntil": "2027-01-15",
+   "startDate": "2027-01-15",
+   "manifest": {
+    "source": "TAAP",
+    "verified_at": "2026-12-19T14:34:00.000Z",
+    "subject": "universal:uor-exp-5d:2027-01-15",
+    "hash": "2b2bbd7a"
+   }
+  }
+ ]
+}

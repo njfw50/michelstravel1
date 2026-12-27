@@ -1,6 +1,6 @@
 export const AGENCY_PHONE_TEL = "+18623501161";
 export const AGENCY_PHONE_DISPLAY = "+1 (862) 350-1161";
-export const AGENCY_EMAIL = "contact@michelstravel.agency";
+export const AGENCY_EMAIL = "contato@michelstravel.com";
 export const AGENCY_WHATSAPP_NUMBER = "18623501161";
 export const AGENCY_WHATSAPP_DISPLAY = AGENCY_PHONE_DISPLAY;
 

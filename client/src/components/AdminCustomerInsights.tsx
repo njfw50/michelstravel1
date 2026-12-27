@@ -218,7 +218,7 @@ export function AdminCustomerInsights() {
         <TabsContent value="finance" className="mt-0 space-y-8">
           <div className="grid gap-6 md:grid-cols-3">
             {[
-              { label: "Receita Total Bruta", value: `$${transactions?.filter(t => t.status === 'succeeded').reduce((acc, t) => acc + parseFloat(t.amount || "0"), 0).toLocaleString()}`, icon: DollarSign, color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
+              { label: "Volume bruto ativo (igual ao KPI)", value: `$${transactions?.filter(t => t.status !== 'cancelled').reduce((acc, t) => acc + parseFloat(t.amount || "0"), 0).toLocaleString()}`, icon: DollarSign, color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
               { label: "Taxa de Conversão", value: `${transactions?.length ? Math.round((transactions.filter(t => t.status === 'succeeded').length / transactions.length) * 100) : 0}%`, icon: Tag, color: "text-cyan-400", bg: "bg-cyan-500/10", border: "border-cyan-500/20" },
               { label: "Transações Pendentes", value: transactions?.filter(t => t.status === 'pending').length, icon: Calendar, color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
             ].map((stat, i) => (
@@ -236,7 +236,10 @@ export function AdminCustomerInsights() {
 
           <Card className="bg-slate-900/40 backdrop-blur-xl border-white/5 shadow-2xl rounded-[32px] overflow-hidden">
             <CardHeader className="flex flex-col gap-3 p-4 border-b border-white/10 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-white font-display text-base font-black uppercase tracking-tight">Ledger global de vendas</CardTitle>
+              <div>
+                <CardTitle className="text-white font-display text-base font-black uppercase tracking-tight">Ledger global de vendas</CardTitle>
+                <p className="mt-1 text-[11px] font-semibold text-slate-400">Fonte única: reservas (canceladas fora do volume). Linha sem transação registrada vem rotulada da reserva.</p>
+              </div>
               <div className="relative group">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 group-focus-within:text-cyan-400 transition-colors" />
                 <Input

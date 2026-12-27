@@ -9,21 +9,28 @@
   "workers_dev": true,
   "vars": {
     "NODE_ENV": "production",
-    "PORT": "5000"
+    "PORT": "5000",
+    "APP_URL": "https://michelstravel.com",
+    // Google producao (27/dez/2026): ID/callback nao-secretos aqui;
+    // GOOGLE_CLIENT_SECRET vai como Secret nas Settings de producao e o
+    // redirect de producao precisa entrar no cliente OAuth — sem os dois,
+    // /api/auth/providers responde google:false (fail-closed, so email).
+    "GOOGLE_CLIENT_ID": "720764548335-q6oqs7vo1v9m4vn5gst952sja724hdgc.apps.googleusercontent.com",
+    "GOOGLE_CALLBACK_URL": "https://michelstravel.com/api/auth/google/callback"
   },
   "containers": [
     {
-      "name": "michelstravel1",
+      "name": "michelstravel1-v2",
       "image": "./Dockerfile",
-      "class_name": "MichelsTravelContainer",
-      "instance_type": "standard-1"
+      "class_name": "MichelsTravelContainerV2",
+      "instance_type": "standard-2"
     }
   ],
   "durable_objects": {
     "bindings": [
       {
         "name": "MICHELS_TRAVEL_CONTAINER",
-        "class_name": "MichelsTravelContainer"
+        "class_name": "MichelsTravelContainerV2"
       }
     ]
   },
@@ -31,8 +38,16 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["MichelsTravelContainer"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["MichelsTravelContainerV2"]
     }
   ],
+  // CAUSA RAIZ 27/dez/2026: a imagem do preview estava FIXADA numa
+  // imagem de registry de 22/dez (e34e92c-preview); todo build Ready
+  // servia o container antigo (sem marcador, blog 0, busca desalinhada).
+  // Preview agora constroi do Dockerfile do proprio commit, igual producao.
   // Previews (Workers Builds): sem este bloco o `npx wrangler preview`
   // falha ("needs a `previews` block") — foi a causa do build 5b970bd8.
   // Cada Preview ganha namespace de Durable Object + app de Container
@@ -40,7 +55,15 @@
   "previews": {
     "vars": {
       "NODE_ENV": "preview",
-      "PORT": "5000"
+      "PORT": "5000",
+      "APP_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev",
+      // 27/dez/2026: vars nao-secretas do preview vivem AQUI (wrangler
+      // preview usa este arquivo como fonte; var salva so no dashboard
+      // e sobrescrita no redeploy; Previews Base so vale p/ preview novo).
+      // GOOGLE_CLIENT_SECRET vai como Secret nas Settings DO PREVIEW da
+      // branch (segredo nunca no repo).
+      "GOOGLE_CLIENT_ID": "720764548335-q6oqs7vo1v9m4vn5gst952sja724hdgc.apps.googleusercontent.com",
+      "GOOGLE_CALLBACK_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev/api/auth/google/callback"
     },
     "containers": [
       {

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { db } from "./db";
 import { bookings } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { maybeSendIssuedConfirmation } from "./services/emailService";
 
 function verifyDuffelSignature(
   payload: Buffer,
@@ -60,7 +61,7 @@ async function handleOrderCreated(event: any): Promise<void> {
     const ticketNumbers: string[] = [];
     if (order.documents) {
       for (const doc of order.documents) {
-        if (doc.unique_identifier) {
+        if (doc.type === "electronic_ticket" && doc.unique_identifier) {
           ticketNumbers.push(doc.unique_identifier);
         }
       }
@@ -69,7 +70,8 @@ async function handleOrderCreated(event: any): Promise<void> {
     await db
       .update(bookings)
       .set({
-        ticketStatus: "issued",
+        /* Fail-closed: order.created sem e-ticket não é "issued". */
+        ticketStatus: ticketNumbers.length > 0 ? "issued" : booking.ticketStatus || "pending",
         duffelBookingReference:
           bookingReference || booking.duffelBookingReference,
         ...(ticketNumbers.length > 0
@@ -82,6 +84,12 @@ async function handleOrderCreated(event: any): Promise<void> {
     console.log(
       `[DUFFEL WEBHOOK] Booking #${booking.id} ticket status updated to 'issued'`
     );
+    if (ticketNumbers.length > 0) {
+      const [fresh] = await db.select().from(bookings).where(eq(bookings.id, booking.id)).limit(1);
+      await maybeSendIssuedConfirmation(fresh, async () => {
+        await db.update(bookings).set({ confirmationEmailSent: true }).where(eq(bookings.id, booking.id));
+      }).catch((err) => console.error("[DUFFEL WEBHOOK] Confirmation email failed:", err));
+    }
   } else {
     console.log(
       `[DUFFEL WEBHOOK] No booking found for Duffel order ${duffelOrderId}`

@@ -39,7 +39,7 @@ export default function VisaSupport() {
     <div className="min-h-screen bg-white">
       <SEO 
         title="Vistos & Segurança Global | Michels Travel" 
-        description="Consulte requisitos de visto e alertas de segurança globais em tempo real para sua viagem."
+        description="Consulte requisitos de visto e alertas de segurança globais para sua viagem."
         path="/visa-support"
       />
 

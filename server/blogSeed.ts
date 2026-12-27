@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { blogPosts } from "@shared/schema";
 import { db, isDatabaseConfigured } from "./db";
-
-const BLOG_COVER_DISNEY =
-  "https://images.unsplash.com/photo-1513883049090-d0b7439799bf?auto=format&fit=crop&w=1200&q=80";
-const BLOG_COVER_UNIVERSAL =
-  "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80";
-const BLOG_COVER_ORLANDO =
-  "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1200&q=80";
+// Capas na origem (item 5, 22/dez/2026): mesma fonte única do
+// cliente e do SEO — seed nunca grava capa divergente da exibida.
+import {
+  BLOG_COVER_DISNEY,
+  BLOG_COVER_ORLANDO,
+  BLOG_COVER_UNIVERSAL,
+} from "@shared/blogCover";
 
 const retiredManagedSlugs = new Set([
   "como-viajar-ao-brasil-pagando-menos",
@@ -267,18 +267,30 @@ export async function ensureDefaultBlogPosts() {
 
   for (let index = 0; index < managedBlogPosts.length; index++) {
     const post = managedBlogPosts[index];
-    const createdAt = new Date(now - index * 60_000);
-    const values = { ...post, createdAt };
     const existing = existingBySlug.get(post.slug);
 
     if (existing) {
-      await db.update(blogPosts).set(values).where(eq(blogPosts.id, existing.id));
       managedIds.add(existing.id);
+      // Sync auditável (item 5, 22/dez/2026): só atualiza quando um
+      // campo gerenciado diverge, e nunca reescreve o createdAt —
+      // antes, todo boot regravava os 9 artigos com data nova,
+      // trocando capa/ordem sem registro.
+      const diverged =
+        existing.title !== post.title ||
+        (existing.excerpt ?? null) !== (post.excerpt ?? null) ||
+        existing.content !== post.content ||
+        (existing.coverImage ?? null) !== (post.coverImage ?? null) ||
+        existing.language !== post.language ||
+        existing.isPublished !== post.isPublished;
+      if (!diverged) continue;
+      await db.update(blogPosts).set(post).where(eq(blogPosts.id, existing.id));
       updatedCount += 1;
+      console.log(`[blog-seed] atualizado (divergência): ${post.slug}`);
       continue;
     }
 
-    const [inserted] = await db.insert(blogPosts).values(values).returning();
+    const createdAt = new Date(now - index * 60_000);
+    const [inserted] = await db.insert(blogPosts).values({ ...post, createdAt }).returning();
     existingBySlug.set(inserted.slug, inserted);
     managedIds.add(inserted.id);
     insertedCount += 1;

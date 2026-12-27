@@ -18,18 +18,19 @@ import {
   formatPackagePrice,
   formatVerifiedDate,
   getPackages,
+  hasNamedHotel,
   isPriceFresh,
   type TravelPackage,
 } from "@/lib/packages";
 import { FilterChip, SortSelect, StatePanel } from "@/components/admin-terminal";
-import { SectorHook, TERM_COPY, termLang } from "@/components/search-terminal";
+import { TERM_COPY, termLang } from "@/components/search-terminal";
 
 type PackageSort = "price" | "nights" | "earliest" | "rating";
 
 const COPY = {
   pt: {
     allCountries: "Todos",
-    freshOnly: "Preço verificado (fresco)",
+    freshOnly: "Preço verificado",
     sortPrice: "Menor preço (verificados primeiro)",
     sortNights: "Mais noites",
     sortEarliest: "Saída mais cedo",
@@ -43,7 +44,7 @@ const COPY = {
   },
   en: {
     allCountries: "All",
-    freshOnly: "Verified price (fresh)",
+    freshOnly: "Verified price",
     sortPrice: "Lowest price (verified first)",
     sortNights: "Most nights",
     sortEarliest: "Earliest departure",
@@ -57,7 +58,7 @@ const COPY = {
   },
   es: {
     allCountries: "Todos",
-    freshOnly: "Precio verificado (fresco)",
+    freshOnly: "Precio verificado",
     sortPrice: "Menor precio (verificados primero)",
     sortNights: "Más noches",
     sortEarliest: "Salida más temprana",
@@ -76,7 +77,19 @@ export default function Packages() {
   const lang = termLang(language);
   const term = TERM_COPY[lang];
   const copy = COPY[lang];
-  const packages = getPackages();
+  /* Fail-closed honesto (vigia 21/dez 20:03): hotel sem nome
+     confirmado ("a confirmar", ex. Retiro Terra Santa) nunca
+     exibe estrela/nota — mesmo se um refresh trouxer 5★/8,6
+     junto do nome não confirmado, o número é zerado aqui antes
+     de qualquer cartão/comparação/ordenação. */
+  const packages = getPackages().map((pkg) =>
+    hasNamedHotel(pkg)
+      ? pkg
+      : { ...pkg, hotel: { ...pkg.hotel, stars: 0, rating: 0 } },
+  );
+  /* Intro honesta (vigia 21/dez/2026 04:03): sem nenhum preço
+     fresco (fail-closed), a intro não promete preço fechado. */
+  const anyFreshPrice = packages.some((pkg) => isPriceFresh(pkg));
 
   const [country, setCountry] = useState<string>("all");
   const [freshOnly, setFreshOnly] = useState(false);
@@ -104,7 +117,7 @@ export default function Packages() {
         case "earliest":
           return a.dates.start.localeCompare(b.dates.start);
         case "rating":
-          return b.hotel.rating - a.hotel.rating;
+          return (hasNamedHotel(b) ? b.hotel.rating : -1) - (hasNamedHotel(a) ? a.hotel.rating : -1);
         case "price":
         default: {
           /* Fail-closed ordering: fresh prices first by amount; stale
@@ -136,11 +149,11 @@ export default function Packages() {
     });
   };
 
-  const cell = "min-w-[150px] border-b border-white/5 px-3 py-2 align-top text-xs font-semibold text-slate-100";
-  const head = "min-w-[110px] border-b border-white/5 px-3 py-2 align-top text-[10px] font-black uppercase tracking-widest text-slate-400";
+  const cell = "min-w-[118px] max-w-[180px] break-words border-b border-white/5 px-2 py-2 align-top text-xs font-semibold text-slate-100 sm:min-w-[150px] sm:px-3";
+  const head = "min-w-[72px] max-w-[110px] break-words border-b border-white/5 px-2 py-2 align-top text-[10px] font-black uppercase tracking-wide text-slate-400 sm:min-w-[110px] sm:px-3 sm:tracking-widest";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="mt-journey min-h-screen">
       <SEO title={t("packages.seo_title")} description={t("packages.seo_desc")} path="/pacotes" />
 
       <section className="relative overflow-hidden bg-[#0B1B3A]">
@@ -148,7 +161,7 @@ export default function Packages() {
           <img src="/images/hero-jet-sunset.jpg" alt="" className="h-full w-full object-cover opacity-30" />
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/40 to-slate-950" aria-hidden />
         </div>
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-2.5 pb-3 pt-2.5 sm:px-4 md:pb-8 md:pt-6">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-2.5 pb-3 pt-2.5 sm:px-4 md:pb-5 md:pt-4">
           <Link
             href="/"
             className="mb-2 flex min-h-8 w-fit items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-200 hover:text-white md:mb-4 md:min-h-9 md:text-[11px]"
@@ -159,20 +172,18 @@ export default function Packages() {
             <PackageIcon className="h-3.5 w-3.5" style={{ color: "#FA5F52" }} aria-hidden />
             {t("packages.badge")}
           </span>
-          <h1 className="mt-2 max-w-3xl text-xl font-black leading-tight tracking-tight text-white md:mt-3 md:text-4xl">
+          <h1 className="mt-2 max-w-3xl text-xl font-black leading-tight tracking-tight text-white md:mt-3 md:text-[32px] md:leading-[1.05]">
             {t("packages.title")}
           </h1>
-          <p className="mt-1 max-w-2xl text-xs font-medium leading-snug text-slate-100 md:mt-2 md:text-sm md:leading-relaxed">{t("packages.subtitle")}</p>
+          <p className="mt-1 max-w-2xl text-xs font-medium leading-snug text-slate-100 md:mt-2 md:text-sm md:leading-relaxed">{t(anyFreshPrice ? "packages.subtitle" : "packages.subtitle_reconfirm")}</p>
           <p className="mt-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-300 md:mt-3 md:text-[11px]">
             <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
-            {t("packages.provenance_line")}
+            {t(anyFreshPrice ? "packages.provenance_line" : "packages.provenance_reconfirm")}
           </p>
         </div>
       </section>
 
       <section className="mx-auto w-full max-w-7xl space-y-2 px-2 pb-24 pt-2 sm:px-4 md:space-y-3 md:pb-10 md:pt-3">
-        <SectorHook sector="packages" lang={lang} />
-
         <div className="flex flex-col gap-1.5 rounded-[5px] border border-white/10 bg-slate-900/60 px-2.5 py-2 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2 lg:py-2.5">
           <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible" role="group" aria-label={copy.destination}>
             <FilterChip active={country === "all"} onClick={() => setCountry("all")} count={packages.length}>
@@ -209,6 +220,8 @@ export default function Packages() {
             />
           </div>
         </div>
+
+        <p className="hidden px-1 text-[11px] font-medium text-slate-300 xl:block">{t("packages.note")}</p>
 
         {compareNotice ? (
           <p role="alert" className="rounded-[5px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
@@ -256,8 +269,8 @@ export default function Packages() {
                 </button>
               </div>
             </header>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-0 border-collapse text-left">
                 <tbody>
                   <tr>
                     <th scope="row" className={head}>{copy.destination}</th>
@@ -294,7 +307,7 @@ export default function Packages() {
                       <td key={pkg.id} className={`${cell} tabular-nums`}>
                         {formatPackageDates(pkg, language || "pt")}
                         <span className="block">
-                          {pkg.nights} {t("packages.nights")} · {pkg.travelers} pax
+                          {pkg.nights} {t("packages.nights")} · {pkg.travelers} {lang === "en" ? "travelers" : lang === "es" ? "personas" : "pessoas"}
                         </span>
                       </td>
                     ))}
@@ -304,14 +317,16 @@ export default function Packages() {
                     {comparePackages.map((pkg) => (
                       <td key={pkg.id} className={`${cell} tabular-nums`}>
                         {pkg.hotel.name}
-                        <span className="block">
-                          {pkg.hotel.stars}★ ·{" "}
-                          {pkg.hotel.rating.toLocaleString(language === "en" ? "en-US" : "pt-BR", {
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          })}
-                          /{pkg.hotel.ratingScale}
-                        </span>
+                        {hasNamedHotel(pkg) && (
+                          <span className="block">
+                            {pkg.hotel.stars}★ ·{" "}
+                            {pkg.hotel.rating.toLocaleString(language === "en" ? "en-US" : "pt-BR", {
+                              minimumFractionDigits: 1,
+                              maximumFractionDigits: 1,
+                            })}
+                            /{pkg.hotel.ratingScale}
+                          </span>
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -327,7 +342,7 @@ export default function Packages() {
                     <th scope="row" className={head}>{copy.verified}</th>
                     {comparePackages.map((pkg) => (
                       <td key={pkg.id} className={`${cell} tabular-nums`}>
-                        {pkg.verifiedSource} · {formatVerifiedDate(pkg, language || "pt")}
+                        {formatVerifiedDate(pkg, language || "pt")}
                         {isPriceFresh(pkg) ? null : <span className="block font-black uppercase tracking-widest text-rose-300">{term.expired}</span>}
                       </td>
                     ))}
@@ -338,7 +353,7 @@ export default function Packages() {
                       <td key={pkg.id} className={cell}>
                         <Link
                           href={packageSearchHref(pkg)}
-                          className="inline-flex min-h-10 items-center rounded-[5px] bg-blue-700 px-3 text-[11px] font-black uppercase tracking-widest text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
+                          className="inline-flex min-h-10 w-full items-center justify-center whitespace-normal break-words rounded-[5px] bg-blue-700 px-2 py-1.5 text-center text-[11px] font-black uppercase leading-tight tracking-wide text-white hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-white/70"
                         >
                           {term.select}
                         </Link>
@@ -368,7 +383,9 @@ export default function Packages() {
             </button>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="grid w-full gap-2 md:gap-3 lg:mx-auto lg:max-w-[980px]">
+            {/* Coluna única larga (vigia 21/dez 20:03): em 2 colunas
+                xl o rodapé do cartão espremia/cortava o texto. */}
             {visible.map((pkg) => (
               <PackageCard
                 key={pkg.id}

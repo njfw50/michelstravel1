@@ -560,7 +560,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
       airline: "",
       cabinClass: "economy",
       headline: `Descubra a alma de ${briefing.name}`,
-      description: `${briefing.description?.slice(0, 300)}... Seleção exclusiva Michels Travel.`,
+      description: `${briefing.description?.slice(0, 300)}... Michels Travel.`,
       stops: 0,
       duration: "Varia",
     });
@@ -574,13 +574,20 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
   }
 
   if (isError || !data) {
+    // P0-1: fallback útil — atalhos reais em vez de caixa de erro vazia.
     return (
-      <StatePanel
-        kind="error"
-        title="Painel Concierge indisponível"
-        detail={`Fonte: GET /api/admin/command-center. ${(error as Error | undefined)?.message || "A camada de operação não carregou."} Nenhum número foi estimado no lugar.`}
-        onRetry={() => refetch()}
-      />
+      <div className="space-y-4">
+        <StatePanel
+          kind="error"
+          title="Painel Concierge em modo degradado"
+          detail={`Fonte: GET /api/admin/command-center. ${(error as Error | undefined)?.message || "A camada de operação não carregou."} Nenhum número foi estimado no lugar — use as filas abaixo.`}
+          onRetry={() => refetch()}
+        />
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => onOpenBookings({ status: "pending" })} className="min-h-11 rounded-[5px] bg-indigo-600 font-black uppercase tracking-widest text-white hover:bg-indigo-500">Reservas pendentes</Button>
+          <Button onClick={() => onOpenLiveDesk()} variant="secondary" className="min-h-11 rounded-[5px] font-black uppercase tracking-widest">Espaço de Vendas</Button>
+        </div>
+      </div>
     );
   }
 
@@ -1381,7 +1388,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
             <div className="p-6 md:p-8 space-y-5 overflow-y-auto custom-scrollbar flex-1">
               <div className="rounded-[24px] border border-indigo-500/20 bg-indigo-500/10 p-6 flex flex-col md:flex-row items-center justify-between gap-6 transition-all border-glow-indigo">
                 <div className="flex-1">
-                  <p className="font-black uppercase text-[10px] tracking-[0.2em] text-indigo-400">Inteligência de Tarifas</p>
+                  <p className="font-black uppercase text-[10px] tracking-[0.2em] text-indigo-400">Inteligência de demanda</p>
                   <p className="text-xs text-slate-300 mt-1 leading-relaxed">
                     Configure os parâmetros abaixo para buscar tarifas em tempo real e pré-preencher a oferta estratégica.
                   </p>
@@ -1423,7 +1430,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                       const res = await fetch(`/api/flights/search?${qs.toString()}`);
                       if (!res.ok) throw new Error(`HTTP ${res.status}`);
                       const json = await res.json();
-                      const offers: DealSearchOffer[] = (json || []).slice(0, 8).map((f: any) => ({
+                      const offers: DealSearchOffer[] = (Array.isArray(json) ? json : json?.offers || []).slice(0, 8).map((f: any) => ({
                         id: f.id,
                         airline: f.airline || f.owner?.name,
                         price: f.price,
@@ -1562,7 +1569,7 @@ export function AdminCommandCenter({ onOpenLiveDesk, onOpenBookings, onOpenSetti
                                     currency: offer.currency || current.currency,
                                     airline: offer.airline || current.airline,
                                     headline: `${offer.airline || "Tarifa Especial"} ${offer.origin} → ${offer.destination}`,
-                                    description: `Voo operado por ${offer.airline || "Parceiro"} a partir de ${offer.currency || "USD"} ${offer.price ?? ""}. Atendimento premium em classe ${current.cabinClass || "economy"}.`,
+                                    description: `Voo operado por ${offer.airline || "Parceiro"} a partir de ${offer.currency || "USD"} ${offer.price ?? ""}. Classe ${current.cabinClass || "economy"}.`,
                                     stops: 0,
                                     duration: "Varia",
                                   }

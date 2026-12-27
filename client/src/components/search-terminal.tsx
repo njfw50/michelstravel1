@@ -14,7 +14,6 @@ import { Link } from "wouter";
 import { format, parseISO } from "date-fns";
 import {
   ArrowRight,
-  Bot,
   Briefcase,
   ChevronDown,
   Luggage,
@@ -30,6 +29,7 @@ import {
   sumBaggageType,
 } from "@/lib/flight-tiers";
 import { CORAL } from "@/components/admin-terminal";
+
 
 export type TermLang = "pt" | "en" | "es";
 
@@ -91,10 +91,6 @@ export const TERM_COPY: Record<
     baseFare: string;
     taxes: string;
     emissions: string;
-    sectorSearch: string;
-    sectorPackages: string;
-    dotPlaceholder: string;
-    dotLater: string;
     loading: string;
     errorTitle: string;
     retry: string;
@@ -182,10 +178,6 @@ export const TERM_COPY: Record<
     baseFare: "Tarifa base",
     taxes: "Taxas",
     emissions: "Emissões",
-    sectorSearch: "Setor Busca e Resultados",
-    sectorPackages: "Setor Pacotes",
-    dotPlaceholder: "Responsável do setor: confirmar",
-    dotLater: "Dot liga/desliga entra na fase de intercalação",
     loading: "Buscando tarifas…",
     errorTitle: "Não conseguimos carregar os voos",
     retry: "Tentar de novo",
@@ -196,7 +188,7 @@ export const TERM_COPY: Record<
     clearFilters: "Limpar filtros",
     completeSearch: "Complete a busca",
     completeSearchDetail: "Escolha origem, destino e data para ver as opções.",
-    keyboardHint: "Teclas: J/K navegar · Enter detalhes · C comparar · Esc fechar",
+    keyboardHint: "",
     filters: "Filtros",
     sort: "Ordenar",
     sortBest: "Melhor custo-benefício",
@@ -219,7 +211,7 @@ export const TERM_COPY: Record<
     airlines: "Companhias",
     priceRange: "Preço máximo",
     resultsCount: (count) => `${count} ${count === 1 ? "opção encontrada" : "opções encontradas"}`,
-    transparency: "Preços da tarifa retornada pela fonte, reconfirmados antes de fechar. Campo sem fonte aparece como “confirmar” — nada é inventado.",
+    transparency: "Preços reconfirmados antes de fechar a reserva.",
   },
   en: {
     confirm: "to confirm",
@@ -272,10 +264,6 @@ export const TERM_COPY: Record<
     baseFare: "Base fare",
     taxes: "Taxes",
     emissions: "Emissions",
-    sectorSearch: "Search & Results sector",
-    sectorPackages: "Packages sector",
-    dotPlaceholder: "Sector owner: to confirm",
-    dotLater: "Dot on/off arrives with the intercalation phase",
     loading: "Searching fares…",
     errorTitle: "We could not load flights",
     retry: "Try again",
@@ -286,7 +274,7 @@ export const TERM_COPY: Record<
     clearFilters: "Clear filters",
     completeSearch: "Complete your search",
     completeSearchDetail: "Choose origin, destination and date to see options.",
-    keyboardHint: "Keys: J/K navigate · Enter details · C compare · Esc close",
+    keyboardHint: "",
     filters: "Filters",
     sort: "Sort",
     sortBest: "Best value",
@@ -309,7 +297,7 @@ export const TERM_COPY: Record<
     airlines: "Airlines",
     priceRange: "Max price",
     resultsCount: (count) => `${count} ${count === 1 ? "option found" : "options found"}`,
-    transparency: "Prices are the fare returned by the source, reconfirmed before closing. A field with no source shows as “to confirm” — nothing is invented.",
+    transparency: "Prices are reconfirmed before booking is completed.",
   },
   es: {
     confirm: "a confirmar",
@@ -362,10 +350,6 @@ export const TERM_COPY: Record<
     baseFare: "Tarifa base",
     taxes: "Impuestos",
     emissions: "Emisiones",
-    sectorSearch: "Sector Búsqueda y Resultados",
-    sectorPackages: "Sector Paquetes",
-    dotPlaceholder: "Responsable del sector: a confirmar",
-    dotLater: "El dot on/off llega en la fase de intercalación",
     loading: "Buscando tarifas…",
     errorTitle: "No pudimos cargar los vuelos",
     retry: "Intentar de nuevo",
@@ -376,7 +360,7 @@ export const TERM_COPY: Record<
     clearFilters: "Limpiar filtros",
     completeSearch: "Completa la búsqueda",
     completeSearchDetail: "Elige origen, destino y fecha para ver las opciones.",
-    keyboardHint: "Teclas: J/K navegar · Enter detalles · C comparar · Esc cerrar",
+    keyboardHint: "",
     filters: "Filtros",
     sort: "Ordenar",
     sortBest: "Mejor valor",
@@ -399,7 +383,7 @@ export const TERM_COPY: Record<
     airlines: "Aerolíneas",
     priceRange: "Precio máximo",
     resultsCount: (count) => `${count} ${count === 1 ? "opción encontrada" : "opciones encontradas"}`,
-    transparency: "Precios de la tarifa devuelta por la fuente, reconfirmados antes de cerrar. Un campo sin fuente aparece como “a confirmar” — nada se inventa.",
+    transparency: "Precios reconfirmados antes de completar la reserva.",
   },
 };
 
@@ -497,38 +481,6 @@ function penaltyText(
 ): string | null {
   if (!rule?.penaltyAmount) return null;
   return TERM_COPY[lang].penalty(`${rule.penaltyCurrency || ""} ${rule.penaltyAmount}`.trim());
-}
-
-/* ── Sector hook: dot ownership placeholder (intercalation later) ── */
-
-export function SectorHook({ sector, lang }: { sector: "search" | "packages"; lang: TermLang }) {
-  const copy = TERM_COPY[lang];
-  return (
-    <div
-      data-sector={sector}
-      data-dot-owner="confirmar"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[5px] border border-white/10 bg-slate-950/60 px-2.5 py-1.5 sm:gap-x-3 sm:px-3 sm:py-2"
-    >
-      <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-300">
-        {sector === "search" ? copy.sectorSearch : copy.sectorPackages}
-      </span>
-      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
-        <Bot className="h-3.5 w-3.5" aria-hidden />
-        {copy.dotPlaceholder}
-      </span>
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        title={copy.dotLater}
-        className="ml-auto inline-flex min-h-9 cursor-not-allowed items-center gap-2 rounded-[5px] border border-white/10 bg-white/5 px-3 text-[10px] font-black uppercase tracking-widest text-slate-400 opacity-70"
-      >
-        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: CORAL }} aria-hidden />
-        Dot
-      </button>
-      <span className="hidden text-[10px] font-medium text-slate-400 sm:inline">{copy.dotLater}</span>
-    </div>
-  );
 }
 
 /* ── Dense offer row + detail ── */

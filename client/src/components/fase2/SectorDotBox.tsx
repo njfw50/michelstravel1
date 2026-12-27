@@ -8,7 +8,8 @@
    Sugestões sem fonte de preço respondem "a confirmar" + WhatsApp.
    Memória: só a sessão do navegador (estado local React).
    ──────────────────────────────────────────────────────────────────── */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Link } from "wouter";
 import { MessageCircle, Send, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -41,13 +42,48 @@ const GREETING_KEY: Record<DotSector, string> = {
   vendas: "fase2.dot.greeting_home",
 };
 
+
+/** Fallback local do dot (sem rede/motor): país/cidade viram sugestão
+ * com link interno — nunca escala pra humano por padrão. */
+function localDotReply(text: string, language: string): string {
+  const lower = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const en = language === "en", es = language === "es";
+  if (/\b(brasil|brazil)\b/.test(lower))
+    return en ? "Great choice — Brazil! Most sold from Newark: Rio de Janeiro (michelstravel.com/search?origin=EWR&destination=GIG), São Paulo (michelstravel.com/search?origin=EWR&destination=GRU), Belo Horizonte (michelstravel.com/search?origin=EWR&destination=CNF). Which city and dates?"
+      : es ? "¡Buena elección: Brasil! Lo más vendido desde Newark: Río de Janeiro (michelstravel.com/search?origin=EWR&destination=GIG), São Paulo (michelstravel.com/search?origin=EWR&destination=GRU), Belo Horizonte (michelstravel.com/search?origin=EWR&destination=CNF). ¿Qué ciudad y fechas?"
+      : "Boa escolha: Brasil! As rotas que mais vendemos de Newark: Rio de Janeiro (michelstravel.com/search?origin=EWR&destination=GIG), São Paulo (michelstravel.com/search?origin=EWR&destination=GRU), Belo Horizonte (michelstravel.com/search?origin=EWR&destination=CNF). Qual cidade e quais datas?";
+  if (/\b(portugal)\b/.test(lower))
+    return en ? "Portugal! Lisbon (michelstravel.com/search?origin=EWR&destination=LIS) or Porto (michelstravel.com/search?origin=EWR&destination=OPO)? What dates?"
+      : es ? "¡Portugal! ¿Lisboa (michelstravel.com/search?origin=EWR&destination=LIS) o Porto (michelstravel.com/search?origin=EWR&destination=OPO)? ¿Qué fechas?"
+      : "Portugal! Lisboa (michelstravel.com/search?origin=EWR&destination=LIS) ou Porto (michelstravel.com/search?origin=EWR&destination=OPO)? Quais as datas?";
+  return en ? "I am MIA, right here. Tell me the destination or country and your dates, and I build the options with you."
+    : es ? "Soy MIA, estoy aquí. Dime el destino o el país y tus fechas, y armo las opciones contigo."
+    : "Sou a MIA, estou aqui. Me conta o destino ou o país e as datas, que eu monto as opções com você.";
+}
+
+/** Links internos da MIA clicáveis (só michelstravel.com / caminho interno). */
+function linkifyInternal(text: string) {
+  const parts = text.split(/(michelstravel\.com\/[^\s)]+|\/(?:search|destinos|cruzeiros|universal|pacotes|hoteis|mia)(?:\?[^\s)]*)?)/g);
+  return parts.map((part, i) => {
+    const m = part.match(/^(?:michelstravel\.com)?(\/[a-z]+(?:\?[^\s)]*)?)$/);
+    if (!m) return <span key={i}>{part}</span>;
+    return (
+      <Link key={i} href={m[1]} className="font-bold text-[#0B1B3A] underline decoration-[#E8B65D] decoration-2 underline-offset-2">
+        {part}
+      </Link>
+    );
+  });
+}
+
 interface SectorDotBoxProps {
   sector: DotSector;
   className?: string;
 }
 
 export function SectorDotBox({ sector, className }: SectorDotBoxProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const sessionRef = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Array<{ from: "dot" | "user"; text: string }>>([
@@ -55,7 +91,7 @@ export function SectorDotBox({ sector, className }: SectorDotBoxProps) {
   ]);
   const [pending, setPending] = useState<DotSuggestion | null>(null);
 
-  const suggestions = sector === "home" ? HOME_SUGGESTIONS : [];
+  const suggestions = sector === "home" || sector === "destinos" ? HOME_SUGGESTIONS : [];
 
   const applySuggestion = (s: DotSuggestion) => {
     /* Sugestão → formulário (evento); a busca só acontece quando o
@@ -72,17 +108,64 @@ export function SectorDotBox({ sector, className }: SectorDotBoxProps) {
     setPending(s);
   };
 
-  const sendFreeText = () => {
+  /* Texto livre vai pra MIA de verdade (motor Gemini->Groq->fallback,
+     base 64 entradas): entende país/cidade, sugere opções com link
+     interno, humano só se o cliente pedir ou caso complexo.
+     Defeito produção 13/dez/2026: "BRASIL" escalava pra humano. */
+  const sendFreeText = async () => {
     const text = input.trim();
-    if (!text) return;
+    if (!text || busy) return;
     setInput("");
-    /* v1 sem LLM: texto livre vira pedido de confirmação humana —
-       o dot não inventa resposta. */
-    setMessages((m) => [
-      ...m,
-      { from: "user", text },
-      { from: "dot", text: t("fase2.dot.human") },
-    ]);
+    setBusy(true);
+    setMessages((m) => [...m, { from: "user", text }, { from: "dot", text: "…" }]);
+    const show = (reply: string) =>
+      setMessages((m) => [...m.slice(0, -1), { from: "dot", text: reply }]);
+    try {
+      if (!sessionRef.current) {
+        const sres = await fetch("/api/chatbot/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language }),
+        });
+        sessionRef.current = (await sres.json()).sessionId;
+      }
+      const res = await fetch("/api/chatbot/agent-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: sessionRef.current,
+          content: text,
+          context: { pathname: window.location.pathname, sector },
+        }),
+      });
+      if (!res.body) throw new Error("no stream");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let reply = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          try {
+            const event = JSON.parse(line.slice(5).trim());
+            if (event.content) {
+              reply += event.content;
+              show(reply.replace(/^\[ESCALATE\]\s*/, ""));
+            }
+          } catch { /* linha parcial */ }
+        }
+      }
+      if (!reply.trim()) throw new Error("empty");
+    } catch {
+      show(localDotReply(text, language));
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!open) {
@@ -177,7 +260,7 @@ export function SectorDotBox({ sector, className }: SectorDotBoxProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") sendFreeText();
+            if (e.key === "Enter") void sendFreeText();
           }}
           placeholder={t("fase2.dot.input_placeholder")}
           aria-label={t("fase2.dot.input_placeholder")}
@@ -185,7 +268,7 @@ export function SectorDotBox({ sector, className }: SectorDotBoxProps) {
         />
         <button
           type="button"
-          onClick={sendFreeText}
+          onClick={() => void sendFreeText()}
           aria-label={t("fase2.dot.input_placeholder")}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0B1B3A] text-white transition-transform hover:scale-105 active:scale-95"
         >

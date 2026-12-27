@@ -19,6 +19,8 @@ export const errorSchemas = {
 
 const flightOfferSchema = z.object({
           id: z.string(),
+          provider: z.enum(["duffel","nuitee"]).optional(),
+          providerOfferId: z.string().optional(),
           airline: z.string(),
           flightNumber: z.string(),
           departureTime: z.string(),
@@ -108,6 +110,7 @@ const flightSearchResultSchema = z.object({
   offers: z.array(flightOfferSchema),
   offerRequestId: z.string().nullable(),
   liveMode: z.boolean(),
+  testMode: z.boolean().optional(),
   code: z.string().optional(),
   field: z.string().optional(),
   message: z.string().optional(),

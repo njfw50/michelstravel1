@@ -26,7 +26,9 @@
 import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { openMia } from "@/components/MiaDock";
 import { useFeaturedDeals } from "@/hooks/use-flights";
+import { isDealFareBasisValid } from "@shared/dealManifest";
 import { useAirlines } from "@/hooks/use-flights";
 import { FlightSearchForm } from "@/components/FlightSearchForm";
 import { DealCard } from "@/components/DealCard";
@@ -53,9 +55,8 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import type { ContactLanguage } from "@/lib/contact";
-import { useUsdBrlRate, useCityWeather } from "@/lib/live-data";
+import { useUsdBrlRate, useCityWeather, weatherConditionLabel } from "@/lib/live-data";
 import {
   formatPackageEndDate,
   formatPackagePrice,
@@ -90,7 +91,7 @@ const getDestinationImage = (iata?: string) => {
 };
 
 export default function Home() {
-  const { data: airlines } = useAirlines(30);
+  const { data: airlines } = useAirlines(500);
   const { t, language } = useI18n();
   const { data: catalogDeals = [], isLoading: dealsLoading } = useFeaturedDeals(language);
   const { data: settings } = usePublicSettings();
@@ -121,7 +122,7 @@ export default function Home() {
           ? "Cargando cotización…"
           : "Carregando cotação…"
       : liveRate
-        ? `1 USD = ${liveRate.toFixed(4)} BRL${usdBrl?.date ? ` · Frankfurter, ${usdBrl.date}` : ""}`
+        ? `1 USD = ${new Intl.NumberFormat(language === "en" ? "en-US" : language === "es" ? "es-US" : "pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(liveRate)} BRL${usdBrl?.date ? ` · ${new Intl.DateTimeFormat(language === "en" ? "en-US" : language === "es" ? "es-US" : "pt-BR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${usdBrl.date}T12:00:00Z`))}` : ""}`
         : language === "en"
           ? "Exchange rate to be confirmed"
           : language === "es"
@@ -135,7 +136,7 @@ export default function Home() {
           ? "Cargando clima…"
           : "Carregando clima…"
       : gruWeather?.temp
-        ? `São Paulo (GRU): ${gruWeather.temp}°C${gruWeather.condition ? ` · ${gruWeather.condition}` : ""}`
+        ? `São Paulo (GRU): ${gruWeather.temp}°C${weatherConditionLabel(gruWeather.condition, language) ? ` · ${weatherConditionLabel(gruWeather.condition, language)}` : ""}`
         : language === "en"
           ? "São Paulo (GRU): weather to be confirmed"
           : language === "es"
@@ -154,8 +155,27 @@ export default function Home() {
   ];
 
   /* Companhias COM logo, antes de cortar (Parte 3-D). Sem logo, sem
-     cartão — nunca ícone genérico de avião no lugar da marca. */
-  const airlinesWithLogo = (airlines || []).filter((a) => a.logoUrl).slice(0, 12);
+     cartão — nunca ícone genérico de avião no lugar da marca.
+     P0 Home (11/dez): a fonte devolve o catálogo alfabético inteiro
+     (cargueiras e extintas incluídas) — a vitrine prioriza companhias
+     de passageiros reconhecíveis e exclui cargueira/extinta/fonte.
+     O texto da seção é honesto: companhias na busca, não "alianças". */
+  const PREFERRED_AIRLINES = [
+    "UA", "AA", "DL", "LA", "AD", "G3", "CM", "TP", "BA", "AF",
+    "LH", "IB", "AC", "B6", "NK", "F9", "AV", "AM", "EK", "QR",
+  ];
+  const EXCLUDED_AIRLINE_NAMES =
+    /duffel|aerologic|aerounion|aeropelican|aeropostal|ernest|cargo|freight/i;
+  const airlinesWithLogo = (airlines || [])
+    .filter((a) => a.logoUrl && !EXCLUDED_AIRLINE_NAMES.test(a.name))
+    .sort((a, b) => {
+      const rank = (x: typeof a) => {
+        const i = x.iataCode ? PREFERRED_AIRLINES.indexOf(x.iataCode) : -1;
+        return i === -1 ? PREFERRED_AIRLINES.length : i;
+      };
+      return rank(a) - rank(b);
+    })
+    .slice(0, 12);
 
   /* Fallback fail-closed (QA 26/nov): quando a API de ofertas não
      responde (preview sem banco → 500), a vitrine mostra os 4 pacotes
@@ -167,8 +187,11 @@ export default function Home() {
     const fresh = isPriceFresh(pkg);
     return {
       id: 9000 + i,
-      origin: "",
-      origin_city: "",
+      pkgId: pkg.id,
+      /* Pacote da vitrine sai de Newark, como já é montado no
+         PackageCard — a origem aparece no cartão (P0 Home 11/dez). */
+      origin: "EWR",
+      origin_city: "Newark",
       destination: pkg.destinationCode,
       destination_city: pkg.destination,
       departure_date: formatPackageStartDate(pkg, dealLang),
@@ -198,9 +221,32 @@ export default function Home() {
       bookHref: "/pacotes",
     };
   });
+  /* Manifesto (vigia 21/dez/2026 10:03): oferta da API só entra com
+     base provada e fresca — sem manifesto válido, fail-closed e a
+     vitrine cai nos pacotes (que já têm o próprio fail-closed). */
+  const basedCatalogDeals = catalogDeals.filter((deal) =>
+    isDealFareBasisValid(deal.fare_basis, {
+      origin: deal.origin,
+      destination: deal.destination,
+      departureDate: deal.departure_date,
+      returnDate: deal.return_date || null,
+      price: deal.price_value,
+      currency: deal.currency,
+    }),
+  );
+  /* Cartão fixo do Retiro Terra Santa (22/dez/2026): 28/dez–4/jan,
+     nome mantido, preço "a reconfirmar" sem manifesto fresco — ele
+     NÃO some quando a API traz ofertas (antes sumia: deals da API
+     substituíam todos os pacotes). Faixa própria acima da grade. */
+  const retiroDeal = packageDeals.find((d) => d.pkgId === "terra-santa-natal-2026");
+  // Faixa própria do Retiro (27/dez/2026): pacote ida-e-volta com
+  // total p/ 2 não se mistura na grade dos deals só-ida por pessoa —
+  // bases de preço diferentes na mesma grade induzem comparação
+  // errada. A grade fica homogênea; o Retiro ganha faixa rotulada.
   const dealsToShow =
-    catalogDeals.length > 0
-      ? catalogDeals.map((deal) => ({
+    basedCatalogDeals.length > 0
+      ? [
+          ...basedCatalogDeals.map((deal) => ({
           ...deal,
           title: deal.headline || `${deal.origin} → ${deal.destination}`,
           description: deal.description || "",
@@ -209,17 +255,10 @@ export default function Home() {
              genérico também leva o selo "Foto ilustrativa". */
           illustrative:
             !deal.imageUrl && getDestinationImage(deal.destination) === "/images/hero-jet-sunset.jpg",
-          createdAt: deal.created_at,
-        }))
-      : packageDeals;
-
-  const contactWhatsAppHref = buildWhatsAppHref(
-    buildWhatsAppMessage({
-      language: (language || "pt") as ContactLanguage,
-      topic: t("home.hero.whatsapp_topic"),
-      details: [t("home.hero.whatsapp_details")],
-    }),
-  );
+            createdAt: deal.created_at,
+          })),
+        ].slice(0, 4)
+      : packageDeals.filter((d) => d !== retiroDeal);
 
   /* Faixa de confiança (id "stats"): 4 FATOS verificáveis, nenhum
      número inventado. Substitui "2,400+ / 45+ / 120k / <2s". */
@@ -237,7 +276,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FBF7EF] font-sans text-[#101E42] selection:bg-[#FA5F52]/20">
+    <div className="mt-journey min-h-screen overflow-x-hidden font-sans selection:bg-[#FA5F52]/20">
       <SEO title={t("home.search.title")} description={t("home.search.desc")} path="/" />
 
       {activeLayout.map((section: any) => {
@@ -260,9 +299,9 @@ export default function Home() {
                       header, canto superior direito, intacta. Arquivo
                       local: a URL do Unsplash usada antes retornava 404. */}
                   <img
-                    src="/images/hero-jet-sunset.jpg"
-                    alt=""
-                    className="h-full w-full object-cover"
+                    src="/images/hero-belem-natal.jpg"
+                    alt="Belém, Terra Santa — árvore de Natal na Praça da Manjedoura"
+                    className="h-full w-full object-cover object-[72%_center]"
                   />
                   <div className="mt-hero-scrim absolute inset-0" />
                 </div>
@@ -338,16 +377,20 @@ export default function Home() {
                         transition={{ delay: 0.1, duration: 0.3, ease: "easeOut" }}
                         className="mt-12 w-full max-w-4xl"
                       >
-                        <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-r from-[#E8B65D] to-[#E58B48] p-8 shadow-2xl md:p-10">
+                        {/* Royal único (vigia 21/dez 20:03): faixa
+                            dourada/creme com tinta branca por cima
+                            era ilegível — painel royal, filete
+                            dourado, botão dourado com tinta navy. */}
+                        <div className="relative overflow-hidden rounded-[5px] border border-amber-400/40 bg-[#0a1f4d] p-8 shadow-2xl md:p-10">
                           <div className="relative z-10 flex flex-col items-center justify-between gap-6 md:flex-row">
                             <div className="text-center md:text-left">
-                              <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-[#0B1B3A] md:text-3xl">
+                              <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-white md:text-3xl">
                                 {settings.promotionalBanner}
                               </h3>
                             </div>
                             <Button
                               onClick={() => setLocation("/pacotes")}
-                              className="h-14 shrink-0 rounded-2xl bg-[#0B1B3A] px-8 text-[12px] font-extrabold uppercase tracking-widest text-white shadow-xl transition-transform hover:scale-105 active:scale-95"
+                              className="h-14 shrink-0 rounded-[5px] bg-amber-400 px-8 text-[12px] font-extrabold uppercase tracking-widest text-[#0a1f4d] shadow-xl transition-transform hover:scale-105 hover:bg-amber-300 active:scale-95"
                             >
                               {t("nav.packages")} <ArrowRight className="ml-2 h-4 w-4" />
                             </Button>
@@ -390,7 +433,7 @@ export default function Home() {
               <section key="insights" className="relative z-10 scroll-mt-[76px] md:scroll-mt-[88px] py-8 md:py-12">
                 <div className="container mx-auto max-w-6xl px-4">
                   <div className="mb-12 max-w-2xl">
-                    <span className="mt-eyebrow mt-eyebrow--navy">
+                    <span className="mt-eyebrow mt-eyebrow--navy rounded-[5px] border border-amber-400/40 bg-[#0a1f4d] px-3 py-1.5 text-amber-300">
                       <Compass className="h-4 w-4" />
                       {t("home.how.title")}
                     </span>
@@ -492,6 +535,20 @@ export default function Home() {
                     )}
                   </div>
 
+                  {retiroDeal && !dealsLoading && (
+                    <div className="mb-8">
+                      <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#E8B65D]">
+                        {t("packages.badge")}
+                      </p>
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+                        <DealCard deal={retiroDeal} />
+                        <p className="self-center text-sm font-medium leading-relaxed text-slate-300 md:col-span-1 lg:col-span-3">
+                          {t("packages.footer_note")}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
                     {dealsLoading ? (
                       Array.from({ length: 4 }).map((_, i) => (
@@ -547,7 +604,7 @@ export default function Home() {
                           key={airline.id}
                           className="flex flex-col items-center gap-4 rounded-[24px] border border-[#101E42]/10 bg-white p-6 transition-all hover:border-[#E8B65D]/60 hover:shadow-lg"
                         >
-                          <div className="flex h-12 w-full items-center justify-center">
+                          <div className="mt-logo-chip flex h-12 w-full items-center justify-center rounded-[5px] px-2">
                             <img
                               src={airline.logoUrl!}
                               alt={airline.name}
@@ -574,32 +631,29 @@ export default function Home() {
             return (
               <section key="cta" className="relative z-10 scroll-mt-[76px] md:scroll-mt-[88px] overflow-hidden py-10 md:py-14">
                 <div className="container mx-auto max-w-6xl px-4">
-                  <div className="relative overflow-hidden rounded-[40px] bg-gradient-to-br from-[#E8B65D] via-[#E9D7B7] to-[#E58B48] p-8 text-center shadow-2xl md:p-16">
-                    <Badge className="mb-8 rounded-full bg-[#0B1B3A] px-6 py-2 text-[11px] font-extrabold uppercase tracking-[0.3em] text-white">
+                  {/* Royal único (vigia 21/dez 20:03): o degradê
+                      dourado→creme deixava "SAIBA COMO FUNCIONA"
+                      branco sobre creme, quase ilegível. */}
+                  <div className="relative overflow-hidden rounded-[5px] border border-amber-400/40 bg-gradient-to-br from-[#123a8f] to-[#0a1f4d] p-8 text-center shadow-2xl md:p-16">
+                    <Badge className="mb-8 rounded-[5px] bg-amber-400 px-6 py-2 text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#0a1f4d]">
                       {t("home.stats.ready")}
                     </Badge>
-                    <h2 className="font-display mx-auto max-w-3xl text-3xl font-extrabold leading-[1.05] tracking-tight text-[#0B1B3A] md:text-5xl">
+                    <h2 className="font-display mx-auto max-w-3xl text-3xl font-extrabold leading-[1.05] tracking-tight text-white md:text-5xl">
                       {section.props?.title || t("home.cta.title")}
                     </h2>
-                    <p className="mx-auto mt-6 max-w-2xl text-base font-bold leading-relaxed text-[#0B1B3A]/70 md:text-xl">
+                    <p className="mx-auto mt-6 max-w-2xl text-base font-bold leading-relaxed text-slate-200 md:text-xl">
                       {section.props?.subtitle || t("home.cta.subtitle")}
                     </p>
                     <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                      <a
-                        href={contactWhatsAppHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-cta-whatsapp flex h-16 items-center justify-center gap-3 rounded-[20px] px-10 text-[13px] font-extrabold uppercase tracking-widest transition-transform hover:scale-105 active:scale-95"
-                      >
-                        {section.props?.buttonText || t("footer.contact_cta")}
-                        <MessageCircle className="h-5 w-5" />
-                      </a>
+                      {/* Correção do presidente (11/dez 23:28): WhatsApp
+                          só no contato essencial (rodapé). O fluxo
+                          principal da home é a MIA, página própria. */}
                       <Button
-                        variant="outline"
-                        className="h-16 rounded-[20px] border-[#0B1B3A]/20 bg-white/70 px-10 text-[13px] font-extrabold uppercase tracking-widest text-[#0B1B3A] backdrop-blur transition-all hover:scale-105 hover:bg-white active:scale-95"
-                        onClick={() => setLocation("/senior")}
+                        className="flex h-16 items-center justify-center gap-3 rounded-[5px] bg-amber-400 px-10 text-[13px] font-extrabold uppercase tracking-widest text-[#0a1f4d] transition-transform hover:scale-105 hover:bg-amber-300 active:scale-95"
+                        onClick={openMia}
                       >
-                        {t("home.senior.btn")}
+                        {t("home.cta.mia_button")}
+                        <MessageCircle className="h-5 w-5" />
                       </Button>
                     </div>
                   </div>

@@ -152,7 +152,9 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
                 )}
               </div>
               <div>
-                <h3 className="text-lg md:text-2xl font-black text-white tracking-tight leading-none mb-1.5 md:mb-3">{flight.airline}</h3>
+                <h3 className="text-lg md:text-2xl font-black text-white tracking-tight leading-none mb-1.5 md:mb-3">{flight.airline}{/duffel/i.test(flight.airline || "") && (
+                    <span className="ml-2 align-middle text-[8px] md:text-[10px] font-black uppercase tracking-widest text-amber-300 border border-amber-300/40 rounded-full px-2 py-0.5">{language === "en" ? "Test offer" : language === "es" ? "Oferta de prueba" : "Oferta de teste"}</span>
+                  )}</h3>
                 <div className="flex items-center gap-2 md:gap-3">
                   <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 bg-white/5 border border-white/5 px-2 md:px-3 py-0.5 md:py-1 rounded-full">{flight.flightNumber}</span>
                   {flight.passengers?.[0]?.cabinClassName && (

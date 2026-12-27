@@ -64,6 +64,18 @@ function getGitHubProfileImage(profile: GitHubProfile): string | null {
   return photo || null;
 }
 
+/* Google OAuth (lote 26/dez/2026): nunca foi ligado. Código pronto
+   atrás de flag de configuração — sem as três variáveis nos
+   secrets (tela segura, nunca pelo chat), a rota responde
+   "não configurado" e o botão nem aparece no diálogo. */
+export function isGoogleAuthConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID &&
+      process.env.GOOGLE_CLIENT_SECRET &&
+      process.env.GOOGLE_CALLBACK_URL
+  );
+}
+
 export function isGitHubAuthConfigured(): boolean {
   return Boolean(
     process.env.GITHUB_CLIENT_ID &&
@@ -113,7 +125,7 @@ passport.use(
         const [user] = await db
           .select()
           .from(users)
-          .where(eq(users.email, email.toLowerCase()));
+          .where(eq(users.email, email.trim().toLowerCase()));
 
         if (!user) {
           return done(null, false, { message: "Email ou senha incorretos." });
@@ -232,15 +244,23 @@ passport.serializeUser((user: any, cb) => cb(null, user.id));
 passport.deserializeUser(async (id: string, cb) => {
   try {
     const user = await authStorage.getUser(id);
-    cb(null, user ?? null);
+    if (!user) return cb(null, null);
+    // req.user nunca carrega o hash — ele só é lido na estratégia local.
+    const { passwordHash: _passwordHash, ...safeUser } = user as typeof user & {
+      passwordHash?: string | null;
+    };
+    cb(null, safeUser);
   } catch (err) {
     cb(err);
   }
 });
 
 // ── Paths that skip session middleware ───────────────────────
+// P0 2026-12-12: "/api/bookings" NÃO pode ser stateless — sem sessão,
+// req.user é sempre undefined: reserva criada logado nascia sem dono
+// (userId nulo), Minhas Viagens nunca listava e o cancelamento do dono
+// era negado enquanto reserva de hóspede ficava aberta a qualquer um.
 const STATELESS_PATHS = [
-  "/api/bookings",
   "/api/stripe-key",
   "/api/stripe/webhook",
   "/api/flights",

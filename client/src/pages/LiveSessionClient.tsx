@@ -904,9 +904,9 @@ export default function LiveSessionClient() {
                         : "bg-emerald-50 dark:bg-emerald-950/40 text-foreground rounded-bl-md border border-emerald-200 dark:border-emerald-800"
                     }`}
                   >
-                    {msg.role === "admin" && (
+                    {(msg.role === "admin" || msg.role === "mia") && (
                       <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 block mb-0.5">
-                        Agente
+                        {msg.role === "mia" ? "MIA" : "Agente"}
                       </span>
                     )}
                     {msg.content}

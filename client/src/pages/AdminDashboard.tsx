@@ -30,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 import React, { useState, useEffect, Fragment } from "react";
 import { TestModeControl } from "@/components/TestModeControl";
 import { CommissionControl } from "@/components/CommissionControl";
+import { ProviderRegistryControl } from "@/components/ProviderRegistryControl";
 import { FeaturedDealsManager } from "@/components/FeaturedDealsManager";
 import { useLocation } from "wouter";
 import { queryClient } from "@/lib/queryClient";
@@ -56,21 +57,64 @@ function AutoFitText({ children, className, minFontSize = 12, maxFontSize = 40, 
 
 
 function AdminLoginForm() {
-  const [, setLocation] = useLocation();
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const qc = useQueryClient();
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+        credentials: "include",
+      });
+      if (res.ok) {
+        localStorage.setItem("mt-admin", "1");
+        qc.invalidateQueries({ queryKey: ["/api/admin/check"] });
+      } else if (res.status === 429) {
+        setError("Muitas tentativas. Aguarde 15 minutos.");
+      } else {
+        setError("Senha incorreta");
+      }
+    } catch {
+      setError("Erro de conexão");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-950">
-      <Card className="w-full max-w-md glass-card border-indigo-500/20">
+    <div className="flex items-center justify-center min-h-screen bg-slate-950 p-4">
+      <Card className="w-full max-w-md glass-card border-indigo-500/20 rounded-[5px]">
         <CardContent className="p-12 text-center space-y-8">
-           <div className="h-20 w-20 bg-indigo-500/20 rounded-3xl border border-indigo-500/30 flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(99,102,241,0.2)]">
+           <div className="h-20 w-20 bg-indigo-500/20 rounded-[5px] border border-indigo-500/30 flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(99,102,241,0.2)]">
              <ShieldAlert className="h-10 w-10 text-indigo-400" />
            </div>
            <div className="space-y-2">
-             <h2 className="text-3xl font-black text-white font-display tracking-tight">Sessão Expirada</h2>
-             <p className="text-slate-500 text-sm">Autenticação de Concierge necessária para acessar este terminal.</p>
+             <h2 className="text-3xl font-black text-white font-display tracking-tight">Terminal da Agência</h2>
+             <p className="text-slate-500 text-sm">Autenticação necessária para acessar este terminal.</p>
            </div>
-           <Button onClick={() => setLocation("/")} className="w-full h-14 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-bold uppercase tracking-widest transition-all">
-             Voltar ao Login Principal
-           </Button>
+           <form onSubmit={handleLogin} className="space-y-4">
+             <Input
+               type="password"
+               value={password}
+               onChange={(e) => setPassword(e.target.value)}
+               placeholder="Senha"
+               className="h-14 bg-white/5 border-white/10 rounded-[5px] text-white text-center"
+               autoFocus
+               disabled={loading}
+             />
+             {error && <p className="text-sm font-bold text-red-400">{error}</p>}
+             <Button type="submit" disabled={loading || !password} className="w-full h-14 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[5px] font-bold uppercase tracking-widest transition-all">
+               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Entrar"}
+             </Button>
+           </form>
         </CardContent>
       </Card>
     </div>
@@ -130,7 +174,7 @@ export default function AdminDashboard() {
       qc.invalidateQueries({ queryKey: ['/api/admin/bookings'] });
       toast({
         title: "Sincronizado",
-        description: data.synced ? `Reserva #${bookingId} sincronizada com sucesso` : `Reserva #${bookingId} - sem alteracoes`,
+        description: data.synced ? `Reserva #${bookingId} sincronizada com sucesso` : (data.message || `Reserva #${bookingId} - sem alteracoes`),
       });
     },
     onError: (error: Error) => {
@@ -142,11 +186,27 @@ export default function AdminDashboard() {
     },
   });
 
+  const cancelMutation = useMutation({
+    mutationFn: async (booking: any) => {
+      const res = await apiRequest('POST', `/api/bookings/${booking.id}/cancel`, {
+        referenceCode: booking.referenceCode, contactEmail: booking.contactEmail,
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ['/api/admin/bookings'] });
+      qc.invalidateQueries({ queryKey: ['/api/admin/stats'] });
+      toast({ title: data.success ? "Reserva cancelada" : "Nada a cancelar", description: data.message || "" });
+    },
+    onError: (error: Error) => toast({ title: "Erro ao cancelar", description: error.message, variant: "destructive" }),
+  });
+
   const handleLogout = async () => {
     await fetch("/api/admin/logout", {
       method: "POST",
       credentials: "include",
     });
+    localStorage.removeItem("mt-admin");
     queryClient.invalidateQueries({ queryKey: ["/api/admin/check"] });
   };
 
@@ -352,7 +412,7 @@ export default function AdminDashboard() {
             <KpiStrip>
               <Kpi label="Volume bruto (global)" testId="kpi-revenue"
                 value={(stats as any)?.totalRevenue != null ? `$${Number((stats as any).totalRevenue).toLocaleString()}` : null}
-                sub={(stats as any)?.revenueToday != null ? `Hoje $${Number((stats as any).revenueToday).toLocaleString()}` : "hoje: indisponível"} />
+                sub={(stats as any)?.finance ? `Confirmado $${Number((stats as any).finance.confirmed).toLocaleString()} · pendente $${Number((stats as any).finance.pending).toLocaleString()} · canceladas fora` : "fonte: reservas, canceladas fora"} />
               <Kpi label="Comissões acumuladas" testId="kpi-commission" tone="good"
                 value={(stats as any)?.totalCommission != null ? `$${Number((stats as any).totalCommission).toLocaleString()}` : null}
                 sub="liquidação: confirmar" />
@@ -724,9 +784,11 @@ export default function AdminDashboard() {
                                     <TableCell className="text-center"><OwnerDot owner="confirmar" label="confirmar" /></TableCell>
                                     <TableCell className="text-right px-4 md:px-8">
                                       <div className="flex items-center justify-end gap-2">
+                                        {(booking.duffelOrderId || (booking.flightData as any)?.duffelOrderId) ? (
                                         <Button
                                           size="icon"
                                           variant="ghost"
+                                          title="Sincronizar com a Duffel"
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             syncMutation.mutate(booking.id);
@@ -735,6 +797,9 @@ export default function AdminDashboard() {
                                         >
                                           <RefreshCw className={`h-4 w-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
                                         </Button>
+                                        ) : (
+                                        <span className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[8px] font-black uppercase tracking-widest text-amber-300">Aguardando pagamento</span>
+                                        )}
                                         <div className={`h-9 w-9 rounded-xl border border-white/5 flex items-center justify-center transition-all ${isExpanded ? "bg-indigo-500/20 text-indigo-400" : "text-slate-500 group-hover/row:text-slate-300 grow-hover/row:border-white/20"}`}>
                                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                                         </div>
@@ -788,6 +853,20 @@ export default function AdminDashboard() {
                                             </div>
                                           </div>
                                         </div>
+                                        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+                                          <span className="text-xs font-semibold text-slate-300">
+                                            {(booking.duffelOrderId || (booking.flightData as any)?.duffelOrderId)
+                                              ? "Ordem Duffel ligada — sincronize para atualizar emissão."
+                                              : "Sem ordem Duffel: aguardando pagamento/emissão. Nada foi cobrado por esta reserva no painel."}
+                                          </span>
+                                          {booking.status !== 'cancelled' && (
+                                            <Button size="sm" variant="destructive" className="ml-auto min-h-10 rounded-[5px] font-black uppercase tracking-widest"
+                                              disabled={cancelMutation.isPending}
+                                              onClick={(e) => { e.stopPropagation(); if (window.confirm(`Cancelar a reserva ${booking.referenceCode || booking.id}?`)) cancelMutation.mutate(booking); }}>
+                                              Cancelar reserva
+                                            </Button>
+                                          )}
+                                        </div>
                                       </TableCell>
                                     </TableRow>
                                   )}
@@ -809,6 +888,7 @@ export default function AdminDashboard() {
                   <div className="space-y-4">
                     <TestModeControl />
                     <CommissionControl />
+                    <ProviderRegistryControl />
                   </div>
                 </TerminalSection>
                 <FeaturedDealsManager />

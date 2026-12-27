@@ -6,6 +6,14 @@ corridos) NÃO aparece — o cartão mostra "Preço a reconfirmar" e o botão vi
 pedido de reconfirmação no WhatsApp. A vitrine esvazia sozinha se a rotina
 parar. Isso é proposital.
 
+**Retiro Terra Santa — Semana do Natal (ordem do presidente):** janela
+25/dez/2026–06/jan/2027, cartão fixo **28/dez/2026–04/jan/2027** (7 noites).
+O refresh NUNCA apaga esse cartão nem move as datas para outra semana
+(ex.: 05–12/jan). Recotar só as datas canônicas; sem tarifa fresca nelas,
+o cartão permanece com preço fail-closed "a reconfirmar", sem número.
+A trava está em `shared/retiroTerraSanta.ts` e a regressão
+`script/test-retiro-terra-santa.mjs` roda no gate pré-deploy.
+
 ## Passo a passo diário (ligado ao drip diário existente)
 
 1. **Recheck no TAAP** — para cada pacote em `packages.json`, cotar de novo
@@ -13,7 +21,7 @@ parar. Isso é proposital.
    novo, a data/hora da cotação e qualquer mudança (hotel, noites, taxas).
 2. **Atualizar o JSON** — para cada pacote:
    - `price.amount` = total novo para 2 pessoas (nunca "a partir de");
-   - `verifiedAt` = data de HOJE (`YYYY-MM-DD`);
+   - `verifiedAt` = data/hora da cotação em ISO com hora (ex.: `2026-12-22T09:30:00-05:00`) — sem hora não há manifesto e o preço cai para "a reconfirmar";
    - `verifiedSource` = `"Expedia TAAP"` (manter);
    - se o hotel mudou de nome/estrelas/nota, atualizar `hotel.*`;
    - se as datas do pacote mudaram, atualizar `dates.*` e `nights`
@@ -30,15 +38,31 @@ parar. Isso é proposital.
    do destino (ou `"generic-sunset-wing"` até a arte chegar — nunca foto
    de outro destino). Pacote sem hotel confirmado NÃO entra (ver
    `pending[]` no JSON: Londres aguarda hotel + recheck).
-4. **Conferir o JSON** — `node -e "JSON.parse(require('fs').readFileSync('client/src/data/packages.json','utf8'))"`
+4. **Regenerar os manifestos de preço** — `npx tsx script/gerar-manifestos-preco.ts`
+   carimba fonte/data/hash por item (pacotes, Universal, hotéis). Sem
+   manifesto válido o preço não aparece (fail-closed, 22/dez/2026);
+   trocar preço sem regenerar quebra o hash e derruba o cartão.
+5. **Conferir o JSON** — `node -e "JSON.parse(require('fs').readFileSync('client/src/data/packages.json','utf8'))"`
    tem que passar; nenhuma data futura em `verifiedAt`; nenhum preço sem
    `verifiedAt`.
-5. **Commit + push na branch de trabalho** — mensagem: `chore(packages): recheck TAAP <data> — <n> pacotes atualizados`.
+6. **Commit + push na branch de trabalho** — mensagem: `chore(packages): recheck TAAP <data> — <n> pacotes atualizados`.
    O deploy do preview acontece pelo Workers Build; **nada vai para o
    .com sem a aprovação expressa do Michel**.
-6. **Conferir o preview** — abrir `/pacotes` no preview, ver se cada cartão
+7. **Conferir o preview** — abrir `/pacotes` no preview, ver se cada cartão
    mostra o preço + "verificado em [data de hoje]". Pacote que aparecer
    como "a reconfirmar" sem motivo é sinal de erro no passo 2.
+
+## Registro 27/dez/2026 — recheck sem hora não vira preço
+
+O recheck TAAP de 27/dez/2026 gravou `verifiedAt` só com a data
+(`2026-12-27`, sem hora) e sem manifesto. Resultado correto e
+intencional: os cartões nascem "a reconfirmar" (fail-closed) — a
+hora da verificação NÃO foi registrada em nenhum lugar, e inventar
+`verified_at`/manifesto seria falsificar a procedência. Para o preço
+voltar: nova cotação no TAAP registrando data **e hora** em
+`verifiedAt` (passo 2) + rodar o gerador de manifestos (passo 4).
+Sem os dois, o preço não aparece. É requisito da rotina, não defeito
+do cartão.
 
 ## Quem faz
 
@@ -48,8 +72,8 @@ de quem cotou.
 
 ## Janela de frescor
 
-`MAX_FRESH_DAYS = 2` em `client/src/lib/packages.ts` (dias corridos).
-Apertar para 1 (= "verificado no dia") é decisão do dono — a rotina
-diária já garante frescor de 1 dia na prática; a janela de 2 dias existe
-só para cobrir fim de semana/feriado sem rotina. Nunca afrouxar sem a
-aprovação dele.
+`MAX_FRESH_HOURS = 36` em `client/src/lib/packages.ts` (regra Banco
+Vivo, fail-closed; `verifiedAt` sem hora é lido como 00:00 do dia, ou
+seja, verificado hoje exibe até 12:00 de amanhã no relógio do
+visitante). O conector (`server/services/connector.ts`) segue a mesma
+regra. Nunca afrouxar sem a aprovação do dono.

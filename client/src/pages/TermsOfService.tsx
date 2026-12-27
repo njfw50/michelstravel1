@@ -157,7 +157,7 @@ export default function TermsOfService() {
           <div className="mt-4 font-bold text-slate-200 space-y-1">
             <p className="text-blue-400 uppercase tracking-widest text-[10px] mb-2 font-black">Escritório Central</p>
             <p className="text-lg">Michels Travel</p>
-            <p className="text-sm font-medium text-slate-400">contact@michelstravel.agency</p>
+            <p className="text-sm font-medium text-slate-400">contato@michelstravel.com</p>
             <p className="text-sm font-medium text-slate-400">+1 (862) 350-1161</p>
             <p className="text-sm font-medium text-slate-400">New Jersey, USA</p>
           </div>
