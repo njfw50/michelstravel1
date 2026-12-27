@@ -37,6 +37,10 @@
       "new_sqlite_classes": ["MichelsTravelContainerV2"]
     }
   ],
+  // CAUSA RAIZ 27/dez/2026: a imagem do preview estava FIXADA numa
+  // imagem de registry de 22/dez (e34e92c-preview); todo build Ready
+  // servia o container antigo (sem marcador, blog 0, busca desalinhada).
+  // Preview agora constroi do Dockerfile do proprio commit, igual producao.
   // Previews (Workers Builds): sem este bloco o `npx wrangler preview`
   // falha ("needs a `previews` block") — foi a causa do build 5b970bd8.
   // Cada Preview ganha namespace de Durable Object + app de Container
@@ -45,12 +49,12 @@
     "vars": {
       "NODE_ENV": "preview",
       "PORT": "5000",
-      "APP_URL": "https://redesign-2027-michelstravel1.njfw50.workers.dev"
+      "APP_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev"
     },
     "containers": [
       {
         "class_name": "MichelsTravelContainer",
-        "image": "registry.cloudflare.com/09abf906554b2dfdd8426697485e5cfe/michelstravel1:e34e92c-preview",
+        "image": "./Dockerfile",
         "instance_type": "standard-1"
       }
     ],
