@@ -52,9 +52,10 @@
       "APP_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev",
       // 27/dez/2026: vars nao-secretas do preview vivem AQUI (wrangler
       // preview usa este arquivo como fonte; var salva so no dashboard
-      // Previews Base nao chega ao preview ativo). GOOGLE_CLIENT_ID e
-      // GOOGLE_CLIENT_SECRET vao nas Settings DO PREVIEW da branch
-      // (segredo nunca no repo; Base so vale p/ preview novo).
+      // e sobrescrita no redeploy; Previews Base so vale p/ preview novo).
+      // GOOGLE_CLIENT_SECRET vai como Secret nas Settings DO PREVIEW da
+      // branch (segredo nunca no repo).
+      "GOOGLE_CLIENT_ID": "720764548335-q6oqs7vo1v9m4vn5gst952sja724hdgc.apps.googleusercontent.com",
       "GOOGLE_CALLBACK_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev/api/auth/google/callback"
     },
     "containers": [

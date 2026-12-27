@@ -142,3 +142,27 @@ aqui é produção e nada cobra real.
    puro) em cada deployment onde ainda existir.
 3. Na virada para produção real (ordem separada): conjunto live da
    tabela + gate de comissão (`docs/nuitee-comissao-gate.md`).
+
+## Google no preview — mecanismo que sobrevive a redeploy (27/dez/2026)
+
+Defeito recorrente provado 27/dez/2026: `/api/auth/providers` voltou
+`google:false` após deploys do dia, mesmo com ID/secret salvos nas
+Settings do preview da branch. Causa: `wrangler preview` usa o
+`wrangler.jsonc` da branch como fonte de verdade — variável comum
+salva só no dashboard é sobrescrita no redeploy; e secret salvo na
+Previews Base só vale para previews novos.
+
+Regra definitiva (doc Cloudflare Workers Previews/Configuration):
+1. Não-secretos (`GOOGLE_CLIENT_ID`, `GOOGLE_CALLBACK_URL`) vivem em
+   `previews.vars` do `wrangler.jsonc`. Callback já está lá; o ID
+   entra no mesmo bloco assim que copiado da tela do Google Cloud
+   (client "Michels Travel preview") — ID não é segredo.
+2. Secret (`GOOGLE_CLIENT_SECRET`) nunca no repo: gravar como secret
+   DO PREVIEW, que sobrevive a redeploy:
+   `npx wrangler preview secret put GOOGLE_CLIENT_SECRET --name redesign-2027-fase0`
+   (valor digitado/colado no prompt seguro, nunca em chat/log).
+   Para previews futuros: `npx wrangler preview base-config secret put GOOGLE_CLIENT_SECRET`.
+3. Prova obrigatória após gravar: redeploy de teste do preview e
+   `GET /api/auth/providers` → `{"email":true,"google":true}`.
+   Se voltar `google:false`, o secret não foi gravado como secret do
+   preview (foi variável de dashboard ou Base) — repetir o passo 2.
