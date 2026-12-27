@@ -17,24 +17,7 @@ export const errorSchemas = {
   }),
 };
 
-export const api = {
-  flights: {
-    search: {
-      method: 'GET' as const,
-      path: '/api/flights/search' as const,
-      input: z.object({
-        origin: z.string(),
-        destination: z.string(),
-        date: z.string(),
-        returnDate: z.string().optional(),
-        passengers: z.string().optional(),
-        adults: z.string().optional(),
-        children: z.string().optional(),
-        infants: z.string().optional(),
-        cabinClass: z.string().optional(),
-      }),
-      responses: {
-        200: z.array(z.object({
+const flightOfferSchema = z.object({
           id: z.string(),
           airline: z.string(),
           flightNumber: z.string(),
@@ -102,7 +85,38 @@ export const api = {
               penaltyCurrency: z.string().optional(),
             }).nullable().optional(),
           }).nullable().optional(),
-        })),
+});
+
+const flightSearchResultSchema = z.object({
+  status: z.enum(["ok", "no_offers", "invalid_query", "provider_error"]),
+  offers: z.array(flightOfferSchema),
+  offerRequestId: z.string().nullable(),
+  liveMode: z.boolean(),
+  code: z.string().optional(),
+  field: z.string().optional(),
+  message: z.string().optional(),
+  retryable: z.boolean().optional(),
+  requestId: z.string().optional(),
+});
+
+export const api = {
+  flights: {
+    search: {
+      method: 'GET' as const,
+      path: '/api/flights/search' as const,
+      input: z.object({
+        origin: z.string(),
+        destination: z.string(),
+        date: z.string(),
+        returnDate: z.string().optional(),
+        passengers: z.string().optional(),
+        adults: z.string().optional(),
+        children: z.string().optional(),
+        infants: z.string().optional(),
+        cabinClass: z.string().optional(),
+      }),
+      responses: {
+        200: flightSearchResultSchema,
         400: errorSchemas.validation,
       },
     },

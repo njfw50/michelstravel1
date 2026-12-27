@@ -14,7 +14,7 @@ interface SEOProps {
   structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const BASE_URL = "https://www.michelstravel.agency";
+const BASE_URL = "https://www.michelstravel.com";
 const SITE_NAME = "Michels Travel";
 const DEFAULT_IMAGE = `${BASE_URL}/images/og-share-card.png`;
 const DEFAULT_IMAGE_ALT =

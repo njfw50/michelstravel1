@@ -63,13 +63,13 @@ export default function Insurance() {
         path="/insurance"
       />
 
-      <section className="relative pt-20 pb-32 overflow-hidden bg-slate-50/50">
+      <section className="relative pt-8 pb-12 md:pt-12 md:pb-16 overflow-hidden bg-slate-50/50">
         <div className="absolute top-0 right-0 w-1/2 h-full bg-blue-600/5 rounded-bl-[200px] pointer-events-none" />
         <div className="container mx-auto px-4 relative z-10">
           <div className="max-w-4xl">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
               <Badge className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-6">Michels Protection</Badge>
-              <h1 className="text-4xl md:text-6xl font-display font-black text-slate-950 tracking-tighter uppercase leading-[0.9] mb-8">
+              <h1 className="text-2xl sm:text-3xl md:text-5xl font-display font-black text-slate-950 tracking-tight uppercase leading-[1.05] mb-4">
                 Viaje com a mente <br />
                 <span className="text-blue-600">Totalmente Tranquila</span>
               </h1>
@@ -91,7 +91,7 @@ export default function Insurance() {
         </div>
       </section>
 
-      <section className="py-24">
+      <section className="py-10 md:py-14">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="text-center mb-16">
              <h2 className="text-3xl font-black text-slate-950 uppercase tracking-tighter mb-4">Coberturas Essenciais</h2>
@@ -120,7 +120,7 @@ export default function Insurance() {
         </div>
       </section>
 
-      <section className="py-24 bg-slate-950 text-white overflow-hidden">
+      <section className="py-10 md:py-14 bg-slate-950 text-white overflow-hidden">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
              <div>

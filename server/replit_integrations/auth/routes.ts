@@ -2,7 +2,8 @@ import type { Express } from "express";
 import passport from "passport";
 import bcrypt from "bcryptjs";
 import { authStorage } from "./storage";
-import { isAuthenticated, isGitHubAuthConfigured } from "./replitAuth";
+import { isAuthenticated, isGitHubAuthConfigured, isGoogleAuthConfigured } from "./replitAuth";
+import { randomBytes, timingSafeEqual } from "crypto";
 import { db } from "../../db";
 import { users } from "@shared/models/auth";
 import { eq } from "drizzle-orm";
@@ -143,6 +144,104 @@ export function registerAuthRoutes(app: Express): void {
         return res.redirect("/");
       });
     })(req, res, next);
+  });
+
+  // ── GET /api/auth/providers ────────────────────────────────
+  // O diálogo só mostra botão de provedor configurado de verdade
+  // (fail-closed: sem credencial nos secrets, sem botão morto).
+  app.get("/api/auth/providers", (_req, res) => {
+    res.json({ email: true, google: isGoogleAuthConfigured() });
+  });
+
+  // ── GET /api/auth/google ───────────────────────────────────
+  app.get("/api/auth/google", (req: any, res) => {
+    if (!isGoogleAuthConfigured()) {
+      return res.redirect(loginRedirect("google_not_configured"));
+    }
+    const state = randomBytes(24).toString("hex");
+    req.session.googleOAuthState = state;
+    const params = new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      redirect_uri: process.env.GOOGLE_CALLBACK_URL!,
+      response_type: "code",
+      scope: "openid email profile",
+      state,
+      prompt: "select_account",
+    });
+    return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  });
+
+  // ── GET /api/auth/google/callback ──────────────────────────
+  app.get("/api/auth/google/callback", async (req: any, res) => {
+    if (!isGoogleAuthConfigured()) {
+      return res.redirect(loginRedirect("google_not_configured"));
+    }
+    try {
+      const expected = String(req.session.googleOAuthState || "");
+      const received = String(req.query.state || "");
+      delete req.session.googleOAuthState;
+      const stateOk =
+        expected.length > 0 &&
+        expected.length === received.length &&
+        timingSafeEqual(Buffer.from(expected), Buffer.from(received));
+      const code = typeof req.query.code === "string" ? req.query.code : "";
+      if (!stateOk || !code) {
+        return res.redirect(loginRedirect("google_oauth_failed"));
+      }
+
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: process.env.GOOGLE_CLIENT_ID!,
+          client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+          redirect_uri: process.env.GOOGLE_CALLBACK_URL!,
+          grant_type: "authorization_code",
+        }),
+      });
+      if (!tokenRes.ok) return res.redirect(loginRedirect("google_oauth_failed"));
+      const tokens = (await tokenRes.json()) as { access_token?: string };
+      if (!tokens.access_token) return res.redirect(loginRedirect("google_oauth_failed"));
+
+      const profileRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+        headers: { Authorization: `Bearer ${tokens.access_token}` },
+      });
+      if (!profileRes.ok) return res.redirect(loginRedirect("google_oauth_failed"));
+      const profile = (await profileRes.json()) as {
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+        picture?: string;
+      };
+      // Só e-mail verificado pelo Google entra/vincula conta.
+      if (!profile.email || profile.email_verified !== true) {
+        return res.redirect(loginRedirect("google_email_required"));
+      }
+      const email = profile.email.toLowerCase();
+
+      const [existing] = await db.select().from(users).where(eq(users.email, email));
+      const user =
+        existing ||
+        (
+          await db
+            .insert(users)
+            .values({
+              email,
+              displayName: profile.name || null,
+              profileImageUrl: profile.picture || null,
+            } as typeof users.$inferInsert)
+            .returning()
+        )[0];
+
+      return req.login(user, (err: unknown) => {
+        if (err) return res.redirect(loginRedirect("google_oauth_failed"));
+        return res.redirect("/");
+      });
+    } catch (error) {
+      console.error("Google auth error:", error);
+      return res.redirect(loginRedirect("google_oauth_failed"));
+    }
   });
 
   // ── GET /api/logout ────────────────────────────────────────

@@ -64,6 +64,18 @@ function getGitHubProfileImage(profile: GitHubProfile): string | null {
   return photo || null;
 }
 
+/* Google OAuth (lote 26/dez/2026): nunca foi ligado. Código pronto
+   atrás de flag de configuração — sem as três variáveis nos
+   secrets (tela segura, nunca pelo chat), a rota responde
+   "não configurado" e o botão nem aparece no diálogo. */
+export function isGoogleAuthConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID &&
+      process.env.GOOGLE_CLIENT_SECRET &&
+      process.env.GOOGLE_CALLBACK_URL
+  );
+}
+
 export function isGitHubAuthConfigured(): boolean {
   return Boolean(
     process.env.GITHUB_CLIENT_ID &&
@@ -145,7 +157,7 @@ if (isGitHubAuthConfigured()) {
         clientSecret: process.env.GITHUB_CLIENT_SECRET!,
         callbackURL: process.env.GITHUB_CALLBACK_URL!,
         scope: ["user:email"],
-        userAgent: "www.michelstravel.agency",
+        userAgent: "www.michelstravel.com",
         allRawEmails: true,
       },
       async (

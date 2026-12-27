@@ -303,7 +303,7 @@ export function SeniorCareDesk() {
                   <div className="flex-1 space-y-1.5">
                     <div className="flex justify-between items-center px-1">
                       <span className={`text-[10px] font-black uppercase tracking-widest ${log.role === 'mia_voice' ? 'text-indigo-400' : 'text-slate-500'}`}>
-                        {log.role === 'mia_voice' ? "MIA ANALYTICS" : (log.customerName || "VIRTUAL AGENT")}
+                        {log.role === 'mia_voice' ? "ASSISTENTE DE VOZ" : (log.customerName || "VIRTUAL AGENT")}
                       </span>
                       <span className="text-[10px] font-bold text-slate-600 font-mono">{timeSince(log.createdAt)}</span>
                     </div>

@@ -108,6 +108,14 @@ function includesAny(text: string, keywords: string[]): boolean {
   return keywords.some((keyword) => text.includes(keyword));
 }
 
+/* Palavra inteira: "3 personas" (passageiros em ES) NÃO é pedido de
+   atendente — o substring "persona" escalava a conversa à toa. */
+function includesWord(text: string, keywords: string[]): boolean {
+  return keywords.some((keyword) =>
+    new RegExp(`(^|[^a-z])${keyword}([^a-z]|$)`).test(text),
+  );
+}
+
 function formatDateForSummary(date: string, language: SupportedChatLanguage): string {
   try {
     const parsed = new Date(`${date}T12:00:00Z`);
@@ -197,14 +205,14 @@ function extractAirports(content: string): { origin?: string; destination?: stri
 }
 
 function extractAdults(content: string): string {
-  const match = content.match(/\b(\d+)\s*(adult|adults|adulto|adultos|pasajero|pasajeros|passenger|passengers)\b/i);
+  const match = content.match(/\b(\d+)\s*(adult|adults|adulto|adultos|pasajero|pasajeros|passenger|passengers|passageiro|passageiros|pessoa|pessoas|persona|personas|people|traveler|travelers|viajante|viajantes|viajero|viajeros)\b/i);
   return match?.[1] || "1";
 }
 
 function extractCabinClass(content: string): "economy" | "premium_economy" | "business" | "first" {
   const normalized = stripAccents(content).toLowerCase();
-  if (normalized.includes("first")) return "first";
-  if (normalized.includes("business") || normalized.includes("executiva")) return "business";
+  if (normalized.includes("first") || normalized.includes("primeira classe") || normalized.includes("primera clase")) return "first";
+  if (normalized.includes("business") || normalized.includes("executiva") || normalized.includes("ejecutiva")) return "business";
   if (normalized.includes("premium")) return "premium_economy";
   return "economy";
 }
@@ -228,7 +236,7 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
   const language = normalizeChatLanguage(languageInput);
   const normalized = stripAccents(content).toLowerCase();
 
-  if (includesAny(normalized, HUMAN_KEYWORDS)) {
+  if (includesWord(normalized, HUMAN_KEYWORDS)) {
     return { message: buildHumanEscalation(language), escalate: true };
   }
 
@@ -237,10 +245,10 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
       escalate: false,
       message:
         language === "en"
-          ? "I can help with flight searches. Use the search bar on the homepage, or switch on Agent Mode and send a structured request like: GRU to MCO on 2026-06-15."
+          ? "I can help with flight searches. Use the search bar on the homepage, or tell me here where you leave from, where you are going, and the date — for example: São Paulo to Orlando on June 15, 2026, for 2 adults."
           : language === "es"
-            ? "Puedo ayudarte con la búsqueda de vuelos. Usa el buscador de la página principal, o activa el Modo Agente y envía una solicitud estructurada como: GRU a MCO el 2026-06-15."
-            : "Posso ajudar com a busca de voos. Use a busca da página inicial, ou ative o Modo Agente e envie uma solicitação estruturada como: GRU para MCO em 2026-06-15.",
+            ? "Puedo ayudarte con la búsqueda de vuelos. Usa el buscador de la página principal, o dime aquí desde dónde sales, adónde vas y la fecha — por ejemplo: São Paulo a Orlando el 15 de junio de 2026, para 2 adultos."
+            : "Posso ajudar com a busca de voos. Use a busca da página inicial, ou me diga aqui de onde você sai, para onde vai e a data — por exemplo: São Paulo para Orlando em 15 de junho de 2026, para 2 adultos.",
     };
   }
 
@@ -273,10 +281,10 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
       escalate: false,
       message:
         language === "en"
-          ? "For booking changes, cancellations, refunds, or ticket checks, use the My Trips page. If you already have your MT reference and email, Agent Mode can help look it up, or I can connect you with a human agent."
+          ? "For booking changes, cancellations, refunds, or ticket checks, use the My Trips page. If you already have your booking code (it starts with MT-) and email, send them here and I can look it up, or I can connect you with a human agent."
           : language === "es"
-            ? "Para cambios, cancelaciones, reembolsos o consulta de boleto, usa la página Mis Viajes. Si ya tienes tu referencia MT y el correo, el Modo Agente puede ayudarte a consultarlo, o puedo conectarte con un agente humano."
-            : "Para alterações, cancelamentos, reembolsos ou consulta de bilhete, use a página Minhas Viagens. Se você já tiver a referência MT e o e-mail, o Modo Agente pode ajudar a consultar, ou posso te conectar com um atendente humano.",
+            ? "Para cambios, cancelaciones, reembolsos o consulta de boleto, usa la página Mis Viajes. Si ya tienes tu código de reserva (empieza con MT-) y el correo, envíalos aquí y puedo consultarlo, o puedo conectarte con un agente humano."
+            : "Para alterações, cancelamentos, reembolsos ou consulta de bilhete, use a página Minhas Viagens. Se você já tiver o código da reserva (começa com MT-) e o e-mail, envie aqui que eu consulto, ou posso te conectar com um atendente humano.",
     };
   }
 
@@ -284,10 +292,10 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
     escalate: false,
     message:
       language === "en"
-        ? "I can help with flight search, booking questions, baggage, payments, and connecting you with a human agent. If you want automatic search help, turn on Agent Mode and send: origin, destination, and date."
+        ? "I can help with flight search, booking questions, baggage, payments, and connecting you with a human agent. To search here, tell me where you leave from, where you are going, and the date."
         : language === "es"
-          ? "Puedo ayudarte con búsqueda de vuelos, reservas, equipaje, pagos y conexión con un agente humano. Si quieres ayuda automática para buscar, activa el Modo Agente y envía: origen, destino y fecha."
-          : "Posso ajudar com busca de voos, reservas, bagagem, pagamentos e conexão com um atendente humano. Se quiser ajuda automática para pesquisar, ative o Modo Agente e envie: origem, destino e data.",
+          ? "Puedo ayudarte con búsqueda de vuelos, reservas, equipaje, pagos y conexión con un agente humano. Para buscar aquí, dime desde dónde sales, adónde vas y la fecha."
+          : "Posso ajudar com busca de voos, reservas, bagagem, pagamentos e conexão com um atendente humano. Para pesquisar aqui, me diga de onde você sai, para onde vai e a data.",
   };
 }
 
@@ -295,7 +303,7 @@ export function parseAgentFallbackRequest(content: string, languageInput?: strin
   const language = normalizeChatLanguage(languageInput);
   const normalized = stripAccents(content).toLowerCase();
 
-  if (includesAny(normalized, HUMAN_KEYWORDS)) {
+  if (includesWord(normalized, HUMAN_KEYWORDS)) {
     return { type: "escalate", message: buildHumanEscalation(language) };
   }
 
@@ -346,10 +354,10 @@ export function parseAgentFallbackRequest(content: string, languageInput?: strin
       type: "reply",
       message:
         language === "en"
-          ? "For Agent Mode without an external AI key, send your request in a structured way. Example: GRU to MCO on 2026-06-15 for 2 adults."
+          ? "To search here, tell me where you leave from, where you are going, and the date. Example: São Paulo to Orlando on June 15, 2026, for 2 adults. I will confirm the details with you before searching."
           : language === "es"
-            ? "Para usar el Modo Agente sin una IA externa, envía la solicitud de forma estructurada. Ejemplo: GRU a MCO el 2026-06-15 para 2 adultos."
-            : "Para usar o Modo Agente sem uma IA externa, envie a solicitação de forma estruturada. Exemplo: GRU para MCO em 2026-06-15 para 2 adultos.",
+            ? "Para buscar aquí, dime desde dónde sales, adónde vas y la fecha. Ejemplo: São Paulo a Orlando el 15 de junio de 2026, para 2 adultos. Confirmo los datos contigo antes de buscar."
+            : "Para pesquisar aqui, me diga de onde você sai, para onde vai e a data. Exemplo: São Paulo para Orlando em 15 de junho de 2026, para 2 adultos. Confirmo os dados com você antes de buscar.",
     };
   }
 
@@ -359,14 +367,29 @@ export function parseAgentFallbackRequest(content: string, languageInput?: strin
   };
 }
 
+const CABIN_LABELS: Record<SupportedChatLanguage, Record<string, string>> = {
+  pt: { economy: "econômica", premium_economy: "econômica premium", business: "executiva", first: "primeira classe" },
+  en: { economy: "economy", premium_economy: "premium economy", business: "business", first: "first class" },
+  es: { economy: "económica", premium_economy: "económica premium", business: "ejecutiva", first: "primera clase" },
+};
+
 export function buildAgentSearchSummary(
   languageInput: string | null | undefined,
   flights: Array<{ price: number; currency: string }>,
   origin: string,
   destination: string,
   date: string,
+  cabinClass?: string | null,
 ): string {
   const language = normalizeChatLanguage(languageInput);
+  const cabinLabel = cabinClass ? CABIN_LABELS[language][cabinClass] : undefined;
+  const cabinSuffix = cabinLabel
+    ? language === "en"
+      ? ` in ${cabinLabel} class`
+      : language === "es"
+        ? ` en clase ${cabinLabel}`
+        : ` na classe ${cabinLabel}`
+    : "";
 
   if (flights.length === 0) {
     if (language === "en") {
@@ -383,12 +406,12 @@ export function buildAgentSearchSummary(
   const currency = flights[0].currency;
 
   if (language === "en") {
-    return `I found ${flights.length} options from ${origin} to ${destination} for ${formatDateForSummary(date, language)}. Prices currently range from ${currency} ${minPrice.toFixed(2)} to ${currency} ${maxPrice.toFixed(2)}. You can click Book on any result below.`;
+    return `I found ${flights.length} options from ${origin} to ${destination} for ${formatDateForSummary(date, language)}${cabinSuffix}. Prices currently range from ${currency} ${minPrice.toFixed(2)} to ${currency} ${maxPrice.toFixed(2)}. You can click Book on any result below.`;
   }
   if (language === "es") {
-    return `Encontré ${flights.length} opciones de ${origin} a ${destination} para ${formatDateForSummary(date, language)}. Los precios ahora van de ${currency} ${minPrice.toFixed(2)} a ${currency} ${maxPrice.toFixed(2)}. Puedes hacer clic en Reservar en cualquiera de los resultados abajo.`;
+    return `Encontré ${flights.length} opciones de ${origin} a ${destination} para ${formatDateForSummary(date, language)}${cabinSuffix}. Los precios ahora van de ${currency} ${minPrice.toFixed(2)} a ${currency} ${maxPrice.toFixed(2)}. Puedes hacer clic en Reservar en cualquiera de los resultados abajo.`;
   }
-  return `Encontrei ${flights.length} opções de ${origin} para ${destination} em ${formatDateForSummary(date, language)}. Os preços neste momento vão de ${currency} ${minPrice.toFixed(2)} até ${currency} ${maxPrice.toFixed(2)}. Você pode clicar em Reservar em qualquer resultado abaixo.`;
+  return `Encontrei ${flights.length} opções de ${origin} para ${destination} em ${formatDateForSummary(date, language)}${cabinSuffix}. Os preços neste momento vão de ${currency} ${minPrice.toFixed(2)} até ${currency} ${maxPrice.toFixed(2)}. Você pode clicar em Reservar em qualquer resultado abaixo.`;
 }
 
 export function buildAgentLookupSummary(languageInput: string | null | undefined, booking: BookingSummaryInput): string {

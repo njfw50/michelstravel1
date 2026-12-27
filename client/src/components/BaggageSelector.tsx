@@ -141,7 +141,34 @@ export default function BaggageSelector({
     return t("baggage.checked");
   };
 
-  const totalIncluded = includedBaggage.reduce((sum, b) => sum + b.quantity, 0);
+  /* Rodada 9 (higiene): o selo do cabeçalho SOMAVA bagagem de mão +
+     despachada — uma oferta só com bagagem de mão exibia "1 BAG(S)
+     INCLUDED" enquanto o corpo dizia "mala despachada não
+     identificada nesta oferta". O selo agora reflete SÓ a mala
+     despachada (mesma classificação do BaggageInformationHub: tudo
+     que não é carry_on conta como despachada). Sem mala despachada,
+     o selo diz isso — nunca afirma o que a oferta não tem. */
+  const checkedIncluded = includedBaggage
+    .filter((b) => b.type !== "carry_on")
+    .reduce((sum, b) => sum + b.quantity, 0);
+  const checkedBadgeLabel =
+    language === "en"
+      ? checkedIncluded === 1
+        ? "1 checked bag included"
+        : checkedIncluded > 1
+          ? `${checkedIncluded} checked bags included`
+          : "No checked bag included"
+      : language === "es"
+        ? checkedIncluded === 1
+          ? "1 maleta facturada incluida"
+          : checkedIncluded > 1
+            ? `${checkedIncluded} maletas facturadas incluidas`
+            : "Sin maleta facturada incluida"
+        : checkedIncluded === 1
+          ? "1 mala despachada incluída"
+          : checkedIncluded > 1
+            ? `${checkedIncluded} malas despachadas incluídas`
+            : "Nenhuma mala despachada incluída";
   const getEligiblePassengerIndexes = (service: BaggageService) => {
     if (!service.passengerIds?.length) {
       return Array.from({ length: passengerCount }, (_, index) => index);
@@ -210,12 +237,16 @@ export default function BaggageSelector({
              </div>
           </div>
         </div>
-        {totalIncluded > 0 && (
-          <Badge className="h-10 px-4 rounded-xl bg-emerald-500/10 text-emerald-300 border-emerald-500/20 text-xs font-black uppercase tracking-widest no-default-active-elevate">
-            <Check className="h-4 w-4 mr-2" />
-            {tReplace("baggage.bags_included", { count: totalIncluded })}
-          </Badge>
-        )}
+        <Badge
+          className={
+            checkedIncluded > 0
+              ? "h-10 px-4 rounded-xl bg-emerald-500/10 text-emerald-300 border-emerald-500/20 text-xs font-black uppercase tracking-widest no-default-active-elevate"
+              : "h-10 px-4 rounded-xl bg-white/5 text-slate-400 border-white/10 text-xs font-black uppercase tracking-widest no-default-active-elevate"
+          }
+        >
+          {checkedIncluded > 0 ? <Check className="h-4 w-4 mr-2" /> : <Luggage className="h-4 w-4 mr-2" />}
+          {checkedBadgeLabel}
+        </Badge>
       </div>
 
       <div className="relative space-y-8">

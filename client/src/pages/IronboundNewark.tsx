@@ -94,7 +94,7 @@ export default function IronboundNewark() {
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: "Agência de Viagens em Ironbound, Newark | Michels Travel",
-      url: "https://www.michelstravel.agency/agencia-de-viagens-ironbound-newark",
+      url: "https://www.michelstravel.com/agencia-de-viagens-ironbound-newark",
       description:
         "Página local da Michels Travel para clientes de Ironbound e Newark que buscam passagens aéreas, voos para o Brasil e atendimento humano em português.",
       about: {
@@ -107,7 +107,7 @@ export default function IronboundNewark() {
       "@type": "Service",
       serviceType: "Agência de viagens e passagens aéreas em Ironbound, Newark",
       name: "Michels Travel | Atendimento local para Ironbound, Newark",
-      url: "https://www.michelstravel.agency/agencia-de-viagens-ironbound-newark",
+      url: "https://www.michelstravel.com/agencia-de-viagens-ironbound-newark",
       areaServed: [
         { "@type": "Place", name: "Ironbound, Newark, NJ" },
         { "@type": "City", name: "Newark" },
@@ -116,7 +116,7 @@ export default function IronboundNewark() {
       provider: {
         "@type": "TravelAgency",
         name: "Michels Travel",
-        url: "https://www.michelstravel.agency",
+        url: "https://www.michelstravel.com",
         telephone: AGENCY_PHONE_TEL,
         email: "contact@michelstravel.agency",
         availableLanguage: ["Portuguese", "English", "Spanish"],
@@ -142,13 +142,13 @@ export default function IronboundNewark() {
           "@type": "ListItem",
           position: 1,
           name: "Home",
-          item: "https://www.michelstravel.agency/",
+          item: "https://www.michelstravel.com/",
         },
         {
           "@type": "ListItem",
           position: 2,
           name: "Agência de viagens em Ironbound, Newark",
-          item: "https://www.michelstravel.agency/agencia-de-viagens-ironbound-newark",
+          item: "https://www.michelstravel.com/agencia-de-viagens-ironbound-newark",
         },
       ],
     },

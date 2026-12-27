@@ -24,6 +24,11 @@ type CopySet = {
   select: string;
   outbound: string;
   inbound: string;
+  connectionIn: string;
+  connectionsLabel: string;
+  bagChecked: string;
+  bagCarry: string;
+  bagLight: string;
 };
 
 const COPY: Record<"pt" | "en" | "es", CopySet> = {
@@ -42,6 +47,11 @@ const COPY: Record<"pt" | "en" | "es", CopySet> = {
     select: "Selecionar este voo",
     outbound: "Voo de ida",
     inbound: "Voo de volta",
+    connectionIn: "Conexão em:",
+    connectionsLabel: "Conexões",
+    bagChecked: "Mala despachada incluida",
+    bagCarry: "Leva bagagem de mao",
+    bagLight: "Bagagem enxuta",
   },
   en: {
     comfort: "Calmest option",
@@ -58,6 +68,11 @@ const COPY: Record<"pt" | "en" | "es", CopySet> = {
     select: "Choose this flight",
     outbound: "Outbound",
     inbound: "Return",
+    connectionIn: "Connection in:",
+    connectionsLabel: "Connections",
+    bagChecked: "Checked bag included",
+    bagCarry: "Carry-on included",
+    bagLight: "Light baggage",
   },
   es: {
     comfort: "Mas tranquilo para viajar",
@@ -74,6 +89,11 @@ const COPY: Record<"pt" | "en" | "es", CopySet> = {
     select: "Elegir este vuelo",
     outbound: "Ida",
     inbound: "Vuelta",
+    connectionIn: "Conexión en:",
+    connectionsLabel: "Conexiones",
+    bagChecked: "Maleta facturada incluida",
+    bagCarry: "Lleva equipaje de mano",
+    bagLight: "Equipaje ligero",
   },
 };
 
@@ -249,7 +269,7 @@ export default function SeniorFlightOptionCard({
                       {/* Show connection cities if any */}
                       {connectionCities.length > 0 && (
                         <div className="mt-1 text-[12px] text-blue-700 font-bold">
-                          Conexão em: <span className="text-slate-900">{connectionCities.join(", ")}</span>
+                          {copy.connectionIn} <span className="text-slate-900">{connectionCities.join(", ")}</span>
                         </div>
                       )}
                     </div>
@@ -276,7 +296,7 @@ export default function SeniorFlightOptionCard({
               <p className="mt-2 text-2xl font-extrabold text-slate-950">{parseMinutes(insight.totalDurationMinutes)}</p>
             </div>
             <div className="rounded-[24px] border border-slate-200 bg-white px-4 py-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Conexoes</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{copy.connectionsLabel}</p>
               <p className="mt-2 text-2xl font-extrabold text-slate-950">
                 {insight.totalStops === 0 ? copy.direct : copy.stops(insight.totalStops)}
               </p>
@@ -299,7 +319,7 @@ export default function SeniorFlightOptionCard({
               <div className="flex items-center gap-2">
                 <ShoppingBag className="h-4 w-4 text-slate-500" />
                 <p className="text-sm font-semibold text-slate-700">
-                  {insight.hasCheckedBag ? "Mala despachada incluida" : insight.hasCarryOn ? "Leva bagagem de mao" : "Bagagem enxuta"}
+                  {insight.hasCheckedBag ? copy.bagChecked : insight.hasCarryOn ? copy.bagCarry : copy.bagLight}
                 </p>
               </div>
             </div>

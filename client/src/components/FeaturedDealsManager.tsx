@@ -36,6 +36,10 @@ export function FeaturedDealsManager() {
     headline: "",
     description: "",
     imageUrl: "",
+    /* Rodada 9: companhia aérea e data de volta fazem parte do dado
+       da oferta — sem volta, o card da home mostra "só ida". */
+    airline: "",
+    returnDate: "",
     isActive: true
   });
 
@@ -50,6 +54,8 @@ export function FeaturedDealsManager() {
       headline: "",
       description: "",
       imageUrl: "",
+      airline: "",
+      returnDate: "",
       isActive: true
     });
     setEditingId(null);
@@ -59,7 +65,9 @@ export function FeaturedDealsManager() {
   const handleEdit = (deal: any) => {
     setForm({
       ...deal,
-      price: String(deal.price)
+      price: String(deal.price),
+      airline: deal.airline || "",
+      returnDate: deal.returnDate || "",
     });
     setEditingId(deal.id);
     setIsEditing(true);
@@ -67,11 +75,18 @@ export function FeaturedDealsManager() {
 
   const handleSave = async () => {
     try {
+      // Vazio = sem volta (só ida) / sem companhia informada: null,
+      // nunca string vazia — o card decide o rótulo por esse dado.
+      const payload = {
+        ...form,
+        airline: (form.airline || "").trim() || null,
+        returnDate: form.returnDate || null,
+      };
       if (editingId) {
-        await updateDeal.mutateAsync({ id: editingId, data: form });
+        await updateDeal.mutateAsync({ id: editingId, data: payload });
         toast({ title: "Oferta Atualizada", description: "As alterações foram salvas com sucesso." });
       } else {
-        await createDeal.mutateAsync(form);
+        await createDeal.mutateAsync(payload);
         toast({ title: "Oferta Criada", description: "A nova promoção já está disponível na home." });
       }
       resetForm();
@@ -147,7 +162,19 @@ export function FeaturedDealsManager() {
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Imagem (URL Unsplash)</Label>
                 <Input value={form.imageUrl} onChange={(e) => setForm({...form, imageUrl: e.target.value})} className="bg-slate-950/60 border-white/5 rounded-xl h-12" placeholder="https://images.unsplash.com/..." />
               </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Companhia aérea</Label>
+                <Input value={form.airline} onChange={(e) => setForm({...form, airline: e.target.value})} className="bg-slate-950/60 border-white/5 rounded-xl h-12" placeholder="United" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Data de volta (vazio = só ida)</Label>
+                <Input type="date" value={form.returnDate} onChange={(e) => setForm({...form, returnDate: e.target.value})} className="bg-slate-950/60 border-white/5 rounded-xl h-12" />
+              </div>
             </div>
+
+            <p className="text-[11px] font-bold text-slate-500 leading-relaxed">
+              O card da home mostra o preço como "a partir de" e, sem data de volta, com o selo "só ida" — o preço nunca muda aqui, só o rótulo fica honesto.
+            </p>
 
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Headline Chamativo</Label>
@@ -174,7 +201,7 @@ export function FeaturedDealsManager() {
             deals.map((deal: any) => (
               <div key={deal.id} className="group relative rounded-[28px] border border-white/5 bg-white/5 overflow-hidden hover:border-indigo-500/30 transition-all duration-500">
                 <div className="h-32 w-full relative overflow-hidden">
-                  <img src={deal.imageUrl || "https://images.unsplash.com/photo-1436491865332-7a61a109c0f2?auto=format&fit=crop&q=80&w=800"} className="w-full h-full object-cover opacity-40 group-hover:scale-110 transition-transform duration-700" alt="" />
+                  <img src={deal.imageUrl || "/images/hero-jet-sunset.jpg"} className="w-full h-full object-cover opacity-40 group-hover:scale-110 transition-transform duration-700" alt="" />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 to-transparent" />
                   <Badge className="absolute top-4 right-4 bg-indigo-600/80 backdrop-blur-md border-white/10 font-black text-[10px]">
                     {deal.origin} → {deal.destination}
@@ -182,9 +209,11 @@ export function FeaturedDealsManager() {
                 </div>
                 <div className="p-6">
                   <h4 className="text-white font-bold text-lg mb-1 truncate">{deal.headline || "Oferta sem Título"}</h4>
-                  <div className="flex items-center gap-4 text-[11px] font-bold text-slate-500 uppercase tracking-tight mb-4">
+                  <div className="flex items-center gap-4 text-[11px] font-bold text-slate-500 uppercase tracking-tight mb-4 flex-wrap">
                     <span className="flex items-center gap-1"><MapPin className="h-3 w-3 text-indigo-400" /> {deal.destinationCity}</span>
                     <span className="flex items-center gap-1"><DollarSign className="h-3 w-3 text-emerald-400" /> ${deal.price}</span>
+                    {deal.airline && <span>{deal.airline}</span>}
+                    <span className="text-indigo-300">{deal.returnDate ? "Ida e volta" : "Só ida"}</span>
                   </div>
                   <div className="flex gap-2 border-t border-white/5 pt-4">
                     <Button variant="ghost" size="sm" onClick={() => handleEdit(deal)} className="flex-1 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-indigo-300 font-bold text-[10px] uppercase gap-2">

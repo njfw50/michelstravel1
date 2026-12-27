@@ -81,12 +81,12 @@ export function SocialStudio() {
       
       toast({
         title: `Conteúdo ${activeMode === "copy" ? "de Legenda" : "do Banner"} Pronto`,
-        description: "A Mia refinou os detalhes e regras com precisão.",
+        description: "A IA refinou os detalhes e regras com precisão.",
       });
     } catch (error) {
       toast({
         title: "Erro na Geração",
-        description: "Não foi possível conectar com o motor de IA da Mia.",
+        description: "Não foi possível conectar com o motor de IA.",
         variant: "destructive"
       });
     } finally {
@@ -267,7 +267,7 @@ export function SocialStudio() {
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-3">
                 <Label className="text-xs uppercase tracking-widest text-zinc-500 font-bold">
-                  2. Tom de Voz da Mia
+                  2. Tom de Voz da IA
                 </Label>
                 <div className="grid grid-cols-2 gap-2">
                   {(["elite", "urgent", "relaxed", "inspirational"] as Tone[]).map((t) => (
@@ -337,7 +337,7 @@ export function SocialStudio() {
                 <CardContent className="pt-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <Label className="text-zinc-500">
-                      {activeMode === "copy" ? "Sugestividade Mia" : "Copy de Suporte (Legenda)"}
+                      {activeMode === "copy" ? "Sugestão da IA" : "Copy de Suporte (Legenda)"}
                     </Label>
                     <div className="flex gap-2">
                       <Button variant="ghost" size="sm" className="h-8 text-zinc-400" onClick={() => {
@@ -509,7 +509,7 @@ export function SocialStudio() {
                   <p className="text-[10px] font-bold">9.214 visualizações</p>
                   <p className="text-[10px] leading-tight">
                     <span className="font-bold">michelstravel</span>{" "}
-                    {generatedCopy || "Sua copy gerada pela Mia aparecerá aqui..."}
+                    {generatedCopy || "Sua copy gerada pela IA aparecerá aqui..."}
                   </p>
                   <p className="text-[8px] text-zinc-400 uppercase font-medium">Original de Michels Travel Studio</p>
                 </div>

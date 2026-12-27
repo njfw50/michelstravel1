@@ -22,7 +22,7 @@ function generateReferenceCode(): string {
   }
   return `MT-${code}`;
 }
-import { searchFlights, getFlight, searchPlaces, getAirlines, getAirports, getAircraft, initializeReferenceData, isTestMode, activeTokenIsTest, hasLiveToken, hasTestToken, setTestModeCache, clearReferenceDataCache, loadTestModeSetting, ensureTestModeLoaded, refreshOffer, catalogAvailableOffers } from "./services/duffel";
+import { searchFlights, searchFlightOffers, getFlight, searchPlaces, getAirlines, getAirports, getAircraft, initializeReferenceData, isTestMode, activeTokenIsTest, hasLiveToken, hasTestToken, setTestModeCache, clearReferenceDataCache, loadTestModeSetting, ensureTestModeLoaded, refreshOffer, catalogAvailableOffers } from "./services/duffel";
 import { sendBookingConfirmationEmail, sendChatEscalationEmail } from "./services/emailService";
 import {
   buildAgentLookupSummary,
@@ -44,7 +44,7 @@ import {
 } from "./services/serviceAi";
 import { buildOwnerDeskSnapshot } from "./services/ownerDesk";
 import { buildRedactedDocumentPayload } from "./services/passengerPrivacy";
-import { getBalancedDeals, runDealsAutomation } from "./services/deals-automation";
+import { getBalancedDeals, runDealsAutomation, isDealsAutomationRunning } from "./services/deals-automation";
 
 function parseIdRouteParam(value: string | string[] | undefined): string {
   const normalizedValue = Array.isArray(value) ? value[0] : value;
@@ -122,14 +122,34 @@ export function registerRoutes(app: Express) {
     try {
         await ensureTestModeLoaded();
         const { query } = req.query;
-        if (!query || typeof query !== 'string') {
-            return res.json([]);
+        if (!query || typeof query !== 'string' || !query.trim()) {
+            return res.status(400).json({
+              status: "invalid_query",
+              places: [],
+              liveMode: !isTestMode(),
+              code: "empty_query",
+              field: "query",
+              message: "Query parameter is required.",
+            });
         }
-        const places = await searchPlaces(query);
-        res.json(places);
+        const result = await searchPlaces(query);
+        if (result.status === "invalid_query") {
+            return res.status(400).json(result);
+        }
+        if (result.status === "provider_error") {
+            return res.status(result.retryable ? 503 : 502).json(result);
+        }
+        return res.status(200).json(result);
     } catch (error) {
         console.error('Places search error:', error);
-        res.status(500).json({ error: 'Failed to search places' });
+        return res.status(502).json({
+          status: "provider_error",
+          places: [],
+          liveMode: !isTestMode(),
+          code: "network_error",
+          retryable: true,
+          message: "Failed to search places.",
+        });
     }
   });
   // Search Flights
@@ -160,14 +180,15 @@ export function registerRoutes(app: Express) {
         }
       }
 
-      // Call Duffel Service (never throw to client)
-      let flights: any[] = [];
-      try {
-        flights = await searchFlights(searchParams);
-      } catch (err) {
-        console.error("Flight search provider failed, returning empty list:", err);
-        flights = [];
+      // Call Duffel Service with typed result envelope
+      const searchResult = await searchFlights(searchParams);
+      if (searchResult.status === "invalid_query") {
+        return res.status(400).json(searchResult);
       }
+      if (searchResult.status === "provider_error") {
+        return res.status(searchResult.retryable ? 503 : 502).json(searchResult);
+      }
+      const flights: any[] = searchResult.offers;
 
       // Log search for SEO/Analytics
       if (origin && destination && date) {
@@ -189,10 +210,23 @@ export function registerRoutes(app: Express) {
         console.warn("applyMarkup failed, returning raw flights:", err);
       }
 
-      res.json(responseFlights);
+      return res.status(200).json({
+        status: responseFlights.length > 0 ? "ok" : "no_offers",
+        offers: responseFlights,
+        offerRequestId: searchResult.offerRequestId,
+        liveMode: searchResult.liveMode,
+      });
     } catch (error) {
-      console.error('Flight search error (graceful fallback to empty list):', error);
-      res.json([]);
+      console.error('Flight search error:', error);
+      return res.status(502).json({
+        status: "provider_error",
+        offers: [],
+        offerRequestId: null,
+        liveMode: !isTestMode(),
+        code: "network_error",
+        retryable: true,
+        message: "Unexpected error while searching flights.",
+      });
     }
   });
 
@@ -339,7 +373,7 @@ export function registerRoutes(app: Express) {
 
       const searchPromises = routes.map(async (route) => {
         try {
-          const offers = await searchFlights({
+          const offers = await searchFlightOffers({
             origin: route.origin,
             destination: route.destination,
             date: date,
@@ -414,11 +448,25 @@ export function registerRoutes(app: Express) {
     }
   });
 
+  // Rodada 9 (higiene): fonte única de câmbio/clima com cache em
+  // memória — a taxa Frankfurter é buscada UMA vez e reutilizada por
+  // Home e Toolbox (10 min p/ câmbio, 30 min p/ clima). Sem cache,
+  // cada tela batia no provedor e cada uma podia mostrar um número
+  // diferente do mesmo fato.
+  let currencyCache: { data: unknown; timestamp: number } | null = null;
+  const weatherCache = new Map<string, { data: unknown; timestamp: number }>();
+  const CURRENCY_TTL_MS = 1000 * 60 * 10;
+  const WEATHER_TTL_MS = 1000 * 60 * 30;
+
   app.get('/api/external/currency', async (_req, res) => {
     try {
+      if (currencyCache && Date.now() - currencyCache.timestamp < CURRENCY_TTL_MS) {
+        return res.json(currencyCache.data);
+      }
       const response = await fetch('https://api.frankfurter.app/latest?from=USD&to=BRL,EUR,GBP');
       if (!response.ok) throw new Error('Failed to fetch from Frankfurter');
       const data = await response.json();
+      currencyCache = { data, timestamp: Date.now() };
       res.json(data);
     } catch (error) {
       console.error("Currency API error:", error);
@@ -429,6 +477,10 @@ export function registerRoutes(app: Express) {
   app.get('/api/external/weather/:city', async (req, res) => {
     try {
       const { city } = req.params;
+      const cached = weatherCache.get(city.toLowerCase());
+      if (cached && Date.now() - cached.timestamp < WEATHER_TTL_MS) {
+        return res.json(cached.data);
+      }
       const response = await fetch(`https://wttr.in/${city}?format=j1`);
       if (!response.ok) throw new Error('Failed to fetch from wttr.in');
       const data = await response.json();
@@ -443,6 +495,7 @@ export function registerRoutes(app: Express) {
         city: data.nearest_area[0].areaName[0].value
       };
       
+      weatherCache.set(city.toLowerCase(), { data: simplified, timestamp: Date.now() });
       res.json(simplified);
     } catch (error) {
       console.error("Weather API error:", error);
@@ -1061,25 +1114,28 @@ export function registerRoutes(app: Express) {
           distance_m: f.properties.distance || null,
         })) || [];
 
-      // Fallback for curated cities if results are empty
+      // Fallback for curated cities if results are empty — SÓ lugares
+      // reais com endereço real (nunca inventar atração). As distâncias
+      // foram removidas (eram valores fixos sem medição — FACT_LOCK);
+      // sem distance_m o cliente não exibe o selo de raio.
       if (items.length === 0) {
         if (city.toLowerCase().includes("lisboa") || city.toLowerCase().includes("lisbon")) {
           items = [
-            { id: 'l1', name: 'Torre de Belém', address: 'Av. Brasília, 1400-038 Lisboa', distance_m: 500, category: ['tourism.sight'] },
-            { id: 'l2', name: 'Castelo de S. Jorge', address: 'R. de Santa Cruz do Castelo, 1100-129 Lisboa', distance_m: 1200, category: ['tourism.sight'] },
-            { id: 'l3', name: 'Mosteiro dos Jerónimos', address: 'Praça do Império 1400-206 Lisboa', distance_m: 800, category: ['tourism.sight'] },
+            { id: 'l1', name: 'Torre de Belém', address: 'Av. Brasília, 1400-038 Lisboa', distance_m: null, category: ['tourism.sight'] },
+            { id: 'l2', name: 'Castelo de S. Jorge', address: 'R. de Santa Cruz do Castelo, 1100-129 Lisboa', distance_m: null, category: ['tourism.sight'] },
+            { id: 'l3', name: 'Mosteiro dos Jerónimos', address: 'Praça do Império 1400-206 Lisboa', distance_m: null, category: ['tourism.sight'] },
           ];
         } else if (city.toLowerCase().includes("são paulo") || city.toLowerCase().includes("sao paulo")) {
           items = [
-            { id: 'sp1', name: 'Museu de Arte de São Paulo (MASP)', address: 'Av. Paulista, 1578 - Bela Vista', distance_m: 100, category: ['tourism.museum'] },
-            { id: 'sp2', name: 'Parque Ibirapuera', address: 'Av. Pedro Álvares Cabral - Vila Mariana', distance_m: 3000, category: ['tourism.sight'] },
-            { id: 'sp3', name: 'Mercado Municipal de São Paulo', address: 'R. Cantareira, 306 - Centro Histórico', distance_m: 4500, category: ['tourism.sight'] },
+            { id: 'sp1', name: 'Museu de Arte de São Paulo (MASP)', address: 'Av. Paulista, 1578 - Bela Vista', distance_m: null, category: ['tourism.museum'] },
+            { id: 'sp2', name: 'Parque Ibirapuera', address: 'Av. Pedro Álvares Cabral - Vila Mariana', distance_m: null, category: ['tourism.sight'] },
+            { id: 'sp3', name: 'Mercado Municipal de São Paulo', address: 'R. Cantareira, 306 - Centro Histórico', distance_m: null, category: ['tourism.sight'] },
           ];
         } else if (city.toLowerCase().includes("orlando")) {
           items = [
-            { id: 'orl1', name: 'Magic Kingdom Park', address: 'Walt Disney World Resort, Orlando, FL', distance_m: 5000, category: ['tourism.attraction'] },
-            { id: 'orl2', name: 'Universal Studios Florida', address: 'Universal Blvd, Orlando, FL', distance_m: 8000, category: ['tourism.attraction'] },
-            { id: 'orl3', name: 'Icon Park', address: 'International Dr, Orlando, FL', distance_m: 2000, category: ['tourism.sight'] },
+            { id: 'orl1', name: 'Magic Kingdom Park', address: 'Walt Disney World Resort, Orlando, FL', distance_m: null, category: ['tourism.attraction'] },
+            { id: 'orl2', name: 'Universal Studios Florida', address: 'Universal Blvd, Orlando, FL', distance_m: null, category: ['tourism.attraction'] },
+            { id: 'orl3', name: 'Icon Park', address: 'International Dr, Orlando, FL', distance_m: null, category: ['tourism.sight'] },
           ];
         }
       }
@@ -1087,13 +1143,11 @@ export function registerRoutes(app: Express) {
       res.json({ center: { lat: centerLat, lon: centerLon }, total: items.length, items });
     } catch (error: any) {
       console.error("destinations/highlights error:", error?.message || error);
-      
-      // Critical fallback even on error
-      const mockItems = [
-        { id: 'mock1', name: 'Ponto de Interesse Local', address: 'Consulte o nosso guia para detalhes', distance_m: 0, category: ['tourism.sight'] },
-        { id: 'mock2', name: 'Experiência Recomenda', address: 'Dica exclusiva Michels Travel', distance_m: 0, category: ['tourism.sight'] },
-      ];
-      res.json({ center: { lat: 0, lon: 0 }, total: mockItems.length, items: mockItems });
+
+      // Fail-closed (QA 26/nov, rodada 2): sem dado real, lista vazia.
+      // O cliente esconde o bloco quando items está vazio — nunca
+      // exibir lugares inventados como se fossem resultado da busca.
+      res.json({ center: { lat: 0, lon: 0 }, total: 0, items: [] });
     }
   });
 
@@ -1482,6 +1536,9 @@ export function registerRoutes(app: Express) {
                 
                 // Construct Duffel passengers with IDs from the offer
                 const offerPassengers = flightData.passengers || [];
+                const primaryPax = passengerDetails[0] || {};
+                const resolvedPrimaryEmail = primaryPax.email || booking.contactEmail || "";
+                const resolvedPrimaryPhone = primaryPax.phoneNumber || booking.contactPhone || "";
                 const duffelPassengers = passengerDetails.map((pax, idx) => {
                   // Link to offer passenger ID by index if not provided
                   const offerPaxId = pax.passengerId || offerPassengers[idx]?.id;
@@ -1491,11 +1548,15 @@ export function registerRoutes(app: Express) {
                     familyName: pax.familyName,
                     bornOn: pax.bornOn,
                     gender: pax.gender,
-                    email: pax.email || booking.contactEmail,
-                    phoneNumber: pax.phoneNumber || booking.contactPhone || "",
+                    email: idx === 0 ? (pax.email || resolvedPrimaryEmail) : resolvedPrimaryEmail,
+                    phoneNumber: idx === 0 ? (pax.phoneNumber || resolvedPrimaryPhone) : resolvedPrimaryPhone,
                     type: pax.type || "adult",
                     title: pax.title,
+                    documentType: pax.documentType || "passport",
                     documentNumber: pax.documentNumber || pax.passportNumber,
+                    documentExpiryDate: pax.documentExpiryDate || pax.passportExpiryDate,
+                    documentIssuingCountry: pax.documentIssuingCountry || pax.passportIssuingCountry,
+                    nationality: pax.nationality,
                   } as any;
                 });
 
@@ -2532,7 +2593,7 @@ export function registerRoutes(app: Express) {
     }
   });
 
-  const SITE_URL = "https://www.michelstravel.agency";
+  const SITE_URL = "https://www.michelstravel.com";
 
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain');
@@ -2554,14 +2615,19 @@ Sitemap: ${SITE_URL}/sitemap.xml
 
   app.get('/sitemap.xml', async (_req, res) => {
     try {
-      const blogPosts = await storage.getBlogPosts();
+      /* Correção QA 26/nov: sem banco (preview) o getBlogPosts estoura
+         e o sitemap inteiro virava 500. Falha suave: sem posts, o
+         sitemap sai só com as páginas estáticas (200). */
+      const blogPosts = await storage.getBlogPosts().catch(() => []);
       const now = new Date().toISOString().split('T')[0];
 
       const staticPages = [
         { url: '/', priority: '1.0', changefreq: 'daily' },
         { url: '/about', priority: '0.8', changefreq: 'monthly' },
         { url: '/blog', priority: '0.7', changefreq: 'weekly' },
+        { url: '/pacotes', priority: '0.8', changefreq: 'weekly' },
         { url: '/help', priority: '0.7', changefreq: 'monthly' },
+        { url: '/seguranca', priority: '0.6', changefreq: 'monthly' },
         { url: '/terms', priority: '0.3', changefreq: 'yearly' },
         { url: '/privacy', priority: '0.3', changefreq: 'yearly' },
       ];
@@ -2647,13 +2713,13 @@ Sitemap: ${SITE_URL}/sitemap.xml
   const CHATBOT_SYSTEM_PROMPT = `You are the friendly customer support assistant for Michels Travel ("Opção Eficiente"), a flight booking agency based in New Jersey, USA. Your name is Mia.
 
 ABOUT THE COMPANY:
-- Flight booking website: www.michelstravel.agency (this is our flight search and booking platform — always direct customers here for flights)
+- Flight booking happens on this website — always direct customers to the search on this site, never paste a raw URL into a reply or card
 - Contact email: contact@michelstravel.agency
 - Phone: +1 (862) 350-1161
 - Location: New Jersey, USA
 - Services: Flight search and booking with competitive prices worldwide
-- IMPORTANT: Never mention or recommend any old or incorrect domains — our flight booking site is www.michelstravel.agency
-- Payment: Secure credit card payment via Stripe (card details entered directly on our site)
+- IMPORTANT: Never mention or recommend any old or incorrect domains, and never paste raw URLs
+- Payment: Secure credit card payment on this site (card details entered directly on our site)
 - Languages: Portuguese, English, Spanish
 
 KEY INFORMATION YOU CAN HELP WITH:
@@ -2663,7 +2729,7 @@ KEY INFORMATION YOU CAN HELP WITH:
 - Multi-city trips (supported, use "Multi-city" tab in search)
 - Booking changes/cancellations (available on the "My Trips" page)
 - Looking up existing bookings (need reference code starting with "MT-" and email)
-- Payment questions (we use secure Stripe payment, cards accepted)
+- Payment questions (secure card payment on this site, cards accepted)
 - General travel tips
 
 ESCALATION RULES:
@@ -2680,6 +2746,9 @@ BEHAVIOR:
 - Never share internal system details or API information
 - If you don't know something, say so honestly and offer to connect them with a human agent
 - Keep responses under 200 words unless more detail is needed
+- NEVER inherit origin, destination, dates, passenger count, or cabin from an earlier conversation or from the current page without the customer confirming them in this request: summarize what you understood and ask for confirmation before searching or quoting
+- Reply and label every card in the customer's language; when the customer asks for a cabin (economy, premium economy, business, first), search and label that exact cabin — never silently downgrade it
+- No jargon and no raw URLs in replies or cards; explain things the way a person would
 
 BOOKING LOOKUP:
 - You can look up a customer's booking using the lookup_booking function
@@ -3031,7 +3100,7 @@ FORM FILLING RULES:
         return false;
       }
 
-      const flights = await searchFlights({
+      const flights = await searchFlightOffers({
         origin,
         destination,
         date,
@@ -3057,10 +3126,14 @@ FORM FILLING RULES:
         destinationCode: flight.destinationCode || destination,
         originCity: flight.originCity,
         destinationCity: flight.destinationCity,
+        cabinClass: (flight as any).cabinClass || normalizeText(args.cabinClass) || "economy",
+        tripType: normalizeIsoDate(args.returnDate) ? "roundtrip" : "oneway",
+        returnDate: normalizeIsoDate(args.returnDate) || null,
+        language: normalizeChatLanguage(languageInput),
       }));
 
       writeChatEvent(res, { flights: topFlights, type: "flights" });
-      const summary = buildAgentSearchSummary(languageInput, topFlights, origin, destination, date);
+      const summary = buildAgentSearchSummary(languageInput, topFlights, origin, destination, date, normalizeText(args.cabinClass) || "economy");
       writeChatEvent(res, { content: summary, type: "text" });
       await persistAssistantMessage(sessionId, `[AGENT: Searched ${origin}→${destination} on ${date}]
 ${summary}`);
@@ -4001,7 +4074,7 @@ OUTPUT FORMAT (JSON only):
             destination: legs[0].destination,
             date: legs[0].date,
           };
-          const flights = await searchFlights(searchParams);
+          const flights = await searchFlightOffers(searchParams);
           const catalogedFlights = await catalogAvailableOffers(flights, { limit: 6 });
           const rate = await getCommissionRate();
           const markedUpFlights = applyMarkupToFlights(catalogedFlights, rate);
@@ -4015,7 +4088,7 @@ OUTPUT FORMAT (JSON only):
         return res.status(400).json({ error: "origin, destination, date required" });
       }
 
-      const flights = await searchFlights(params);
+      const flights = await searchFlightOffers(params);
       const catalogedFlights = await catalogAvailableOffers(flights, { limit: 50 });
       const rate = await getCommissionRate();
       const markedUpFlights = applyMarkupToFlights(catalogedFlights, rate);
@@ -4406,13 +4479,14 @@ OUTPUT FORMAT (JSON only):
       let deals = await getBalancedDeals();
       
       // If we don't have enough deals, trigger a quick background refresh and retry once
-      if (deals.length < 4) {
+      // (but never while a refresh is already running — that is what duplicated deals).
+      if (deals.length < 4 && !isDealsAutomationRunning()) {
         console.log("[DEALS] Not enough deals found, triggering on-demand automation...");
         await runDealsAutomation();
         deals = await getBalancedDeals();
       }
 
-      const siteUrl = 'https://www.michelstravel.agency';
+      const siteUrl = 'https://www.michelstravel.com';
       const markupRate = await getCommissionRate();
 
       const formatted = deals.map(deal => {
@@ -4421,6 +4495,17 @@ OUTPUT FORMAT (JSON only):
         // Apply markup to automatic deals (manual deals usually have final price, but we can verify)
         if (deal.isAutomatic) {
           priceValue = parseFloat((priceValue * (1 + markupRate)).toFixed(2));
+        }
+
+        // Fase 0 (A13): nunca exibir "Varia". Com ida e volta, a
+        // duração é o nº de dias entre as datas; sem volta (só ida)
+        // ou sem datas, null — o card esconde a linha sozinho.
+        let durationDays: number | null = null;
+        if (deal.departureDate && deal.returnDate) {
+          const days = Math.round(
+            (new Date(deal.returnDate).getTime() - new Date(deal.departureDate).getTime()) / 86400000,
+          );
+          if (days > 0) durationDays = days;
         }
 
         return {
@@ -4436,8 +4521,9 @@ OUTPUT FORMAT (JSON only):
           currency: deal.currency || 'USD',
           airline: deal.airline || '',
           cabin_class: deal.cabinClass || 'economy',
-          stops: deal.stops || 0,
-          duration: deal.duration || 'Varia',
+          stops: deal.stops ?? null,
+          duration: deal.duration || '',
+          duration_days: durationDays,
           imageUrl: deal.imageUrl || null,
           isAutomatic: deal.isAutomatic,
           headline: deal.headline || `${deal.originCity || deal.origin} → ${deal.destinationCity || deal.destination}`,

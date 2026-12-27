@@ -61,7 +61,7 @@ export default function TravelExplorer() {
         <div className="absolute bottom-[10%] left-[-5%] w-[500px] h-[500px] bg-indigo-900/10 blur-[120px] rounded-full" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-20 md:py-32">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-14">
         <header className="mb-24 text-center">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -71,7 +71,7 @@ export default function TravelExplorer() {
             <Badge variant="outline" className="mb-8 border-indigo-500/30 bg-indigo-500/5 text-indigo-400 font-black px-6 py-2 rounded-full uppercase tracking-[0.3em] text-[10px] backdrop-blur-md">
               Midnight Explorer
             </Badge>
-            <h1 className="text-6xl md:text-9xl font-black font-display tracking-[ -0.05em] mb-8 leading-[0.85] bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/40">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black font-display tracking-tight mb-4 md:mb-6 leading-[1.05] bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/40">
               A Arte de <br/><span className="text-white">Descobrir.</span>
             </h1>
             <p className="text-xl text-slate-500 max-w-2xl mx-auto font-medium leading-relaxed mb-12">
@@ -171,13 +171,13 @@ export default function TravelExplorer() {
                   <span className="text-white/40 text-[10px] font-black uppercase tracking-widest">Michels Travel Intel</span>
                 </div>
 
-                <h2 className="text-6xl md:text-7xl font-black font-display tracking-[ -0.05em] mb-10 text-white leading-none">{selectedCity.name}</h2>
+                <h2 className="text-3xl md:text-4xl font-black font-display tracking-tight mb-5 text-white leading-tight">{selectedCity.name}</h2>
                 
                 <div className="space-y-12">
                   {selectedCity.weather && (
                     <div className="flex items-center gap-10 p-8 rounded-[40px] bg-indigo-500/10 border border-indigo-500/20 mb-8 backdrop-blur-xl group hover:bg-indigo-500/20 transition-all">
                        <div className="flex flex-col">
-                          <span className="text-6xl font-black text-white font-display tracking-tighter">{selectedCity.weather.temp}°C</span>
+                          <span className="text-3xl md:text-4xl font-black text-white font-display tracking-tighter">{selectedCity.weather.temp}°C</span>
                           <span className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400 mt-2">{selectedCity.weather.condition}</span>
                        </div>
                        <div className="h-12 w-px bg-indigo-500/20" />

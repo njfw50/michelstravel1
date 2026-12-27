@@ -117,7 +117,7 @@ function AdminLocationInput({
       fetch(`/api/places/search?query=${encodeURIComponent(debouncedQuery)}`)
         .then((r) => r.json())
         .then((data) => {
-          setResults(data);
+          setResults(Array.isArray(data) ? data : data?.status === "ok" && Array.isArray(data.places) ? data.places : []);
           setOpen(true);
         })
         .catch(() => setResults([]))
@@ -653,7 +653,7 @@ function LiveSalesPanel() {
         }
         if (res.ok) {
           const data = await res.json();
-          setFlightResults(Array.isArray(data) ? data : data.flights || []);
+          setFlightResults(Array.isArray(data) ? data : data.offers || data.flights || []);
         } else {
           console.error("Flight search failed:", res.status, await res.text().catch(() => ""));
         }
@@ -686,7 +686,7 @@ function LiveSalesPanel() {
         }
         if (res.ok) {
           const data = await res.json();
-          setFlightResults(Array.isArray(data) ? data : data.flights || []);
+          setFlightResults(Array.isArray(data) ? data : data.offers || data.flights || []);
         } else {
           console.error("Flight search failed:", res.status, await res.text().catch(() => ""));
         }
@@ -851,32 +851,9 @@ function LiveSalesPanel() {
     }
   };
 
-  const [sendingVoicePrompt, setSendingVoicePrompt] = useState(false);
-  const handleSpeakThroughMia = async () => {
-    if (!liveMessage.trim() || !selectedSessionId || sendingVoicePrompt) return;
-    setSendingVoicePrompt(true);
-    try {
-      await adminFetch(`/api/live-sessions/admin/${selectedSessionId}/blocks`, {
-        method: "POST",
-        body: JSON.stringify({
-          blockType: "voice_prompt",
-          payload: { text: liveMessage.trim() },
-          shared: true,
-        }),
-      });
-      // Também logar no chat para registro
-      await adminFetch(`/api/live-sessions/admin/${selectedSessionId}/messages`, {
-        method: "POST",
-        body: JSON.stringify({ content: `[Mia Speak] ${liveMessage.trim()}` }),
-      });
-      setLiveMessage("");
-      await fetchSessionDetail();
-    } catch (err) {
-      console.error("Falha ao enviar comando de voz:", err);
-    } finally {
-      setSendingVoicePrompt(false);
-    }
-  };
+  /* Rodada 11: handleSpeakThroughMia removido — código morto exclusivo
+     da Mia (nenhum botão o chamava) e logava "[Mia Speak]" no chat. A
+     voz do visitante continua pelo fluxo do Terminal Senior. */
 
   const handleUseQuickReply = (message: string) => {
     setLiveMessage(message);

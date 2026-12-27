@@ -39,7 +39,9 @@ RULES:
 - Answer in the same language used by the customer
 - Be concise, commercial, and direct
 - Never invent prices, availability, baggage rules, or airline policies
-- Never mention APIs, providers, or internal systems
+- Never mention APIs, providers, or internal systems; no jargon and no raw URLs in replies or cards
+- Never inherit origin, destination, dates, passenger count, or cabin from an earlier conversation or from the current page without the customer confirming them in this request: summarize what you understood and ask for confirmation before searching
+- Reply and label every card in the customer's language; when the customer asks for a cabin (economy, premium economy, business, first), search and label that exact cabin — never silently downgrade it
 - When a human should take over, start the reply with [ESCALATE]
 
 YOU HELP WITH:
@@ -132,9 +134,9 @@ function buildWelcomeReply(language: SupportedChatLanguage, context?: ServiceAiR
     return "Puedo ayudarte a buscar vuelos, comparar opciones, consultar una reserva o indicar el siguiente paso de compra.";
   }
 
-  if (pathname.startsWith("/book/")) return "Posso ajudar voce a concluir esta reserva. Envie os dados que faltam do passageiro ou contato e eu guio o proximo passo.";
-  if (pathname.startsWith("/search")) return "Posso comparar as opcoes desta pagina e ajudar voce a avancar para a reserva.";
-  return "Posso ajudar voce a buscar voos, comparar opcoes, consultar uma reserva ou indicar o proximo passo da compra.";
+  if (pathname.startsWith("/book/")) return "Posso ajudar você a concluir esta reserva. Envie os dados que faltam do passageiro ou contato e eu guio o próximo passo.";
+  if (pathname.startsWith("/search")) return "Posso comparar as opções desta página e ajudar você a avançar para a reserva.";
+  return "Posso ajudar você a buscar voos, comparar opções, consultar uma reserva ou indicar o próximo passo da compra.";
 }
 
 export function buildServiceAiFallback(content: string, languageInput?: string | null, context?: ServiceAiRequestContext | null) {
@@ -152,7 +154,7 @@ export function buildServiceAiFallback(content: string, languageInput?: string |
           ? "You are already on the reservation page. Send the passenger and contact details you want to complete, and I will guide the form step."
           : language === "es"
             ? "Ya estas en la pagina de reserva. Envia los datos del pasajero y del contacto que quieras completar y te guio con el formulario."
-            : "Voce ja esta na pagina da reserva. Envie os dados do passageiro e do contato que deseja completar e eu guio o preenchimento.",
+            : "Você já está na página da reserva. Envie os dados do passageiro e do contato que deseja completar e eu guio o preenchimento.",
       escalate: false,
     };
   }
@@ -164,7 +166,7 @@ export function buildServiceAiFallback(content: string, languageInput?: string |
           ? "I can compare price, stops, schedule, and baggage for the options on this page. Tell me what matters most."
           : language === "es"
             ? "Puedo comparar precio, escalas, horario y equipaje para las opciones de esta pagina. Dime que es lo mas importante para ti."
-            : "Posso comparar preco, conexoes, horario e bagagem para as opcoes desta pagina. Me diga o que pesa mais para voce.",
+            : "Posso comparar preço, conexões, horário e bagagem para as opções desta página. Me diga o que pesa mais para você.",
       escalate: false,
     };
   }

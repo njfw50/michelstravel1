@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import type { FlightSearchParams } from "@shared/schema";
+import { selectHomogeneousFreshDeals } from "@/lib/packages";
 
 interface DuffelAirline {
   id: string;
@@ -44,6 +45,7 @@ export interface PublicFeaturedDeal {
   cabin_class: string;
   stops: number;
   duration: string;
+  duration_days: number | null;
   headline: string;
   description: string;
   imageUrl?: string | null;
@@ -81,13 +83,30 @@ export function useFlightSearch(params: FlightSearchQuery) {
       const startTime = Date.now();
 
       const res = await fetch(url, { credentials: "include" });
-      
-      if (!res.ok) {
-        if (res.status === 400) throw new Error("Invalid search parameters");
-        throw new Error("Failed to search flights");
+
+      const payload = await res.json();
+
+      // P0 typed envelope: { status: "ok" | "no_offers" | "invalid_query" | "provider_error", offers, ... }.
+      // provider_error / invalid_query arrive as HTTP 502/503/400 WITH a JSON body — parse before checking res.ok.
+      // A legacy bare array is still accepted during rollout.
+      if (!res.ok || payload?.status === "provider_error" || payload?.status === "invalid_query") {
+        const message =
+          payload?.message ||
+          (res.status === 400 ? "Invalid search parameters" : "Failed to search flights");
+        throw new Error(message);
       }
-      
-      const data = api.flights.search.responses[200].parse(await res.json());
+
+      // Validate with the Zod contract and return its offers — this restores
+      // the typed FlightOffer[] the hook returned before P0. A legacy bare
+      // array is still accepted: it is validated as an "ok" envelope.
+      const data = Array.isArray(payload)
+        ? api.flights.search.responses[200].parse({
+            status: "ok",
+            offers: payload,
+            offerRequestId: null,
+            liveMode: false,
+          }).offers
+        : api.flights.search.responses[200].parse(payload).offers;
 
       const elapsed = Date.now() - startTime;
       if (elapsed < MIN_SEARCH_TIME) {
@@ -96,6 +115,8 @@ export function useFlightSearch(params: FlightSearchQuery) {
 
       return data;
     },
+    retry: 2, // Container frio (Parte 3-C): tenta de novo sozinho antes de mostrar erro.
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 8000),
     enabled: isEnabled,
   });
 }
@@ -143,7 +164,10 @@ export function useFeaturedDeals(language?: string | null) {
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch featured deals");
       const data = (await res.json()) as PublicFeaturedDealsResponse;
-      return data.deals || [];
+      // Vitrine fail-closed: um tipo de viagem só (nunca só-ida
+      // misturado com ida-e-volta) e preço só com verificação
+      // fresca. Sem deal válido, a home usa os pacotes.
+      return selectHomogeneousFreshDeals(data.deals || []);
     },
     staleTime: 1000 * 60 * 10,
   });

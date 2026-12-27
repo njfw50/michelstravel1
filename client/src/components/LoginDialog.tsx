@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -18,9 +18,7 @@ import {
   ShieldCheck,
   UserRound,
   Sparkles,
-  Github
 } from "lucide-react";
-import { SiGithub } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { useLocation } from "wouter";
@@ -37,13 +35,9 @@ interface LoginDialogProps {
 }
 
 function getAuthErrorMessage(authError: string | null | undefined, t: (key: string) => string) {
+  // Rodada 9: os casos de erro do GitHub saíram junto com o botão —
+  // login de agência não oferece GitHub. Erro desconhecido cai no genérico.
   switch (authError) {
-    case "github_email_required":
-      return t("login.github_email_required") || "Your GitHub account must have a verified primary email to continue.";
-    case "github_not_configured":
-      return t("login.github_not_configured") || "GitHub sign-in is not configured yet.";
-    case "github_oauth_failed":
-      return t("login.github_oauth_failed") || "GitHub sign-in failed. Please try again.";
     default:
       return authError ? t("login.generic_error") || "We could not complete sign-in. Please try again." : null;
   }
@@ -58,11 +52,34 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
   const [adminPassword, setAdminPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Google só aparece se o servidor confirmar que está configurado
+  // (fail-closed: sem credencial nos secrets, sem botão morto).
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch("/api/auth/providers", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (!cancelled) setGoogleEnabled(data?.google === true); })
+      .catch(() => { if (!cancelled) setGoogleEnabled(false); });
+    return () => { cancelled = true; };
+  }, [open]);
   const { toast } = useToast();
   const { t } = useI18n();
   const [, setLocation] = useLocation();
 
   const authErrorMessage = useMemo(() => getAuthErrorMessage(authError, t), [authError, t]);
+  const googleButton = googleEnabled ? (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-16 w-full gap-4 bg-white hover:bg-slate-100 text-slate-900 font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all hover:-translate-y-1"
+      onClick={() => { window.location.href = "/api/auth/google"; }}
+    >
+      <span aria-hidden="true" className="text-base font-black">G</span>
+      {t("login.continue_google") || "Continuar com Google"}
+    </Button>
+  ) : null;
   const isEmailStep = step === "email-signin" || step === "email-register";
   const isRegisterStep = step === "email-register";
 
@@ -82,11 +99,6 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
       resetState();
     }
     onOpenChange(newOpen);
-  };
-
-  const handleGitHubLogin = () => {
-    setIsLoading(true);
-    window.location.href = "/api/auth/github";
   };
 
   const handleEmailStepChange = (nextStep: LoginStep) => {
@@ -211,31 +223,10 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                   </div>
                 )}
 
+                {/* Rodada 9: GitHub removido. Google (26/dez/2026):
+                    botão só quando o servidor confirma a configuração. */}
                 <div className="space-y-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-16 w-full gap-4 border-white/10 bg-white/5 text-white font-black uppercase tracking-[0.2em] text-[10px] transition-all hover:bg-white/10 hover:border-blue-500/50 rounded-2xl group"
-                    onClick={handleGitHubLogin}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <SiGithub className="h-5 w-5 group-hover:scale-110 transition-transform" />
-                    )}
-                    {t("login.continue_github")}
-                  </Button>
-
-                  <div className="relative py-4">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t border-white/5" />
-                    </div>
-                    <div className="relative flex justify-center">
-                      <span className="bg-slate-950 px-4 text-[9px] font-black uppercase tracking-[0.5em] text-slate-700">{t("login.or")}</span>
-                    </div>
-                  </div>
-
+                  {googleButton}
                   <Button
                     type="button"
                     className="h-16 w-full gap-4 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl shadow-2xl shadow-blue-600/20 transition-all hover:-translate-y-1"
@@ -308,6 +299,7 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                   </div>
                 )}
 
+                {googleButton}
                 <form onSubmit={handleEmailAuthSubmit} className="space-y-6">
                   {isRegisterStep && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -317,7 +309,7 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                           value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
                           placeholder="First Name"
-                          className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                          className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-400 focus:border-blue-500/50 font-bold"
                         />
                       </div>
                       <div className="space-y-3">
@@ -326,7 +318,7 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                           value={lastName}
                           onChange={(e) => setLastName(e.target.value)}
                           placeholder="Last Name"
-                          className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                          className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-400 focus:border-blue-500/50 font-bold"
                         />
                       </div>
                     </div>
@@ -339,7 +331,7 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@midnight.com"
-                      className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                      className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-400 focus:border-blue-500/50 font-bold"
                       required
                     />
                   </div>
@@ -351,7 +343,7 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Password"
-                      className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                      className="h-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-400 focus:border-blue-500/50 font-bold"
                       required
                     />
                   </div>
@@ -404,7 +396,7 @@ export function LoginDialog({ open, onOpenChange, authError }: LoginDialogProps)
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
                         placeholder="Admin Token"
-                        className="h-16 pl-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-700 focus:border-coral-500/50 font-bold"
+                        className="h-16 pl-14 bg-white/5 border-white/10 rounded-2xl text-white placeholder:text-slate-400 focus:border-coral-500/50 font-bold"
                         required
                         autoFocus
                       />

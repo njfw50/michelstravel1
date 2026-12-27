@@ -92,7 +92,7 @@ function AdminLocationInput({
       fetch(`/api/places/search?query=${encodeURIComponent(debouncedQuery)}`)
         .then((r) => r.json())
         .then((data) => {
-          setResults(data);
+          setResults(Array.isArray(data) ? data : data?.status === "ok" && Array.isArray(data.places) ? data.places : []);
           setOpen(true);
         })
         .catch(() => setResults([]))
@@ -607,7 +607,7 @@ function LiveSalesPanel({
       }
       if (res.ok) {
         const data = await res.json();
-        setFlightResults(Array.isArray(data) ? data : data.flights || []);
+        setFlightResults(Array.isArray(data) ? data : data.offers || data.flights || []);
       } else {
         console.error("Flight search failed:", res.status);
       }

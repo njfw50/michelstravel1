@@ -136,6 +136,92 @@ function formatMinutes(minutes: number) {
   return `${remainingMinutes}min`;
 }
 
+// ---------------------------------------------------------------------------
+// Rodada 9 — data/hora e duração de voo (bug crítico do /senior, auditoria
+// 29/nov/2026): os segmentos do Duffel expõem `departureTime`/`arrivalTime`
+// (shared/schema FlightSegment), NUNCA `departingAt`/`arrivingAt`. O
+// formatador antigo lia o campo inexistente (undefined) e caía num
+// `new Date()` — hoje, hora atual — exibido como se fosse o voo.
+// Regra: horário ausente/inválido renderiza "—", nunca a data de hoje.
+// Os horários do Duffel trazem offset (ex.: 2026-12-29T06:00:00-05:00);
+// o relógio de parede (data + HH:MM locais do voo) é extraído da string,
+// sem passar por `new Date(iso)` — que deslocaria dia/hora conforme o
+// fuso do navegador de quem vê a tela.
+// ---------------------------------------------------------------------------
+
+export type SeniorLang = "pt" | "en" | "es";
+
+/** Extrai data (YYYY-MM-DD) e hora (HH:MM) locais do voo de um ISO. */
+export function parseFlightWallClock(
+  iso?: string | null,
+): { datePart: string; timePart: string } | null {
+  if (!iso) return null;
+  const m = iso.trim().match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (!m) return null;
+  return { datePart: `${m[1]}-${m[2]}-${m[3]}`, timePart: `${m[4]}:${m[5]}` };
+}
+
+/** "2026-12-29" -> Date local (sem deslocamento de fuso) p/ formatação. */
+function dateOnlyToLocalDate(datePart: string): Date | null {
+  const m = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+const FLIGHT_DATE_LOCALE: Record<SeniorLang, string> = {
+  pt: "pt-BR",
+  en: "en-US",
+  es: "es-ES",
+};
+
+/** Data longa localizada do voo ("29 de dezembro de 2026") ou "—". */
+export function formatFlightDate(iso: string | null | undefined, lang: SeniorLang): string {
+  const parsed = parseFlightWallClock(iso);
+  if (!parsed) return "—";
+  return formatFlightDateOnly(parsed.datePart, lang);
+}
+
+/** Data longa localizada a partir de "YYYY-MM-DD" (data buscada) ou "—". */
+export function formatFlightDateOnly(datePart: string | null | undefined, lang: SeniorLang): string {
+  if (!datePart) return "—";
+  const d = dateOnlyToLocalDate(datePart);
+  if (!d) return "—";
+  return d.toLocaleDateString(FLIGHT_DATE_LOCALE[lang], {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/** Hora local do voo ("06:00") ou "—" — nunca a hora atual. */
+export function formatFlightTime(iso: string | null | undefined): string {
+  const parsed = parseFlightWallClock(iso);
+  return parsed ? parsed.timePart : "—";
+}
+
+/** Duração ISO-8601 -> texto legível. P1DT9H42M -> "1 dia 9h 42m" (pt),
+ *  PT9H42M -> "9h 42m", PT42M -> "42m". Inválida/ausente -> "—". */
+export function formatIsoDuration(raw: string | null | undefined, lang: SeniorLang): string {
+  if (!raw) return "—";
+  const cleaned = raw.trim().toUpperCase().replace(/\s+/g, "");
+  const m = cleaned.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/);
+  if (!m) return "—";
+  const days = Number(m[1] || 0);
+  const hours = Number(m[2] || 0);
+  const minutes = Number(m[3] || 0);
+  if (days === 0 && hours === 0 && minutes === 0) return "—";
+  const parts: string[] = [];
+  if (days > 0) {
+    const word =
+      lang === "en" ? (days === 1 ? "day" : "days") : lang === "es" ? (days === 1 ? "día" : "días") : days === 1 ? "dia" : "dias";
+    parts.push(`${days} ${word}`);
+  }
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}m`);
+  return parts.join(" ");
+}
+
 function buildReasonLine(
   totalStops: number,
   longestLayoverMinutes: number,

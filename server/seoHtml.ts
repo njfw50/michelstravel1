@@ -2,7 +2,7 @@ import type { Request } from "express";
 
 const KNOWN_SITE_ORIGINS = [
   "https://buyflights.net",
-  "https://www.michelstravel.agency",
+  "https://www.michelstravel.com",
 ];
 
 const DEFAULT_TITLE = "Michels Travel | Agência de viagens em Newark, NJ";

@@ -50,7 +50,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[999999] flex items-center justify-center bg-slate-950 p-6 md:p-20 overflow-hidden"
+      className="fixed inset-0 z-[999999] flex items-start md:items-center justify-center bg-slate-950 px-3 py-2 sm:p-4 md:p-20 overflow-y-auto overscroll-contain"
     >
       {/* Premium Cinematic Background */}
       <div className="absolute inset-0 z-0 overflow-hidden">
@@ -59,19 +59,19 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/asfalt-dark.png')] opacity-[0.2]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-6xl flex flex-col items-center">
+      <div className="relative z-10 w-full max-w-6xl my-auto flex flex-col items-center">
         {/* Route Header */}
-        <div className="w-full flex flex-col md:flex-row items-center justify-between gap-12 mb-20">
+        <div className="w-full flex flex-col md:flex-row items-center justify-between gap-1 mb-2.5 md:gap-12 md:mb-20">
           <motion.div 
             initial={{ x: -40, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             className="flex flex-col items-center md:items-start text-center md:text-left"
           >
             <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 px-4 py-1.5 border border-white/10 rounded-full bg-white/5">Partida Imediata</span>
-            <h2 className="text-6xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20 tracking-tighter leading-none">{origin}</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20 tracking-tighter leading-none">{origin}</h2>
           </motion.div>
 
-          <div className="flex-1 w-full max-w-[400px] flex flex-col items-center gap-6">
+          <div className="flex-1 w-full max-w-[400px] flex flex-col items-center gap-1.5 md:gap-6">
              <div className="relative w-full h-[2px] bg-white/10 rounded-full overflow-hidden">
                 <motion.div 
                   className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-blue-500 to-transparent"
@@ -83,7 +83,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
                animate={{ y: [-5, 5, -5], rotate: [0, 8, 0] }}
                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
              >
-               <Plane className="h-12 w-12 text-blue-400 drop-shadow-[0_0_15px_rgba(96,165,250,0.5)]" />
+               <Plane className="h-6 w-6 md:h-12 md:w-12 text-blue-400 drop-shadow-[0_0_15px_rgba(96,165,250,0.5)]" />
              </motion.div>
              <p className="text-[10px] font-black uppercase tracking-[0.6em] text-blue-500/80 font-display">Conectando Malha Global</p>
           </div>
@@ -95,16 +95,16 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
             className="flex flex-col items-center md:items-end text-center md:text-right"
           >
             <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 px-4 py-1.5 border border-white/10 rounded-full bg-white/5">Destino Curado</span>
-            <h2 className="text-6xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20 tracking-tighter leading-none">{destination}</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20 tracking-tighter leading-none">{destination}</h2>
           </motion.div>
         </div>
 
         {/* Central Intelligence Panel */}
-        <div className="w-full grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-12 items-center">
-           <div className="bg-white/[0.03] border border-white/10 backdrop-blur-3xl rounded-[48px] p-10 md:p-16 shadow-2xl flex flex-col justify-center relative overflow-hidden group">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-2.5 md:gap-12 items-center">
+           <div className="bg-white/[0.03] border border-white/10 backdrop-blur-3xl rounded-2xl md:rounded-[48px] p-3 sm:p-4 md:p-16 shadow-2xl flex flex-col justify-center relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 via-transparent to-transparent opacity-50" />
-              <div className="flex items-center gap-8 mb-10 relative z-10">
-                 <div className="h-16 w-16 rounded-[24px] bg-blue-600 flex items-center justify-center shadow-[0_0_50px_rgba(37,99,235,0.5)]">
+              <div className="flex items-center gap-2.5 mb-2 md:gap-8 md:mb-10 relative z-10">
+                 <div className="h-8 w-8 md:h-16 md:w-16 rounded-xl md:rounded-[24px] bg-blue-600 flex items-center justify-center shadow-[0_0_50px_rgba(37,99,235,0.5)]">
                     <motion.div
                       animate={{ rotate: 360 }}
                       transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
@@ -121,7 +121,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
               <div className="space-y-8 relative z-10">
                  <div className="flex justify-between items-end">
                     <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">Status de Processamento</span>
-                    <span className="text-5xl font-black text-white font-mono tracking-tighter">{Math.floor(progress)}<span className="text-blue-500 text-3xl">%</span></span>
+                    <span className="text-xl sm:text-2xl md:text-5xl font-black text-white font-mono tracking-tighter">{Math.floor(progress)}<span className="text-blue-500 text-3xl">%</span></span>
                  </div>
                   <div className="relative h-3 w-full bg-white/10 rounded-full overflow-hidden shadow-inner p-[2px]">
                     <motion.div 
@@ -133,7 +133,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
               </div>
            </div>
 
-           <div className="grid grid-cols-1 gap-4">
+           <div className="grid grid-cols-1 gap-1.5 md:gap-4">
               {SEARCH_STEPS.map((step, idx) => {
                 const isActive = idx === currentStep;
                 const isComplete = idx < currentStep;
@@ -143,7 +143,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
                     key={step.key}
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: isActive || isComplete ? 1 : 0.2, x: 0 }}
-                    className={`flex items-center justify-between p-6 rounded-[32px] transition-all duration-700 border ${
+                    className={`flex items-center justify-between px-3 py-2 sm:p-3 md:p-6 rounded-xl md:rounded-[32px] transition-all duration-700 border ${
                       isActive ? "bg-white/10 border-white/20 shadow-2xl scale-105" : "bg-transparent border-white/5"
                     }`}
                   >
@@ -169,7 +169,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
         </div>
 
         {/* Footer Audit */}
-        <div className="mt-20 text-center">
+        <div className="mt-2.5 md:mt-20 text-center">
            <p className="text-[10px] font-black uppercase tracking-[0.8em] text-slate-700 flex items-center justify-center gap-6">
              <span className="h-[1px] w-16 bg-white/5" />
              Autenticidade Garantida Michels Travel
