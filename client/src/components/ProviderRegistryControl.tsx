@@ -8,6 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Lock, Plug, Plus, Save } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+
+// Descrição por API (presidente 27/dez/2026): Nuitee é a nova, Duffel a
+// antiga. Tudo em teste até ele definir; ao definir, ele vira a chave
+// aqui no admin para a API usada e para produção.
+const PROVIDER_DESCRICAO: Record<string, string> = {
+  nuitee: "API nova — voos, hotéis e experiências. Teste = sandbox (chave sand_), nunca cobra real. Produção = chave prod_, cobra real no cartão do cliente.",
+  duffel: "API antiga — voos e stays. Teste = token duffel_test_, nunca cobra real. Produção = token live, cobra real.",
+};
 
 // Registro extensível de provedores (presidente 21/dez/2026): cadastrar
 // outras companhias além de Duffel/Nuitee; liga/desliga e teste/produção
@@ -44,15 +53,21 @@ export function ProviderRegistryControl() {
               <Input value={p.name} onChange={(e) => patch(i, { name: e.target.value })} className="w-48 bg-slate-950/40 text-white" aria-label="Nome do provedor" />
               <Badge>{p.gate?.canSell ? (p.mode === "test" ? "TESTE ativo" : "PRODUÇÃO ativa") : `não vende: ${p.gate?.reason ?? "desligado"}`}</Badge>
               <label className="text-white text-sm flex items-center gap-2">
-                <input type="checkbox" checked={!!p.enabled} onChange={(e) => patch(i, { enabled: e.target.checked })} /> Ligado
+                <Switch checked={!!p.enabled} onCheckedChange={(v) => patch(i, { enabled: v })} aria-label={`Liga/desliga ${p.name}`} />
+                {p.enabled ? "Ligado" : "Desligado"}
               </label>
-              <select value={p.mode} onChange={(e) => patch(i, { mode: e.target.value })} className="bg-slate-950 text-white rounded-[5px] p-2" aria-label="Modo">
-                <option value="test">Teste</option><option value="production">Produção</option>
-              </select>
+              <label className="text-white text-sm flex items-center gap-2">
+                <span className={p.mode === "test" ? "font-bold text-emerald-300" : "text-slate-400"}>Teste</span>
+                <Switch checked={p.mode === "production"} onCheckedChange={(v) => patch(i, { mode: v ? "production" : "test" })} aria-label={`Teste ou produção ${p.name}`} />
+                <span className={p.mode === "production" ? "font-bold text-amber-300" : "text-slate-400"}>Produção</span>
+              </label>
               <span className="text-xs text-slate-400">{(p.verticals ?? []).join(" · ")}</span>
               {p.id === "nuitee" && <span className="text-xs text-amber-300">Dashboard Nuitee: Stays 8,5% · Flights/Experiences 0% (margem só aqui, sem duplicar) · webhook /api/webhooks/nuitee</span>}
               <span className="text-xs text-slate-400">{p.checkout === "stripe_direct" ? "Stripe direto" : p.checkout === "provider_merchant_of_record" ? "Merchant of record do provedor" : "Checkout próprio"}</span>
             </div>
+            {PROVIDER_DESCRICAO[p.id] && <p className="text-sm text-slate-300">{PROVIDER_DESCRICAO[p.id]}</p>}
+            <p className="text-xs text-slate-400">Chave do modo escolhido: <strong className="text-white">{p.mode === "test" ? p.testKeyEnv : p.productionKeyEnv}</strong> {(p.mode === "test" ? p.testKeyPresent : p.productionKeyPresent) ? "✓ presente" : "— AUSENTE: sem ela não liga nem vende (fail-closed)"}. Valor da chave nunca aparece aqui. Estado salvo persiste no painel; salvar é o que vira a chave.</p>
+            {p.mode === "production" && <p className="text-sm font-bold text-amber-300">⚠ Modo PRODUÇÃO selecionado: ao salvar ligado, cobrança real passa a valer nesta API.</p>}
             <div className="grid sm:grid-cols-2 gap-3">
               <div><Label className="text-slate-400 text-xs">Env chave teste {p.testKeyPresent ? "✓ presente" : "— ausente"}</Label>
                 <Input value={p.testKeyEnv} onChange={(e) => patch(i, { testKeyEnv: e.target.value })} className="bg-slate-950/40 text-white" /></div>

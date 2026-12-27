@@ -25,8 +25,10 @@ class SafeWrapper extends Component<{ children: ReactNode }, { hasError: boolean
 
 import Home from "@/pages/Home";
 import EasyBooking from "@/pages/EasyBooking";
-import SeniorTerminal from "@/pages/SeniorTerminal";
-import SeniorAssistance from "@/pages/SeniorAssistance";
+/* Sênior/Senior Assistance guardados (ordem presidente 27/dez/2026):
+   protótipo preservado em pages/SeniorTerminal.tsx e
+   pages/SeniorAssistance.tsx, sem rota pública por agora.
+   Site online primeiro; Senior Assistance é projeto futuro. */
 import SearchResults from "@/pages/SearchResults";
 import Booking from "@/pages/Booking";
 import BlogList from "@/pages/BlogList";
@@ -113,8 +115,6 @@ function Router() {
 
       <Route path="/" component={() => <Layout><Home /></Layout>} />
       <Route path="/easy" component={() => <Layout><EasyBooking /></Layout>} />
-      <Route path="/senior" component={SeniorTerminal} />
-      <Route path="/senior-assistance" component={SeniorAssistance} />
       <Route path="/mia" component={() => <Layout><Mia /></Layout>} />
       <Route path="/search" component={() => <Layout><SearchResults /></Layout>} />
       <Route path="/book/:id" component={() => <Layout><Booking /></Layout>} />

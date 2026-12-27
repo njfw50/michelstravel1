@@ -260,7 +260,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         { href: "/blog", label: t("nav.blog"), icon: Newspaper },
         { href: "/about", label: t("footer.about"), icon: Info },
         { href: "/help", label: t("nav.help"), icon: LifeBuoy },
-        { href: "/senior", label: t("nav.senior"), icon: HeartHandshake },
       ],
     },
   ];
@@ -269,7 +268,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // na âncora fixa (MiaDock) e no centro da barra inferior mobile.
   const navLinks = [
     ...navGroups[0].links,
-    { href: "/senior", label: t("nav.senior"), icon: HeartHandshake },
     { href: "/about", label: t("footer.about"), icon: Info },
     { href: "/blog", label: t("nav.blog"), icon: Newspaper },
   ];

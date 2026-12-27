@@ -655,13 +655,6 @@ export default function Home() {
                         {t("home.cta.mia_button")}
                         <MessageCircle className="h-5 w-5" />
                       </Button>
-                      <Button
-                        variant="outline"
-                        className="h-16 rounded-[5px] border-white/40 bg-white/10 px-10 text-[13px] font-extrabold uppercase tracking-widest text-white backdrop-blur transition-all hover:scale-105 hover:bg-white/20 hover:text-white active:scale-95"
-                        onClick={() => setLocation("/senior")}
-                      >
-                        {t("home.senior.btn")}
-                      </Button>
                     </div>
                   </div>
                 </div>

@@ -1526,7 +1526,7 @@ export default function Booking() {
                 </Button>
                 {/* Rodada 9: o botão da Mia saiu — a ajuda antes do
                     pagamento é o WhatsApp pré-preenchido acima. */}
-                <Button variant="ghost" onClick={() => setLocation("/senior")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
+                <Button variant="ghost" onClick={() => setLocation("/easy")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
                   {easyModeCopy.back}
                 </Button>
               </div>

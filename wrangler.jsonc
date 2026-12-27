@@ -9,7 +9,14 @@
   "workers_dev": true,
   "vars": {
     "NODE_ENV": "production",
-    "PORT": "5000"
+    "PORT": "5000",
+    "APP_URL": "https://michelstravel.com",
+    // Google producao (27/dez/2026): ID/callback nao-secretos aqui;
+    // GOOGLE_CLIENT_SECRET vai como Secret nas Settings de producao e o
+    // redirect de producao precisa entrar no cliente OAuth — sem os dois,
+    // /api/auth/providers responde google:false (fail-closed, so email).
+    "GOOGLE_CLIENT_ID": "720764548335-q6oqs7vo1v9m4vn5gst952sja724hdgc.apps.googleusercontent.com",
+    "GOOGLE_CALLBACK_URL": "https://michelstravel.com/api/auth/google/callback"
   },
   "containers": [
     {
