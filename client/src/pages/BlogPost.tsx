@@ -95,26 +95,12 @@ export default function BlogPost() {
         style={{ scaleX }}
       />
 
-      {/* Hero Section */}
-      <header className="relative flex h-[60vh] w-full items-end overflow-hidden bg-[#0B1B3A] md:h-[80vh]">
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#060D24] via-[#060D24]/40 to-transparent" />
-          {cover ? (
-            <motion.img
-              initial={{ scale: 1.1 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 10, ease: "linear" }}
-              src={cover}
-              className="h-full w-full object-cover"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
-              alt={post.title}
-            />
-          ) : (
-            <div className="h-full w-full bg-[#0B1B3A]" />
-          )}
-        </div>
-
-        <div className="container relative z-20 mx-auto px-4 pb-16 md:pb-24">
+      {/* Hero Section — mesmo padrão do destaque 27/dez/2026: capa é
+          arte com texto embutido; nada de banner object-cover cortando
+          headline/preço nem título sobre a foto. Arte inteira de um
+          lado, painel sólido com o título do outro. */}
+      <header className="relative w-full overflow-hidden bg-[#0B1B3A]">
+        <div className="container relative z-20 mx-auto grid items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-20">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl">
             <Link href="/blog">
               <span className="mb-8 inline-flex cursor-pointer items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.3em] text-white/60 transition-colors hover:text-white">
@@ -158,6 +144,16 @@ export default function BlogPost() {
               </div>
             </div>
           </motion.div>
+          {cover ? (
+            <div className="flex items-center justify-center overflow-hidden rounded-[32px] border border-white/10 bg-[#060D24]">
+              <img
+                src={cover}
+                className="aspect-square max-h-[560px] w-full object-contain"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+                alt={post.title}
+              />
+            </div>
+          ) : null}
         </div>
       </header>
 

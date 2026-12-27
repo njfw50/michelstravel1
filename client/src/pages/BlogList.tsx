@@ -557,38 +557,44 @@ export default function BlogList() {
               ) : (
                 featuredPost && (
                 <Link href={`/blog/${featuredPost.slug}`}>
+                  {/* Destaque 27/dez/2026 ("esse destaque ta meio feio"):
+                      as capas são arte promocional quadrada/retrato COM
+                      texto embutido — forçar em banner 21/9 object-cover
+                      cortava headline e preço, e o título HTML caía sobre
+                      a foto sem scrim, duplicando a mensagem. Agora:
+                      arte INTEIRA (object-contain, sem corte) de um lado,
+                      painel sólido com título/resumo do outro. */}
                   <motion.div
-                    whileHover={{ y: -10 }}
-                    className="group relative aspect-[16/9] cursor-pointer overflow-hidden rounded-[32px] border border-[#101E42]/10 md:aspect-[21/9]"
+                    whileHover={{ y: -6 }}
+                    className="group grid cursor-pointer overflow-hidden rounded-[32px] border border-white/10 bg-[#0B1B3A] md:grid-cols-2"
                   >
-                    <div className="absolute inset-0 z-0">
-                      <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#060D24] via-[#060D24]/40 to-transparent" />
+                    <div className="flex items-center justify-center bg-[#060D24]">
                       {blogCover(featuredPost) ? (
                         <img
                           src={blogCover(featuredPost)!}
                           alt={featuredPost.title}
-                          className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                          className="aspect-square max-h-[520px] w-full object-contain"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#0B1B3A]">
+                        <div className="flex aspect-square w-full items-center justify-center">
                           <BookOpen className="h-20 w-20 text-white/20" />
                         </div>
                       )}
                     </div>
 
-                    <div className="absolute inset-0 z-20 flex flex-col justify-end p-8 md:p-14">
-                      <div className="mb-6 flex items-center gap-4">
-                        <Badge className="rounded-full border-0 bg-[#FA5F52] px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-xl">
+                    <div className="flex flex-col justify-center p-8 md:p-12">
+                      <div className="mb-6 flex flex-wrap items-center gap-4">
+                        <Badge className="rounded-full border-0 bg-[#FA5F52] px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white">
                           {t("blog.exclusive_article")}
                         </Badge>
-                        <span className="flex items-center gap-2 text-xs font-medium text-white/60">
+                        <span className="flex items-center gap-2 text-xs font-semibold text-slate-300">
                           <Clock className="h-3 w-3" /> {t("blog.immersion_time", { count: estimateReadTime(featuredPost.content) })}
                         </span>
                       </div>
-                      <h3 className="font-display mb-4 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-[#E8B65D] md:text-5xl">
+                      <h3 className="font-display mb-4 text-3xl font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-[#E8B65D] md:text-4xl">
                         {featuredPost.title}
                       </h3>
-                      <p className="mb-8 line-clamp-2 max-w-2xl text-lg font-medium text-slate-300 md:text-xl">
+                      <p className="line-clamp-3 text-base font-medium leading-relaxed text-slate-200 md:text-lg">
                         {featuredPost.excerpt}
                       </p>
                     </div>
@@ -623,16 +629,19 @@ export default function BlogList() {
             {remainingPosts.map((post) => (
               <Link key={post.slug} href={`/blog/${post.slug}`}>
                 <motion.div whileHover={{ y: -8 }} className="group flex h-full cursor-pointer flex-col">
-                  <div className="relative mb-6 h-64 overflow-hidden rounded-[32px] border border-[#101E42]/10">
+                  {/* Cards: mesmo padrão do destaque — arte inteira sem
+                      corte (object-contain sobre painel sólido), título
+                      abaixo da imagem, nunca sobre o texto embutido. */}
+                  <div className="relative mb-6 flex aspect-square items-center justify-center overflow-hidden rounded-[32px] border border-white/10 bg-[#060D24]">
                     {blogCover(post) ? (
                       <img
                         src={blogCover(post)!}
                         alt={post.title}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#F5EDDD]">
-                        <BookOpen className="h-10 w-10 text-[#6B7594]" />
+                      <div className="flex h-full w-full items-center justify-center bg-[#0B1B3A]">
+                        <BookOpen className="h-10 w-10 text-slate-300" />
                       </div>
                     )}
                   </div>
