@@ -31,7 +31,7 @@ type FlightSliceLike = {
 };
 
 const formatDuration = (duration?: string) => {
-  if (!duration) return "0h 0m";
+  if (!duration) return "—";
   if (!duration.startsWith("P")) return duration;
   const hoursMatch = duration.match(/(\d+)H/);
   const minutesMatch = duration.match(/(\d+)M/);
@@ -91,7 +91,7 @@ function SliceTimeline({ slice, index, t, totalSlices }: { slice: FlightSliceLik
               {safeFormatTime(firstSegment.departureTime)}
             </div>
             <div className="mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 pl-0.5">
-              {slice.originCode || "DEP"}
+              {slice.originCode || "—"}
             </div>
           </div>
 
@@ -113,7 +113,7 @@ function SliceTimeline({ slice, index, t, totalSlices }: { slice: FlightSliceLik
               {safeFormatTime(lastSegment.arrivalTime)}
             </div>
             <div className="mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 pr-0.5">
-              {slice.destinationCode || "ARR"}
+              {slice.destinationCode || "—"}
             </div>
           </div>
         </div>
@@ -152,7 +152,9 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
                 )}
               </div>
               <div>
-                <h3 className="text-lg md:text-2xl font-black text-white tracking-tight leading-none mb-1.5 md:mb-3">{flight.airline}</h3>
+                <h3 className="text-lg md:text-2xl font-black text-white tracking-tight leading-none mb-1.5 md:mb-3">{flight.airline}{/duffel/i.test(flight.airline || "") && (
+                    <span className="ml-2 align-middle text-[8px] md:text-[10px] font-black uppercase tracking-widest text-amber-300 border border-amber-300/40 rounded-full px-2 py-0.5">{language === "en" ? "Test offer" : language === "es" ? "Oferta de prueba" : "Oferta de teste"}</span>
+                  )}</h3>
                 <div className="flex items-center gap-2 md:gap-3">
                   <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 bg-white/5 border border-white/5 px-2 md:px-3 py-0.5 md:py-1 rounded-full">{flight.flightNumber}</span>
                   {flight.passengers?.[0]?.cabinClassName && (
@@ -172,7 +174,7 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
               </div>
             ) : (
               <div className="text-center py-6 bg-white/5 rounded-[32px] border border-dashed border-white/10">
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.25em]">Flight Details Unavailable</p>
+                <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.25em]">{t("results.flight_details_unavailable")}</p>
               </div>
             )}
           </div>
@@ -199,7 +201,7 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
         <div className="relative z-10 text-center md:text-right w-full">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 flex items-center justify-center md:justify-end gap-2">
             <span className="h-[1px] w-4 bg-white/10 md:hidden" />
-            {t("results.price_per_traveler") || "Price per Traveler"}
+            {t("results.price_per_traveler")}
             <span className="h-[1px] w-4 bg-white/10 md:hidden" />
           </p>
           
@@ -217,7 +219,7 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
             <div className="mt-4 flex items-center justify-center md:justify-end gap-2 py-2 px-4 rounded-full bg-white/5 border border-white/5">
                <Info className="h-3 w-3 text-blue-400" />
                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">
-                 {t("results.final_price") || "Final Price with Taxes Included"}
+                 {t("results.final_price")}
                </p>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { blogThemeCover } from "@shared/blogCover";
 
 const KNOWN_SITE_ORIGINS = [
   "https://buyflights.net",
@@ -34,6 +35,7 @@ type SeoConfig = {
   title: string;
   description: string;
   ogDescription?: string;
+  imagePath?: string;
   indexable: boolean;
   structuredData?: Record<string, unknown>[];
 };
@@ -63,8 +65,12 @@ function isNoindexPath(path: string): boolean {
 }
 
 function getPreferredOrigin(req: Request): string {
-  if (process.env.APP_URL) {
-    return process.env.APP_URL.replace(/\/$/, "");
+  const rawAppUrl = process.env.APP_URL?.trim();
+  if (rawAppUrl && !/^(undefined|null)$/i.test(rawAppUrl)) {
+    const normalizedAppUrl = /^https?:\/\//i.test(rawAppUrl)
+      ? rawAppUrl
+      : `https://${rawAppUrl}`;
+    return normalizedAppUrl.replace(/\/$/, "");
   }
 
   const protocol = req.headers["x-forwarded-proto"] || req.protocol || "https";
@@ -108,7 +114,7 @@ function buildIronboundStructuredData(origin: string) {
         name: "Michels Travel",
         url: origin,
         telephone: "+1-862-350-1161",
-        email: "contact@michelstravel.agency",
+        email: "contato@michelstravel.com",
         availableLanguage: ["Portuguese", "English", "Spanish"],
       },
     },
@@ -158,7 +164,7 @@ function buildBrazilStructuredData(origin: string) {
         name: "Michels Travel",
         url: origin,
         telephone: "+1-862-350-1161",
-        email: "contact@michelstravel.agency",
+        email: "contato@michelstravel.com",
         availableLanguage: ["Portuguese", "English", "Spanish"],
       },
     },
@@ -269,6 +275,42 @@ function getSeoConfig(path: string, origin: string): SeoConfig {
     };
   }
 
+  // Títulos próprios (auditoria 15/dez/2026), reusando título e
+  // descrição já existentes nas páginas/locales PT.
+  const PAGE_SEO: Record<string, { title: string; description: string }> = {
+    "/mia": {
+      title: "MIA — Michel's Intelligent Assistant",
+      description: "Atendimento da Michel's Travel, treinado na nossa base de conhecimento. Fale em frases inteiras: origem, destino, datas e quem viaja. Eu confirmo antes de buscar.",
+    },
+    "/destinos": {
+      title: "Destinos | Michel's Travel — Brasil, Portugal, Europa, Orlando, Terra Santa e Caribe",
+      description: "Rio, São Paulo, Belo Horizonte, Vitória, Brasília, Salvador, Fortaleza, Manaus, Lisboa, Porto, Londres, Orlando, Terra Santa e Caribe: por que ir, melhor época, aeroporto e busca de voos na Michel's Travel.",
+    },
+    "/cruzeiros": {
+      title: "Cruzeiros | Michels Travel",
+      description: "Acorde em um destino novo a cada dia, sem trocar de hotel e sem refazer as malas. A Michel's Travel trabalha com MSC, Royal Caribbean, Carnival, Norwegian e Costa — e monta o seu cruzeiro com voo e hotel antes e depois do embarque. Valores a confirmar para a sua data e cabine.",
+    },
+    "/universal": {
+      title: "Universal Orlando Resort | Michels Travel",
+      description: "Universal Studios Florida, Islands of Adventure, o novo Epic Universe e o parque aquático Volcano Bay. A Michel's Travel monta o seu pacote completo — hotel + ingressos + voo — e acompanha você do primeiro contato ao retorno.",
+    },
+    "/hoteis": {
+      title: "Hotéis | Michel's Travel",
+      description: "Setor de hotéis em estruturação — prévia com dados de amostra.",
+    },
+  };
+  // Artigo do blog: og:image é a capa canônica do tema (item 5,
+  // 22/dez/2026) — a mesma do seed e da página, nunca a padrão
+  // trocada. Slug fora dos temas mantém a imagem padrão.
+  if (normalizedPath.startsWith("/blog/")) {
+    const cover = blogThemeCover(normalizedPath.slice("/blog/".length));
+    if (cover) return { ...fallback, imagePath: cover };
+  }
+
+  if (PAGE_SEO[normalizedPath]) {
+    return { ...fallback, ...PAGE_SEO[normalizedPath], ogDescription: PAGE_SEO[normalizedPath].description };
+  }
+
   if (normalizedPath === "/apps/michels-travel" || normalizedPath === "/apps/michels-travel-senior") {
     return {
       ...fallback,
@@ -305,7 +347,7 @@ export function renderSeoHtml(template: string, req: Request): string {
   const seo = getSeoConfig(req.originalUrl || req.path, origin);
   const canonicalUrl = `${origin}${seo.path === "/" ? "/" : seo.path}`;
   const ogDescription = seo.ogDescription || seo.description;
-  const defaultImageUrl = `${origin}${DEFAULT_IMAGE_PATH}`;
+  const defaultImageUrl = `${origin}${seo.imagePath || DEFAULT_IMAGE_PATH}`;
   const robots = seo.indexable
     ? "index, follow"
     : "noindex, nofollow, noarchive, nosnippet";
@@ -361,21 +403,33 @@ export function renderSeoHtml(template: string, req: Request): string {
     /<meta property="og:image:secure_url" content="[^"]*"\s*\/?>/i,
     `<meta property="og:image:secure_url" content="${escapeHtml(defaultImageUrl)}" />`,
   );
-  html = replaceTag(
-    html,
-    /<meta property="og:image:width" content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}" />`,
-  );
-  html = replaceTag(
-    html,
-    /<meta property="og:image:height" content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}" />`,
-  );
-  html = replaceTag(
-    html,
-    /<meta property="og:image:type" content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image:type" content="${DEFAULT_IMAGE_TYPE}" />`,
-  );
+  if (seo.imagePath) {
+    // Capa do artigo: sem declarar dimensão/tipo da imagem padrão.
+    html = html
+      .replace(/<meta property="og:image:width" content="[^"]*"\s*\/?>/i, "")
+      .replace(/<meta property="og:image:height" content="[^"]*"\s*\/?>/i, "");
+    html = replaceTag(
+      html,
+      /<meta property="og:image:type" content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:type" content="image/jpeg" />`,
+    );
+  } else {
+    html = replaceTag(
+      html,
+      /<meta property="og:image:width" content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}" />`,
+    );
+    html = replaceTag(
+      html,
+      /<meta property="og:image:height" content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}" />`,
+    );
+    html = replaceTag(
+      html,
+      /<meta property="og:image:type" content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:type" content="${DEFAULT_IMAGE_TYPE}" />`,
+    );
+  }
   html = replaceTag(
     html,
     /<meta property="og:image:alt" content="[^"]*"\s*\/?>/i,

@@ -1335,7 +1335,7 @@ function LiveSalesPanel({
                           </p>
                           {sessionBookingData.submittedDocuments.passengers.map((pax: any, i: number) => (
                             <div key={i} className="text-xs text-foreground">
-                              {pax.firstName} {pax.lastName} - {pax.dateOfBirth}
+                              {`${pax.firstName || ""} ${pax.lastName || ""}`.trim()} - {pax.dateOfBirth}
                               {pax.documentNumber && ` - ${pax.documentType}: ${pax.documentNumber}`}
                               {pax.nationality && ` (${pax.nationality})`}
                             </div>

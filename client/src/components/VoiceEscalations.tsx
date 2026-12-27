@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Phone, Clock, CheckCircle2, AlertTriangle, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { FilterChip, Kpi, KpiStrip, OwnerDot, StatePanel } from "@/components/admin-terminal";
 
 interface VoiceEscalation {
   id: number;
@@ -26,6 +27,7 @@ export function VoiceEscalations() {
   const queryClient = useQueryClient();
   const [selectedEscalation, setSelectedEscalation] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: escalations = [], isLoading } = useQuery<VoiceEscalation[]>({
     queryKey: ['/api/voice/escalations'],
@@ -39,21 +41,21 @@ export function VoiceEscalations() {
         body: JSON.stringify({ status, notes }),
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Failed to update escalation');
+      if (!res.ok) throw new Error('Falha ao atualizar a escalada');
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/voice/escalations'] });
       toast({
-        title: "Escalation Updated",
-        description: "Status updated successfully",
+        title: "Escalada atualizada",
+        description: "Status salvo.",
       });
       setSelectedEscalation(null);
       setNotes("");
     },
     onError: (error: Error) => {
       toast({
-        title: "Error",
+        title: "Erro",
         description: error.message,
         variant: "destructive",
       });
@@ -63,18 +65,18 @@ export function VoiceEscalations() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="destructive"><AlertTriangle className="w-3 h-3 mr-1" />Pending</Badge>;
+        return <Badge variant="destructive"><AlertTriangle className="w-3 h-3 mr-1" />Pendente</Badge>;
       case 'in_progress':
-        return <Badge variant="default"><Clock className="w-3 h-3 mr-1" />In Progress</Badge>;
+        return <Badge variant="default"><Clock className="w-3 h-3 mr-1" />Em atendimento</Badge>;
       case 'resolved':
-        return <Badge variant="secondary"><CheckCircle2 className="w-3 h-3 mr-1" />Resolved</Badge>;
+        return <Badge variant="secondary"><CheckCircle2 className="w-3 h-3 mr-1" />Resolvida</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
   };
 
   if (isLoading) {
-    return <div className="flex justify-center p-8">Loading escalations...</div>;
+    return <StatePanel kind="loading" title="Carregando escaladas de voz" detail="Fonte: GET /api/voice/escalations" />;
   }
 
   const pendingCount = escalations.filter(e => e.status === 'pending').length;
@@ -84,30 +86,46 @@ export function VoiceEscalations() {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold flex items-center gap-2">
           <Phone className="w-6 h-6" />
-          Voice Escalations
+          Escaladas de voz
           {pendingCount > 0 && (
-            <Badge variant="destructive" className="ml-2">{pendingCount} Pending</Badge>
+            <Badge variant="destructive" className="ml-2">{pendingCount} pendente(s)</Badge>
           )}
         </h2>
       </div>
 
-      {escalations.length === 0 ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerDot owner="michel" label="Michel · resolve" />
+        <OwnerDot owner="ai" label="Voz IA · escalou" />
+      </div>
+      <KpiStrip>
+        <Kpi label="Pendentes" value={pendingCount} tone={pendingCount > 0 ? "risk" : "good"} sub="aguardando humano" />
+        <Kpi label="Em atendimento" value={escalations.filter(e => e.status === "in_progress").length} sub="operador atuando" />
+        <Kpi label="Resolvidas" value={escalations.filter(e => e.status === "resolved").length} sub="na fonte" />
+        <Kpi label="Total" value={escalations.length} sub="fonte: /api/voice/escalations" />
+      </KpiStrip>
+      <div className="flex flex-wrap gap-2">
+        {[["all", "Todas"], ["pending", "Pendentes"], ["in_progress", "Em atendimento"], ["resolved", "Resolvidas"]].map(([id, label]) => (
+          <FilterChip key={id} active={statusFilter === id} onClick={() => setStatusFilter(id)}
+            count={id === "all" ? escalations.length : escalations.filter(e => e.status === id).length}>{label}</FilterChip>
+        ))}
+      </div>
+      {escalations.filter(e => statusFilter === "all" || e.status === statusFilter).length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center text-muted-foreground">
             <Phone className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>No escalations yet</p>
+            <p>Nenhuma escalada registrada.</p>
           </CardContent>
         </Card>
       ) : (
         <div className="grid gap-4">
-          {escalations.map((escalation) => (
+          {escalations.filter(e => statusFilter === "all" || e.status === statusFilter).map((escalation) => (
             <Card key={escalation.id} className={escalation.status === 'pending' ? 'border-red-500' : ''}>
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
                     <CardTitle className="text-lg flex items-center gap-2">
                       <MessageSquare className="w-5 h-5" />
-                      Escalation #{escalation.id}
+                      Escalada #{escalation.id}
                       {getStatusBadge(escalation.status)}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
@@ -119,11 +137,11 @@ export function VoiceEscalations() {
               <CardContent className="space-y-4">
                 <div className="grid gap-2">
                   <div>
-                    <span className="font-semibold">Reason:</span> {escalation.reason}
+                    <span className="font-semibold">Motivo:</span> {escalation.reason}
                   </div>
                   {escalation.customerPhone && (
                     <div>
-                      <span className="font-semibold">Customer Phone:</span>{' '}
+                      <span className="font-semibold">Telefone do cliente:</span>{' '}
                       <a href={`tel:${escalation.customerPhone}`} className="text-blue-600 hover:underline">
                         {escalation.customerPhone}
                       </a>
@@ -131,19 +149,19 @@ export function VoiceEscalations() {
                   )}
                   {escalation.summary && (
                     <div>
-                      <span className="font-semibold">Summary:</span>
+                      <span className="font-semibold">Resumo:</span>
                       <p className="mt-1 text-sm bg-muted p-3 rounded">{escalation.summary}</p>
                     </div>
                   )}
                   {escalation.notes && (
                     <div>
-                      <span className="font-semibold">Notes:</span>
+                      <span className="font-semibold">Notas:</span>
                       <p className="mt-1 text-sm bg-muted p-3 rounded">{escalation.notes}</p>
                     </div>
                   )}
                   {escalation.resolvedAt && (
                     <div className="text-sm text-muted-foreground">
-                      Resolved: {format(new Date(escalation.resolvedAt), 'PPpp')}
+                      Resolvida em {format(new Date(escalation.resolvedAt), 'PPpp')}
                     </div>
                   )}
                 </div>
@@ -151,12 +169,12 @@ export function VoiceEscalations() {
                 {selectedEscalation === escalation.id ? (
                   <div className="space-y-3 border-t pt-4">
                     <Textarea
-                      placeholder="Add notes about this escalation..."
+                      placeholder="Notas sobre esta escalada…"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       rows={3}
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {escalation.status === 'pending' && (
                         <Button
                           onClick={() => updateMutation.mutate({
@@ -166,7 +184,7 @@ export function VoiceEscalations() {
                           })}
                           disabled={updateMutation.isPending}
                         >
-                          Mark In Progress
+                          Marcar em atendimento
                         </Button>
                       )}
                       <Button
@@ -178,7 +196,7 @@ export function VoiceEscalations() {
                         disabled={updateMutation.isPending}
                         variant="default"
                       >
-                        Mark Resolved
+                        Marcar resolvida
                       </Button>
                       <Button
                         onClick={() => {
@@ -187,7 +205,7 @@ export function VoiceEscalations() {
                         }}
                         variant="outline"
                       >
-                        Cancel
+                        Cancelar
                       </Button>
                     </div>
                   </div>
@@ -201,7 +219,7 @@ export function VoiceEscalations() {
                       variant="outline"
                       size="sm"
                     >
-                      Update Status
+                      Atualizar status
                     </Button>
                   )
                 )}

@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Phone, Mic, HeartHandshake, AlertCircle, ShieldCheck, Activity, RefreshCw, Loader2, CheckCircle2, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNowStrict } from "date-fns";
+import { useState } from "react";
+import { FilterChip, Kpi, KpiStrip, OwnerDot, StatePanel } from "@/components/admin-terminal";
 
 type SeniorSession = {
   id: number;
@@ -60,11 +62,11 @@ function alertTypeLabel(type: string) {
 
 function alertTypeBadge(type: string) {
   switch (type) {
-    case "panic_button": return "border-red-200 bg-red-50 text-red-700";
-    case "confusion_detected": return "border-amber-200 bg-amber-50 text-amber-700";
-    case "connection_risk": return "border-orange-200 bg-orange-50 text-orange-700";
-    case "gate_change": return "border-blue-200 bg-blue-50 text-blue-700";
-    default: return "border-gray-200 bg-gray-50 text-gray-700";
+    case "panic_button": return "border-rose-500/40 bg-rose-500/15 text-rose-200";
+    case "confusion_detected": return "border-amber-500/40 bg-amber-500/15 text-amber-200";
+    case "connection_risk": return "border-orange-500/40 bg-orange-500/15 text-orange-200";
+    case "gate_change": return "border-sky-500/40 bg-sky-500/15 text-sky-200";
+    default: return "border-white/15 bg-white/5 text-slate-200";
   }
 }
 
@@ -87,6 +89,8 @@ function timeSince(ts?: string | null) {
 }
 
 export function SeniorCareDesk() {
+  const [alertFilter, setAlertFilter] = useState("all");
+  const [alertSearch, setAlertSearch] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -141,53 +145,45 @@ export function SeniorCareDesk() {
   });
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-10 w-10 animate-spin text-indigo-500" />
-      </div>
-    );
+    return <StatePanel kind="loading" title="Carregando Monitoramento Sênior" detail="Fonte: GET /api/admin/senior-care" />;
   }
 
   if (isError || !data) {
     return (
-      <Card className="bg-rose-500/10 border border-rose-500/30 backdrop-blur-xl rounded-3xl overflow-hidden">
-        <CardContent className="p-10 text-center space-y-4">
-          <div className="h-16 w-16 bg-rose-500/20 rounded-full flex items-center justify-center mx-auto border border-rose-500/30">
-            <AlertCircle className="h-8 w-8 text-rose-500" />
-          </div>
-          <p className="text-white font-bold text-xl">Command Center Offline</p>
-          <div className="text-xs text-rose-400 font-mono bg-slate-950/50 p-4 rounded-2xl border border-rose-500/10 max-w-lg mx-auto">
-            {isError && (data as any)?.details ? (data as any).details : "Falha crítica na conexão com o banco de dados do Senior Care."}
-          </div>
-          <Button variant="outline" onClick={() => refetch()} className="border-white/10 text-white hover:bg-white/5 rounded-2xl gap-2 mt-4">
-            <RefreshCw className="h-4 w-4" /> Reiniciar Sistemas
-          </Button>
-        </CardContent>
-      </Card>
+      <StatePanel kind="error" title="Monitoramento Sênior indisponível"
+        detail="Fonte: GET /api/admin/senior-care. Nenhum alerta foi estimado no lugar — confirme por telefone se houver urgência."
+        onRetry={() => refetch()} />
     );
   }
 
   const { seniorSessions, alerts, summary } = data;
+  const visibleAlerts = alerts.filter((a) =>
+    (alertFilter === "all" || a.status === alertFilter) &&
+    (!alertSearch.trim() || (a.message || "").toLowerCase().includes(alertSearch.toLowerCase()) || a.type.includes(alertSearch.toLowerCase())));
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* Dynamic Summary Cards */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {[
-          { label: "Sessões Ativas", value: summary.totalSeniorSessions, icon: Users, color: "text-indigo-400", bg: "bg-indigo-500/10" },
-          { label: "Alertas Pendentes", value: summary.pendingAlerts, icon: AlertCircle, color: "text-rose-400", bg: "bg-rose-500/10", glow: "shadow-[0_0_20px_rgba(244,63,94,0.3)]" },
-          { label: "Em Atendimento", value: summary.inProgressAlerts, icon: Phone, color: "text-amber-400", bg: "bg-amber-500/10" },
-        ].map((stat, i) => (
-          <Card key={i} className={`bg-slate-900/40 backdrop-blur-xl border-white/5 shadow-2xl rounded-3xl p-6 ${stat.glow || ''}`}>
-            <div className="flex justify-between items-start mb-4">
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{stat.label}</span>
-              <div className={`p-2.5 rounded-2xl ${stat.bg}`}>
-                <stat.icon className={`h-5 w-5 ${stat.color}`} />
-              </div>
-            </div>
-            <div className={`text-4xl font-bold font-display tracking-tight ${stat.color === 'text-rose-400' ? 'text-white' : 'text-white'}`}>{stat.value}</div>
-          </Card>
+    <div className="space-y-4 pb-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerDot owner="ai" label="Assistente de voz · monitorando" />
+        <OwnerDot owner="michel" label="Michel · assume a intervenção" />
+        <Button size="sm" variant="ghost" onClick={() => refetch()} className="ml-auto min-h-9 rounded-[5px] border border-white/10 text-[11px] font-black uppercase tracking-widest text-slate-200">
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Atualizar
+        </Button>
+      </div>
+      <KpiStrip>
+        <Kpi label="Sessões sênior" value={summary.totalSeniorSessions} sub="total na fonte" />
+        <Kpi label="Alertas pendentes" value={summary.pendingAlerts} tone={summary.pendingAlerts > 0 ? "risk" : "good"} sub="aguardando humano" />
+        <Kpi label="Em atendimento" value={summary.inProgressAlerts} sub="operador atuando" />
+        <Kpi label="Registros de voz" value={data.voiceLogs.length} sub="feed abaixo" />
+      </KpiStrip>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        {[["all", "Todos"], ["pending", "Pendentes"], ["in_progress", "Em atendimento"]].map(([id, label]) => (
+          <FilterChip key={id} active={alertFilter === id} onClick={() => setAlertFilter(id)}
+            count={id === "all" ? alerts.length : alerts.filter((a) => a.status === id).length}>{label}</FilterChip>
         ))}
+        <input type="search" value={alertSearch} onChange={(e) => setAlertSearch(e.target.value)}
+          placeholder="Buscar alerta…" aria-label="Buscar alerta"
+          className="min-h-10 flex-1 rounded-[5px] border border-white/10 bg-slate-950/70 px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none sm:max-w-xs" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -204,15 +200,15 @@ export function SeniorCareDesk() {
               <Badge className="bg-slate-800 text-slate-400 border-white/5 py-1 px-3">Últimas 48 Horas</Badge>
             </div>
 
-            {alerts.length === 0 ? (
+            {visibleAlerts.length === 0 ? (
               <Card className="bg-slate-900/40 backdrop-blur-md border-emerald-500/20 rounded-3xl p-10 text-center">
                 <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto mb-4 opacity-70" />
-                <p className="text-white font-bold text-lg">Todos os clientes seniores estão seguros.</p>
-                <p className="text-slate-500 text-sm mt-1">Sistemas de monitoramento ativo operando normalmente.</p>
+                <p className="text-white font-bold text-lg">{alerts.length === 0 ? "Todos os clientes seniores estão seguros." : "Nenhum alerta neste filtro."}</p>
+                <p className="text-slate-400 text-sm mt-1">Monitoramento ativo · fonte /api/admin/senior-care.</p>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {alerts.map((alert) => (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {visibleAlerts.map((alert) => (
                   <Card 
                     key={alert.id}
                     className={`bg-slate-900/60 backdrop-blur-xl border-white/5 rounded-3xl overflow-hidden transition-all duration-300 hover:border-white/10 group ${alert.status === 'pending' ? 'ring-1 ring-rose-500/30' : 'border-amber-500/20'}`}
@@ -277,23 +273,20 @@ export function SeniorCareDesk() {
         </div>
 
         {/* Real-time Voice Feed */}
-        <Card className="lg:col-span-8 bg-slate-900/40 backdrop-blur-xl border-white/5 rounded-3xl overflow-hidden shadow-2xl h-[500px] flex flex-col">
-          <CardHeader className="bg-slate-950/30 border-b border-white/5 flex flex-row items-center justify-between py-5">
+        <Card className="lg:col-span-8 bg-slate-900/40 backdrop-blur-xl border-white/5 rounded-3xl overflow-hidden shadow-2xl max-h-[70vh] lg:h-[500px] flex flex-col">
+          <CardHeader className="bg-slate-950/30 border-b border-white/5 flex flex-row items-center justify-between py-4">
             <div className="flex items-center gap-3">
               <div className="relative">
                 <Mic className="h-5 w-5 text-indigo-400" />
                 <div className="absolute top-0 right-0 h-2 w-2 bg-indigo-500 rounded-full animate-ping" />
               </div>
-              <CardTitle className="text-white font-bold text-lg tracking-tight">Audio AI Live Feed</CardTitle>
+              <CardTitle className="text-white font-bold text-lg tracking-tight">Voz ao vivo — assistente e cliente</CardTitle>
             </div>
-            <Badge className="bg-slate-950 border-white/10 text-slate-500 text-[10px] uppercase tracking-widest font-black">Voice Engine 4.0</Badge>
+            <OwnerDot owner="ai" label="Assistente de voz" />
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-slate-950/20">
             {data.voiceLogs.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center opacity-20 grayscale">
-                <Activity className="h-10 w-10 mb-4" />
-                <p className="font-bold uppercase tracking-widest text-[10px]">Aguardando conexões neurais...</p>
-              </div>
+              <StatePanel kind="empty" title="Sem registros de voz" detail="Quando uma sessão sênior falar com o assistente, o registro aparece aqui com horário." />
             ) : (
               data.voiceLogs.map((log) => (
                 <div key={log.id} className="flex gap-4 items-start group">
@@ -318,7 +311,7 @@ export function SeniorCareDesk() {
         </Card>
 
         {/* Right Panel: Operations Info */}
-        <Card className="lg:col-span-4 bg-slate-900/40 backdrop-blur-xl border-white/5 rounded-3xl overflow-hidden shadow-2xl h-[500px] flex flex-col group">
+        <Card className="lg:col-span-4 bg-slate-900/40 backdrop-blur-xl border-white/5 rounded-3xl overflow-hidden shadow-2xl max-h-[70vh] lg:h-[500px] flex flex-col group">
           <CardHeader className="bg-slate-950/30 border-b border-white/5 py-5">
             <div className="flex items-center gap-3">
               <Activity className="h-5 w-5 text-emerald-400" />
@@ -340,7 +333,7 @@ export function SeniorCareDesk() {
                          <span className="text-white font-bold text-sm tracking-tight">{session.customerName || `Terminal #${session.id}`}</span>
                          <div className={`h-2 w-2 rounded-full ${session.status === 'active' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-amber-500'}`} />
                        </div>
-                       <p className="text-[10px] text-slate-500 font-bold mb-3">{session.customerPhone || "Sem contato vinculado"}</p>
+                       <p className="text-[10px] text-slate-500 font-bold mb-3">{session.customerPhone || "telefone: confirmar"}</p>
                        <div className="flex gap-2">
                          <Button size="icon" className="h-8 w-8 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border-emerald-500/20 rounded-lg">
                            <Phone className="h-3.5 w-3.5" />

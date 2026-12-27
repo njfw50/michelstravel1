@@ -1,5 +1,5 @@
 import { useAirlines, usePopularFlights } from "@/hooks/use-flights";
-import { TrendingUp, Globe, Users, Plane, ArrowRight, Sparkles, MonitorCheck, ShieldCheck } from "lucide-react";
+import { TrendingUp, Globe, Users, Plane, ArrowRight, Sparkles, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
@@ -42,12 +42,6 @@ export function MarketInsights() {
                 <div className="text-3xl font-black text-slate-950 tracking-tighter">{totalAirlines}+</div>
                 <div className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 mt-2">Cias Conectadas</div>
                 <Globe className="absolute bottom-4 right-4 h-8 w-8 text-slate-50 opacity-10 group-hover:opacity-20 transition-opacity" />
-              </div>
-              <div className="p-6 rounded-[32px] bg-white border border-slate-200 shadow-[0_15px_40px_-15px_rgba(37,99,235,0.1)] relative overflow-hidden group">
-                <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 transform scale-y-0 group-hover:scale-y-100 transition-transform origin-bottom duration-500" />
-                <div className="text-3xl font-black text-slate-950 tracking-tighter">24/7</div>
-                <div className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 mt-2">Monitoramento</div>
-                <MonitorCheck className="absolute bottom-4 right-4 h-8 w-8 text-slate-50 opacity-10 group-hover:opacity-20 transition-opacity" />
               </div>
             </div>
 

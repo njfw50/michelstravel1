@@ -1,4 +1,6 @@
 @import "./styles/redesign-2027.css";
+@import "./styles/journey.css";
+@import "./styles/eticket-print.css";
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
 
 @tailwind base;
@@ -413,3 +415,20 @@
     padding-right: 1.5rem;
   }
 }
+
+/* Michel's Travel control-panel terminal (2026-12-09): one dense language
+   for every admin section, same complexity as Espaço de Vendas.
+   5px radius, coral #FA5F52 on navy only (never royal), tabular numbers. */
+.glass-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+.mt-admin { font-variant-numeric: tabular-nums; }
+.mt-admin [class*="rounded-"]:not(.rounded-full) { border-radius: 5px !important; }
+.mt-admin .scrollbar-none { scrollbar-width: none; }
+.mt-admin .scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Owner order 2026-12-09: logo presentation corners at least 10px
+   (too square). Logo artwork itself intact, never redrawn. */
+.mt-logo { border-radius: 12px; }

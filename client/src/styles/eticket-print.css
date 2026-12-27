@@ -1,0 +1,193 @@
+/* ─── Bilhete impresso Michel's Travel ──────────────────────────
+   Ordem do presidente 21/dez/2026 02:13 EST: o impresso NÃO é
+   cópia do formato gráfico da tela. Documento de papel próprio,
+   complexo, página toda aproveitada (mesma técnica de gestão de
+   espaços da viewport, agora na folha): Letter, grade densa que
+   preenche a página sem vazio, legível no papel e em preto e
+   branco. Na tela o documento não existe; no papel a tela some. */
+
+.eticket-print { display: none; }
+
+@media print {
+  @page { size: Letter portrait; margin: 9mm; }
+
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  /* A tela inteira some: só o documento imprime. */
+  body * { visibility: hidden; }
+  .eticket-print, .eticket-print * { visibility: visible; }
+  .eticket-print {
+    display: flex;
+    flex-direction: column;
+    gap: 2.6mm;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-height: 258mm;
+    color: #101e42;
+    font-family: var(--font-body, Arial, sans-serif);
+    font-size: 9.2pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .eticket-print h3 {
+    margin: 0 0 1.6mm;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: 8.5pt;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #123a8f;
+  }
+  .eticket-print p { margin: 0; }
+
+  /* Cabeçalho royal com logo oficial integral */
+  .etp-head {
+    display: flex;
+    align-items: center;
+    gap: 5mm;
+    background: linear-gradient(120deg, #07163d 0%, #123a8f 72%, #07163d 100%);
+    border-bottom: 1.6mm solid #fbbf24;
+    border-radius: 5px;
+    color: #ffffff;
+    padding: 3.2mm 5mm;
+  }
+  .etp-logo { width: 24mm; height: 24mm; object-fit: contain; flex: none; }
+  .etp-head-main { flex: 1; min-width: 0; }
+  .etp-brand {
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: 22pt; font-weight: 800; line-height: 1.05;
+  }
+  .etp-doc-title {
+    color: #fbbf24; font-size: 10pt; font-weight: 800;
+    letter-spacing: 0.28em; text-transform: uppercase; margin-top: 1mm;
+  }
+  .etp-head-sub { color: #cbd5e1; font-size: 8.5pt; margin-top: 1.6mm; }
+  .etp-head-status {
+    display: flex; flex-direction: column; align-items: flex-end;
+    gap: 1.4mm; text-align: right; flex: none;
+  }
+  .etp-status {
+    border: 0.4mm solid #34d399; border-radius: 5px;
+    color: #6ee7b7; font-weight: 800; font-size: 9pt;
+    padding: 1mm 3mm; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .etp-booked { color: #cbd5e1; font-size: 8.5pt; }
+  .etp-route {
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: 16pt; font-weight: 800; letter-spacing: 0.06em;
+  }
+
+  /* Códigos em destaque */
+  .etp-codes {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1.5fr;
+    gap: 2.6mm;
+  }
+  .etp-code {
+    border: 0.35mm solid #c7d2e8;
+    border-radius: 5px;
+    padding: 2.6mm 4mm;
+    background: #f4f7fd;
+  }
+  .etp-code span {
+    display: block; font-size: 7.5pt; font-weight: 800;
+    letter-spacing: 0.14em; text-transform: uppercase; color: #3d4a6b;
+  }
+  .etp-code strong {
+    font-family: "Courier New", monospace;
+    font-size: 17pt; font-weight: 800; letter-spacing: 0.14em;
+  }
+  .etp-code--pnr { background: #fff7e0; border-color: #fbbf24; }
+  .etp-code--pnr strong { font-size: 21pt; }
+  .etp-code .etp-code-small { font-size: 10.5pt; letter-spacing: 0.02em; font-family: inherit; }
+
+  /* Grades densas que preenchem a folha */
+  .etp-grid { display: grid; gap: 2.6mm; }
+  .etp-grid--pax { grid-template-columns: 1fr 1.35fr; }
+  .etp-grid--3 { grid-template-columns: 1fr 1.15fr 1.35fr; }
+  .etp-grid--2 { grid-template-columns: 1fr 1fr; flex: 1; }
+  .etp-panel {
+    border: 0.35mm solid #c7d2e8;
+    border-radius: 5px;
+    padding: 2.8mm 4mm;
+    background: #ffffff;
+  }
+  .etp-pax { font-size: 12pt; margin-bottom: 1mm; }
+  .etp-pax span { color: #3d4a6b; font-size: 9pt; text-transform: capitalize; }
+  .etp-dl {
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 0.8mm 4mm; margin: 2mm 0 0;
+  }
+  .etp-dl dt { color: #3d4a6b; font-weight: 700; }
+  .etp-dl dd { margin: 0; font-weight: 700; text-align: right; text-transform: capitalize; }
+  .etp-note { color: #3d4a6b; font-size: 8.5pt; margin-top: 2mm; }
+
+  .etp-checkin { display: flex; gap: 5mm; }
+  .etp-checkin-text { flex: 1; min-width: 0; }
+  .etp-checkin-codes {
+    font-family: "Courier New", monospace;
+    font-size: 16pt; font-weight: 800; letter-spacing: 0.12em;
+    margin: 1.4mm 0;
+  }
+  .etp-checkin-codes span { color: #123a8f; }
+  .etp-url { color: #123a8f; font-size: 8pt; word-break: break-all; }
+  .etp-qr { margin: 0; text-align: center; flex: none; width: 34mm; }
+  .etp-qr img { width: 26mm; height: 26mm; }
+  .etp-qr figcaption { color: #3d4a6b; font-size: 7.5pt; margin-top: 1mm; }
+
+  /* Itinerário em tabela de documento */
+  .etp-itinerary { padding-bottom: 2mm; }
+  .etp-local-note {
+    float: right; letter-spacing: 0.02em; text-transform: none;
+    color: #3d4a6b; font-weight: 700; font-size: 8pt;
+  }
+  .etp-slice + .etp-slice { margin-top: 3mm; }
+  .etp-slice-head {
+    display: flex; gap: 6mm; align-items: baseline;
+    border-bottom: 0.5mm solid #fbbf24; padding-bottom: 1.2mm;
+  }
+  .etp-slice-head strong { font-size: 11.5pt; }
+  .etp-slice-head span { color: #3d4a6b; font-size: 8.5pt; font-weight: 700; }
+  .etp-table { width: 100%; border-collapse: collapse; }
+  .etp-table th {
+    text-align: left; font-size: 7.5pt; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #3d4a6b;
+    padding: 1.6mm 2mm 1mm 0;
+  }
+  .etp-table td {
+    vertical-align: top; padding: 1.6mm 3mm 1.6mm 0;
+    border-top: 0.25mm solid #dde5f2;
+  }
+  .etp-flight strong { display: block; font-size: 11pt; }
+  .etp-flight span { display: block; color: #3d4a6b; font-size: 8.5pt; text-transform: capitalize; }
+  .etp-iata { font-size: 15pt; letter-spacing: 0.04em; }
+  .etp-airport, .etp-when { display: block; color: #3d4a6b; font-size: 8.5pt; }
+  .etp-when { color: #101e42; font-weight: 800; font-size: 9.2pt; margin-top: 0.6mm; }
+  .etp-dur { font-weight: 800; white-space: nowrap; }
+  .etp-layover td {
+    background: #f4f7fd; color: #123a8f; font-weight: 800;
+    font-size: 8.5pt; padding: 1.4mm 3mm;
+  }
+
+  .etp-price { width: 100%; border-collapse: collapse; }
+  .etp-price td { padding: 1.1mm 0; border-bottom: 0.25mm dotted #c7d2e8; }
+  .etp-price td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+  .etp-price .etp-total td {
+    border-bottom: none; border-top: 0.6mm solid #123a8f;
+    font-size: 12pt; font-weight: 800; padding-top: 2mm;
+  }
+  .etp-list { margin: 0; padding-left: 4.5mm; }
+  .etp-list li { margin-bottom: 1.1mm; }
+
+  .etp-foot {
+    display: flex; justify-content: space-between; gap: 6mm;
+    border-top: 0.6mm solid #123a8f;
+    padding-top: 2.4mm;
+    font-size: 8.5pt; font-weight: 700; color: #3d4a6b;
+  }
+}

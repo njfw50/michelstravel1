@@ -19,6 +19,8 @@ export const errorSchemas = {
 
 const flightOfferSchema = z.object({
           id: z.string(),
+          provider: z.enum(["duffel","nuitee"]).optional(),
+          providerOfferId: z.string().optional(),
           airline: z.string(),
           flightNumber: z.string(),
           departureTime: z.string(),
@@ -36,6 +38,22 @@ const flightOfferSchema = z.object({
           cabinClass: z.string().nullable().optional(),
           taxAmount: z.string().nullable().optional(),
           baseAmount: z.string().nullable().optional(),
+          /* Phase 1 (2026-12-09): the server already sends these
+             (server/services/duffel.ts) but zod stripped them, so the
+             client could never show fare expiry or the checked-bag
+             service price. Additive optional fields only. */
+          expiresAt: z.string().nullable().optional(),
+          totalEmissionsKg: z.string().nullable().optional(),
+          availableServices: z.array(z.object({
+            id: z.string(),
+            type: z.string(),
+            totalAmount: z.string(),
+            totalCurrency: z.string(),
+            maxQuantity: z.number(),
+            passengerIds: z.array(z.string()),
+            segmentIds: z.array(z.string()),
+            metadata: z.any().optional(),
+          })).optional(),
           passengerIdentityDocumentsRequired: z.boolean().optional(),
           slices: z.array(z.object({
             duration: z.string(),
@@ -92,6 +110,7 @@ const flightSearchResultSchema = z.object({
   offers: z.array(flightOfferSchema),
   offerRequestId: z.string().nullable(),
   liveMode: z.boolean(),
+  testMode: z.boolean().optional(),
   code: z.string().optional(),
   field: z.string().optional(),
   message: z.string().optional(),

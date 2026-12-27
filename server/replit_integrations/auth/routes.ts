@@ -5,8 +5,10 @@ import { authStorage } from "./storage";
 import { isAuthenticated, isGitHubAuthConfigured, isGoogleAuthConfigured } from "./replitAuth";
 import { randomBytes, timingSafeEqual } from "crypto";
 import { db } from "../../db";
-import { users } from "@shared/models/auth";
+import { customerProfiles, users } from "@shared/models/auth";
+import { sanitizeRegistration, missingRegistrationFields, registrationGateMessage, pickLang } from "../../services/registrationGate";
 import { eq } from "drizzle-orm";
+import { publicUser } from "../../services/accountAccess";
 
 const userLoginAttempts = new Map<string, { count: number; lastAttempt: number }>();
 
@@ -24,7 +26,9 @@ export function registerAuthRoutes(app: Express): void {
   app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {
       const user = await authStorage.getUser(req.user.id);
-      res.json(user);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      // Nunca devolver a linha crua: ela inclui passwordHash.
+      res.json(publicUser(user as unknown as Record<string, unknown>));
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -40,10 +44,23 @@ export function registerAuthRoutes(app: Express): void {
         return res.status(400).json({ message: "Email e senha são obrigatórios." });
       }
 
+      // Registro completo obrigatório (ordem presidente 20/dez/2026 21:00):
+      // e-mail + telefone com código do país + endereço completo.
+      const registration = sanitizeRegistration(req.body || {});
+      const missing = missingRegistrationFields(registration);
+      if (missing.length > 0) {
+        return res.status(400).json({
+          message: registrationGateMessage(missing, pickLang(req.body?.language), true),
+          code: "registration_incomplete",
+          missing,
+        });
+      }
+
+      const normalizedEmail = String(email).trim().toLowerCase();
       const [existing] = await db
         .select()
         .from(users)
-        .where(eq(users.email, email.toLowerCase()));
+        .where(eq(users.email, normalizedEmail));
 
       if (existing) {
         return res.status(409).json({ message: "Este email já está cadastrado." });
@@ -51,19 +68,39 @@ export function registerAuthRoutes(app: Express): void {
 
       const passwordHash = await bcrypt.hash(password, 12);
 
+      // users não tem firstName/lastName — o nome vive em displayName
+      // (antes o nome do cadastro era descartado em silêncio).
+      const displayName =
+        [firstName, lastName]
+          .map((part) => (typeof part === "string" ? part.trim() : ""))
+          .filter(Boolean)
+          .join(" ") || null;
       const [user] = await db
         .insert(users)
         .values({
-          email: email.toLowerCase(),
-          firstName: firstName || null,
-          lastName: lastName || null,
+          email: normalizedEmail,
+          displayName,
           passwordHash,
+          phone: registration.phone,
         } as any)
         .returning();
 
+      await db.insert(customerProfiles).values({
+        userId: user.id,
+        fullName: displayName,
+        addressLine1: registration.addressLine1,
+        addressLine2: typeof req.body?.addressLine2 === "string" ? req.body.addressLine2.trim().slice(0, 160) || null : null,
+        city: registration.city,
+        stateProvince: registration.stateProvince,
+        postalCode: registration.postalCode,
+        country: registration.country,
+      } as any);
+
       req.login(user, (err) => {
         if (err) return res.status(500).json({ message: "Erro ao fazer login." });
-        return res.status(201).json(user);
+        return res
+          .status(201)
+          .json(publicUser(user as unknown as Record<string, unknown>));
       });
     } catch (error) {
       console.error("Register error:", error);
@@ -100,7 +137,7 @@ export function registerAuthRoutes(app: Express): void {
       userLoginAttempts.delete(clientIp);
       req.login(user, (loginErr) => {
         if (loginErr) return next(loginErr);
-        return res.json(user);
+        return res.json(publicUser(user as unknown as Record<string, unknown>));
       });
     })(req, res, next);
   });

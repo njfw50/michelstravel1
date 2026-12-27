@@ -24,13 +24,22 @@ export function getLoginDialogEventName() {
   return OPEN_LOGIN_DIALOG_EVENT;
 }
 
-export function openLoginDialog(authError?: string) {
+export type LoginDialogInitialStep = "login" | "email-signin" | "email-register";
+
+export function openLoginDialog(
+  authError?: string,
+  options?: { initialStep?: LoginDialogInitialStep; senior?: boolean },
+) {
   if (typeof window === "undefined") return;
 
   updateLoginQueryParams(true, authError);
   window.dispatchEvent(
     new CustomEvent(OPEN_LOGIN_DIALOG_EVENT, {
-      detail: { authError: authError || null },
+      detail: {
+        authError: authError || null,
+        initialStep: options?.initialStep || null,
+        senior: Boolean(options?.senior),
+      },
     })
   );
 }

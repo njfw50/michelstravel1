@@ -20,7 +20,7 @@ export default function NotFound() {
           </div>
           <Link href="/" className="w-full">
             <Button className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-600/20" data-testid="button-go-home">
-              <ArrowLeft className="mr-2 h-4 w-4" /> {t("nav.flights")}
+              <ArrowLeft className="mr-2 h-4 w-4" /> {t("errors.back_home")}
             </Button>
           </Link>
         </CardContent>

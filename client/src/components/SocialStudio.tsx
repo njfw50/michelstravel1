@@ -39,7 +39,7 @@ export function SocialStudio() {
   const { toast } = useToast();
 
   const [activeMode, setActiveMode] = useState<"copy" | "banner">("copy");
-  const [bannerTemplate, setBannerTemplate] = useState<"modern" | "classic" | "luxury">("modern");
+  const [bannerTemplate, setBannerTemplate] = useState<"modern" | "classic" | "luxury" | "sunset" | "midnight">("modern");
   const [generatedRules, setGeneratedRules] = useState<string>("");
 
   const selectedDeal = deals?.find(d => d.id === selectedDealId);
@@ -229,15 +229,15 @@ export function SocialStudio() {
                     Estilo e Paleta de Cores
                   </Label>
                   <div className="flex gap-2">
-                    {[
+                    {([
                       { name: "modern", color: "bg-zinc-800" },
                       { name: "luxury", color: "bg-amber-600" },
                       { name: "sunset", color: "bg-orange-600" },
                       { name: "midnight", color: "bg-indigo-900" }
-                    ].map((style) => (
+                    ] as const).map((style) => (
                       <button
                         key={style.name}
-                        onClick={() => setBannerTemplate(style.name as any)}
+                        onClick={() => setBannerTemplate(style.name)}
                         className={cn(
                           "w-10 h-10 rounded-full border-2 transition-all",
                           style.color,

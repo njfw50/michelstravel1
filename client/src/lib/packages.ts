@@ -8,7 +8,8 @@
 
    REGRA DE FRESCOR (documentada em docs/packages-daily-refresh.md):
    um preço só é exibido quando foi verificado no TAAP há no máximo
-   MAX_FRESH_DAYS dias corridos. Fora disso o cartão mostra "Preço a
+   MAX_FRESH_HOURS = 36 horas (regra de frescor; verifiedAt sem hora
+   é lido como 00:00 do dia, fail-closed). Fora disso o cartão mostra "Preço a
    reconfirmar" SEM o valor — nunca preço velho como se fosse atual.
    A rotina diária (recheck TAAP → atualizar packages.json →
    republicar) mantém a vitrine fresca; sem ela, a vitrine esvazia
@@ -16,6 +17,12 @@
    com preço mentiroso.
    ──────────────────────────────────────────────────────────────────── */
 import packagesData from "@/data/packages.json";
+import { normalizeRetiroTerraSanta, withCalculatedNights } from "@shared/retiroTerraSanta";
+import {
+  isPriceManifestValid,
+  packageManifestSubject,
+  type PriceManifest,
+} from "@shared/priceManifest";
 import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import type { ContactLanguage } from "@/lib/contact";
 
@@ -36,15 +43,25 @@ export interface TravelPackage {
   travelers: number;
   hotel: PackageHotel;
   price: { amount: number; currency: string };
+  /* Total alternativo verificado (com mala despachada ou volta
+     direta, conforme priceAlternativeKind) — mesma verificação. */
+  priceAlternative?: { amount: number; currency: string };
+  priceAlternativeKind?: "checked-bag" | "direct-return";
+  compositionNote?: string;
   verifiedAt: string; // ISO yyyy-MM-dd — data da verificação no TAAP
   verifiedSource: string;
+  /* Manifesto de preço por item (fonte/data/hash, lote 22/dez/2026):
+     sem manifesto válido e fresco, o preço não é exibido. */
+  manifest?: PriceManifest | null;
   image: string;
   imageNote?: string;
   nightsNote?: string;
 }
 
-/** Janela de frescor do preço, em dias corridos. Apertar para 1 deixa
- *  a regra "verificado no dia"; afrouxar exige decisão do dono. */
+/** Janela de frescor do preço: 36 horas (regra de frescor).
+ *  verifiedAt sem hora é lido como início do dia (00:00) — sem
+ *  hora registrada, o frescor não é presumido: fail-closed. */
+export const MAX_FRESH_HOURS = 36;
 export const MAX_FRESH_DAYS = 2;
 
 /* Intenção: a idade do preço é contada em DIAS CORRIDOS (data de hoje
@@ -52,7 +69,7 @@ export const MAX_FRESH_DAYS = 2;
    data, não a hora, da verificação. Um pacote verificado ontem tem 1
    dia; verificado há 3 dias já é velho demais para exibir preço. */
 export function daysSinceVerified(pkg: TravelPackage, now: Date = new Date()): number {
-  const verified = new Date(`${pkg.verifiedAt}T12:00:00`);
+  const verified = new Date(/\d{4}-\d{2}-\d{2}$/.test(pkg.verifiedAt) ? `${pkg.verifiedAt}T12:00:00` : pkg.verifiedAt);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
   return Math.floor((today.getTime() - verified.getTime()) / 86_400_000);
 }
@@ -61,13 +78,40 @@ export function daysSinceVerified(pkg: TravelPackage, now: Date = new Date()): n
    fresca. Qualquer dúvida (data ausente, inválida ou velha) devolve
    falso — o cartão cai para o estado "a reconfirmar". */
 export function isPriceFresh(pkg: TravelPackage, now: Date = new Date()): boolean {
-  if (!pkg.verifiedAt || Number.isNaN(Date.parse(pkg.verifiedAt))) return false;
-  const age = daysSinceVerified(pkg, now);
-  return age >= 0 && age <= MAX_FRESH_DAYS;
+  /* Gate do manifesto (22/dez/2026): preço só com manifesto por item
+     válido — fonte honesta, verificação fresca (≤36h) e hash que
+     confere com id/destino/datas/preço. Sem manifesto, com hash
+     quebrado (troca sem registro) ou vencido: fail-closed. */
+  return isPriceManifestValid(
+    pkg.manifest,
+    {
+      subject: packageManifestSubject(pkg),
+      price: pkg.price?.amount,
+      currency: pkg.price?.currency,
+    },
+    now,
+  );
+}
+
+/* Vigia 21/dez/2026 10:03: sem hotel NOMEADO não há estrela nem
+   nota — "hotel a confirmar" com 5★/8,6 é afirmação sem lastro. */
+export function hasNamedHotel(pkg: TravelPackage): boolean {
+  const name = (pkg.hotel?.name || "").trim();
+  return (
+    !!name &&
+    !/a confirmar|to confirm|por confirmar|confirmar na cota/i.test(name) &&
+    pkg.hotel.stars > 0 &&
+    pkg.hotel.rating > 0
+  );
 }
 
 export function getPackages(): TravelPackage[] {
-  return (packagesData as { packages: TravelPackage[] }).packages;
+  // Noites sempre calculadas das datas (22/dez/2026), em todo o
+  // fluxo: cartão, ordenação, comparação e mensagem de cotação leem
+  // pkg.nights já calculado aqui, nunca o campo fixo do JSON.
+  return normalizeRetiroTerraSanta(
+    (packagesData as { packages: TravelPackage[] }).packages,
+  ).map(withCalculatedNights);
 }
 
 /* Intenção: formatar dinheiro como o cliente lê — US$ 2.130,40 em PT,
@@ -122,8 +166,19 @@ export function formatPackageEndDate(pkg: TravelPackage, language: string): stri
 export function formatVerifiedDate(pkg: TravelPackage, language: string): string {
   const locale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(
-    new Date(`${pkg.verifiedAt}T12:00:00`),
+    new Date(/\d{4}-\d{2}-\d{2}$/.test(pkg.verifiedAt) ? `${pkg.verifiedAt}T12:00:00` : pkg.verifiedAt),
   );
+}
+
+export function formatPackageAlternativePrice(pkg: TravelPackage, language: string): string | null {
+  if (!pkg.priceAlternative) return null;
+  const locale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: pkg.priceAlternative.currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(pkg.priceAlternative.amount);
 }
 
 /* Intenção: fotos SÓ das fontes já verificadas no repo (Unsplash /
@@ -134,16 +189,29 @@ export function formatVerifiedDate(pkg: TravelPackage, language: string): string
    (photo-1436491865332-7a61a109c0f3) retorna 404 — a foto genérica
    agora é um arquivo local (Unsplash photo-1474302770737, jato ao
    pôr do sol, verificado 200 + visto), para nunca mais quebrar. */
+/* Regra do presidente 18/dez/2026: cada pacote com foto do ponto
+   turístico famoso da região, conferida visualmente (orientação
+   certa), arquivo local — nunca foto genérica de avião repetida.
+   Lisboa: Castelo de São Jorge/rio Tejo. Orlando: Castelo da
+   Cinderela. Porto: Ponte D. Luís I/Ribeira (Unsplash
+   photo-1513735492246). Terra Santa: Jerusalém, Cúpula da Rocha
+   (fundo-terra-santa.jpg da agência). */
 const PACKAGE_IMAGES: Record<string, string> = {
-  lisboa:
-    "https://images.unsplash.com/photo-1525207934214-58e69a8f8a3e?q=80&w=1200&auto=format&fit=crop",
-  orlando:
-    "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?q=80&w=1200&auto=format&fit=crop",
+  lisboa: "/images/pacotes/lisboa.jpg",
+  orlando: "/images/pacotes/orlando.jpg",
+  porto: "/images/pacotes/porto.jpg",
+  "terra-santa": "/images/pacotes/terra-santa.jpg",
   "generic-sunset-wing": "/images/hero-jet-sunset.jpg",
 };
 
 export function getPackageImage(pkg: TravelPackage): string {
   return PACKAGE_IMAGES[pkg.image] || PACKAGE_IMAGES["generic-sunset-wing"];
+}
+
+/* F6 (revisão Léo 11/dez): pacote com a foto genérica local (jato)
+   NÃO tem foto real do destino — o cartão marca "Foto ilustrativa". */
+export function isPackageImageGeneric(pkg: TravelPackage): boolean {
+  return pkg.image === "generic-sunset-wing";
 }
 
 /* Intenção: o botão "Quero comprar" abre o WhatsApp com a mensagem

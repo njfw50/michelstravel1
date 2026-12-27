@@ -70,3 +70,14 @@ To prevent deployment failures on Render/Linux, always adhere to these rules:
 - **Cross-Platform Paths**: Never use `import.meta.dirname` in configuration files. Use `fileURLToPath(import.meta.url)` to ensure compatibility with all Node 20+ environments.
 - **Vite Environment**: Use `import.meta.env.PROD` instead of `process.env.NODE_ENV` in client-side code to comply with Vite's strict bundling rules.
 - **Render Startup**: Ensure `cross-env` is available in `dependencies` for the `npm start` command.
+
+## Gate marcadores internos (19/dez/2026)
+Antes de todo deploy: `node script/gate-marcadores-internos.mjs dist/public` — falha o deploy se o bundle contiver [MARCOS], [LEO], TODO, FIXME, [placeholder] ou lorem ipsum. Marcador interno nunca aparece pro cliente; fila de revisão vive em comentário de código/arquivo.
+
+## Gate pré-deploy único (aprovado pelo presidente 19/dez/2026 — Código Canônico)
+
+Antes de qualquer deploy, em lote único e um por vez:
+`node script/gate-pre-deploy.mjs [imagem-docker]` — marcadores internos no
+bundle, orçamento de tamanho do dist, layers/tamanho da imagem (squash/base
+limpa, nunca empilhar dist nem deploy em sequência) e smoke das rotas-chave
+(`SMOKE_URL=<url> node script/gate-pre-deploy.mjs`). Falha = deploy bloqueado.

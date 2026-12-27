@@ -3,7 +3,7 @@
 -- It is intentionally separate from the existing admin mobile schema under /mobile.
 
 CREATE TABLE IF NOT EXISTS customer_profiles (
-  user_id varchar PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   experience_mode text NOT NULL DEFAULT 'standard' CHECK (experience_mode IN ('standard', 'senior')),
   preferred_language text NOT NULL DEFAULT 'pt',
   preferred_airport text,
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS customer_profiles (
   biometric_enabled boolean NOT NULL DEFAULT false,
   scanner_handoff_enabled boolean NOT NULL DEFAULT true,
   senior_assistant_enabled boolean NOT NULL DEFAULT false,
-  last_active_booking_id integer REFERENCES bookings(id) ON DELETE SET NULL,
+  last_active_booking_id uuid REFERENCES bookings(id) ON DELETE SET NULL,
   last_active_offer_id text,
   created_at timestamp NOT NULL DEFAULT now(),
   updated_at timestamp NOT NULL DEFAULT now()
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS customer_profiles (
 
 CREATE TABLE IF NOT EXISTS customer_mobile_devices (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id varchar NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   platform text NOT NULL CHECK (platform IN ('ios', 'android')),
   store_channel text NOT NULL DEFAULT 'direct' CHECK (store_channel IN ('app_store', 'play_store', 'galaxy_store', 'internal', 'direct')),
   app_variant text NOT NULL DEFAULT 'standard' CHECK (app_variant IN ('standard', 'senior')),
@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_customer_mobile_devices_active
 
 CREATE TABLE IF NOT EXISTS customer_mobile_refresh_tokens (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id varchar NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   device_id uuid NOT NULL REFERENCES customer_mobile_devices(id) ON DELETE CASCADE,
   token_hash text NOT NULL UNIQUE,
   expires_at timestamp NOT NULL,
@@ -64,9 +64,9 @@ CREATE INDEX IF NOT EXISTS idx_customer_mobile_refresh_tokens_device_id
 
 CREATE TABLE IF NOT EXISTS document_scan_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id varchar REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
   device_id uuid REFERENCES customer_mobile_devices(id) ON DELETE SET NULL,
-  booking_id integer REFERENCES bookings(id) ON DELETE CASCADE,
+  booking_id uuid REFERENCES bookings(id) ON DELETE CASCADE,
   passenger_index integer NOT NULL DEFAULT 0,
   source_channel text NOT NULL DEFAULT 'web' CHECK (source_channel IN ('web', 'mobile')),
   target_channel text NOT NULL DEFAULT 'mobile' CHECK (target_channel IN ('web', 'mobile')),
@@ -110,3 +110,31 @@ CREATE TABLE IF NOT EXISTS document_scan_results (
 
 CREATE INDEX IF NOT EXISTS idx_document_scan_results_session_id
   ON document_scan_results(scan_session_id);
+
+-- Colunas biométricas (ver add_mobile_biometric_auth.sql): este arquivo roda
+-- depois dele, então garante as colunas quando a tabela nasce aqui.
+ALTER TABLE customer_mobile_devices
+  ADD COLUMN IF NOT EXISTS biometric_public_key TEXT,
+  ADD COLUMN IF NOT EXISTS biometric_key_alias TEXT,
+  ADD COLUMN IF NOT EXISTS biometric_key_type TEXT,
+  ADD COLUMN IF NOT EXISTS biometric_registered_at TIMESTAMP,
+  ADD COLUMN IF NOT EXISTS biometric_last_validated_at TIMESTAMP;
+
+-- Tabela de challenges biométricos (ver add_mobile_biometric_auth.sql):
+-- este arquivo roda depois dele e a tabela de devices já existe aqui.
+CREATE TABLE IF NOT EXISTS customer_mobile_biometric_challenges (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_id UUID NOT NULL REFERENCES customer_mobile_devices(id) ON DELETE CASCADE,
+  challenge_hash TEXT NOT NULL UNIQUE,
+  purpose TEXT NOT NULL DEFAULT 'login',
+  expires_at TIMESTAMP NOT NULL,
+  consumed_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_customer_mobile_biometric_challenges_user_id
+  ON customer_mobile_biometric_challenges(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_customer_mobile_biometric_challenges_device_id
+  ON customer_mobile_biometric_challenges(device_id);

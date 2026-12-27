@@ -31,7 +31,7 @@ export default function Insurance() {
   const benefits = [
     {
       icon: HeartPulse,
-      title: "Assistência Médica 24h",
+      title: "Assistência Médica",
       desc: "Cobertura completa para emergências médicas, hospitalares e odontológicas durante toda a viagem.",
       color: "bg-red-50 text-red-600"
     },
@@ -74,7 +74,7 @@ export default function Insurance() {
                 <span className="text-blue-600">Totalmente Tranquila</span>
               </h1>
               <p className="text-xl text-slate-500 font-medium leading-relaxed max-w-2xl mb-10">
-                Mais do que um seguro, oferecemos uma rede de proteção ativa. Especialmente desenhado para quem prioriza segurança, conforto e suporte 24h em português.
+                Mais do que um seguro, oferecemos uma rede de proteção ativa. Especialmente desenhado para quem prioriza segurança, conforto e suporte em português.
               </p>
               <div className="flex flex-wrap gap-4">
                  <a href={whatsAppHref} target="_blank" rel="noreferrer">

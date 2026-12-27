@@ -13,17 +13,16 @@
    real, não há parágrafo.
    ──────────────────────────────────────────────────────────────────── */
 import { useBlogPosts } from "@/hooks/use-blog";
-import { registryEntries, withinHistoryWindow } from "@/lib/blog-registry";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { ptBR, enUS, es as esLocale } from "date-fns/locale";
 import {
   Loader2,
   ArrowRight,
   BookOpen,
   Clock,
-  Globe2,
   MapPin,
   Navigation2,
   ArrowUpRight,
@@ -38,30 +37,21 @@ import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/contact";
 import { SEO } from "@/components/SEO";
 import { useDestinationHighlights } from "@/hooks/use-destinations";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
-/* Capa do post: se o arquivo binário ainda não subiu para a branch
-   (preview sem as 10 capas), o onError troca por um fundo navy/dourado
-   digno com o ícone — nunca imagem quebrada nem cartão vazio. */
-function BlogCover({ src, alt, className, iconClassName }: { src?: string | null; alt: string; className: string; iconClassName: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) {
-    return (
-      <div className={`flex items-center justify-center bg-gradient-to-br from-[#0B1B3A] via-[#12244D] to-[#3D4EAB] ${className}`} aria-label={alt} role="img">
-        <BookOpen className={iconClassName} />
-      </div>
-    );
-  }
-  return <img src={src} alt={alt} className={className} onError={() => setFailed(true)} />;
-}
+import { blogCoverFor } from "@shared/blogCover";
 
 function estimateReadTime(content: string | null | undefined): number {
   if (!content) return 3;
   const words = content.replace(/<[^>]*>/g, "").split(/\s+/).length;
   return Math.max(2, Math.ceil(words / 200));
 }
+
+/* Capas na origem (item 5, 22/dez/2026): fonte única
+   shared/blogCover — a mesma do seed e do SEO. Sem correção
+   local divergente da capa gravada. */
+const blogCover = blogCoverFor;
 
 const HIGHLIGHT_DESTINATIONS = [
   { city: "Orlando", country: "us", label: "Orlando", accent: "from-blue-500 to-cyan-400" },
@@ -111,20 +101,7 @@ const WEATHER_CONDITIONS: Record<string, { pt: string; es: string }> = {
 };
 
 export default function BlogList() {
-  const { data: queryPosts, isLoading } = useBlogPosts();
-  /* Blog-histórico à prova de API/cache: o registro versionado
-     (25–26/dez) é mesclado na própria página. Mesmo se a query
-     voltar vazia (cache, API fora, banco ausente), os posts locais
-     aparecem; a API só acrescenta. */
-  const posts = useMemo(() => {
-    const local = registryEntries().filter((post) => withinHistoryWindow(post.createdAt));
-    const bySlug = new Map<string, (typeof local)[number]>();
-    for (const post of queryPosts || []) bySlug.set(post.slug, post as (typeof local)[number]);
-    for (const post of local) bySlug.set(post.slug, post);
-    return Array.from(bySlug.values())
-      .filter((post) => withinHistoryWindow(post.createdAt ? new Date(post.createdAt) : null))
-      .sort((a, b) => (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0));
-  }, [queryPosts]);
+  const { data: posts, isLoading } = useBlogPosts();
   const { t, language } = useI18n();
   /* Mia neutra (ordem do dono, 29/nov/2026): o card de guia
      personalizado agora abre o WhatsApp da equipe, não a Mia. */
@@ -195,9 +172,26 @@ export default function BlogList() {
             f.destinationCity?.toLowerCase().includes(dest.id.replace("-", " ")) ||
             f.destinationCity?.toLowerCase().includes(dest.display.toLowerCase()),
         );
-        if (flight && newData[dest.id]) {
+        // Fail-closed (vigia 21/dez/2026 08:03): preço sem base
+        // datada fresca (verificado há no máximo 36h + data de
+        // partida) nunca entra — Lisboa apareceu US$235,15 sem
+        // data. Sem base, a cidade fica sem tarifa e o Pulso some.
+        const verifiedMs = flight?.verifiedAt ? new Date(flight.verifiedAt).getTime() : NaN;
+        const fareAgeMs = Date.now() - verifiedMs;
+        const fareDated =
+          flight &&
+          flight.price != null &&
+          Number.isFinite(verifiedMs) &&
+          fareAgeMs >= 0 &&
+          fareAgeMs < 36 * 60 * 60 * 1000 &&
+          !!flight.departureDate;
+        if (fareDated && newData[dest.id]) {
           newData[dest.id].price = flight.price;
           newData[dest.id].currency = flight.currency;
+          newData[dest.id].origin = flight.origin;
+          newData[dest.id].destination = flight.destination;
+          newData[dest.id].departureDate = flight.departureDate;
+          newData[dest.id].verifiedAt = flight.verifiedAt;
         }
       });
 
@@ -269,40 +263,20 @@ export default function BlogList() {
   const showHighlights = hasHighlightItems;
   const showPulseSection = showPulse || showHighlights;
 
-  /* Blog-histórico (25/dez/2026): busca + categoria + mês sobre os
-     últimos 90 dias (janela aplicada no hook). */
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [monthFilter, setMonthFilter] = useState("all");
-  const categories = Array.from(new Set((posts || []).map((p: any) => p.category || "artigo")));
-  const months = Array.from(
-    new Set(
-      (posts || []).map((p) => {
-        const d = p.createdAt ? new Date(p.createdAt) : null;
-        return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : "";
-      }).filter(Boolean),
-    ),
-  ).sort().reverse();
-  const filteredPosts = (posts || []).filter((p: any) => {
-    const q = searchQuery.toLowerCase();
-    const d = p.createdAt ? new Date(p.createdAt) : null;
-    const month = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : "";
-    return (
-      (categoryFilter === "all" || (p.category || "artigo") === categoryFilter) &&
-      (monthFilter === "all" || month === monthFilter) &&
-      (!q ||
-        p.title?.toLowerCase().includes(q) ||
-        p.excerpt?.toLowerCase().includes(q) ||
-        p.content?.toLowerCase().includes(q))
-    );
-  });
-  const featuredPost = filteredPosts[0];
-  const remainingPosts = filteredPosts.filter((p) => p.id !== featuredPost?.id);
+  const featuredPost = posts?.[0];
+  const remainingPosts =
+    posts?.filter(
+      (p) =>
+        p.id !== featuredPost?.id &&
+        (p.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.excerpt?.toLowerCase().includes(searchQuery.toLowerCase())),
+    ) || [];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FBF7EF] text-[#101E42] selection:bg-[#FA5F52]/20">
+    <div className="mt-journey min-h-screen overflow-x-hidden selection:bg-[#FA5F52]/20">
       <SEO
         title={t("blog.seo_title") || "Guia de Viagens de Elite"}
-        description={t("blog.seo_desc") || "Explore o mundo com curadoria de especialistas. Dicas exclusivas, destinos secretos e roteiros premium."}
+        description={t("blog.seo_desc") || "Explore o mundo com consultoria de especialistas. Dicas exclusivas, destinos secretos e roteiros premium."}
         path="/blog"
       />
 
@@ -314,7 +288,6 @@ export default function BlogList() {
           <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#0B1B3A]/40 via-[#0B1B3A]/85 to-[#0B1B3A]" />
           <img
             src="/images/hero-jet-sunset.jpg"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
             className="animate-slow-zoom h-full w-full object-cover"
             alt="Hero Background"
           />
@@ -429,6 +402,15 @@ export default function BlogList() {
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#E58B48]">
                 {t("blog.best_fare") || "Melhor Tarifa"}
               </p>
+              {/* Base datada visível junto do preço (vigia 21/dez/2026
+                  08:03): rota, partida cotada e data da verificação. */}
+              <p className="text-[11px] font-semibold text-[#6B7594]">
+                {t("blog.fare_basis", {
+                  route: `${activeDest?.origin ?? ""} → ${activeDest?.destination ?? ""}`,
+                  departure: format(new Date(`${activeDest?.departureDate}T12:00:00`), "dd MMM yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR }),
+                  verified: format(new Date(activeDest?.verifiedAt), "dd MMM yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR }),
+                })}
+              </p>
             </div>
           </div>
           )}
@@ -499,26 +481,22 @@ export default function BlogList() {
 
                         <div className="mt-auto flex items-center justify-between border-t border-[#101E42]/10 pt-4">
                           <div className="flex gap-2">
-                            {place.website && (
-                              <a
-                                href={place.website}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBF7EF] text-[#3D4A6B] transition-all hover:bg-[#0B1B3A] hover:text-white"
-                              >
-                                <Globe2 className="h-4 w-4" />
-                              </a>
-                            )}
+                            {/* Ordem presidencial 2026-12-12: sem link externo
+                                de preço/venda — site do lugar removido; preço e
+                                compra só dentro da Michel's Travel. */}
                             <div className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-[#FBF7EF] text-[#3D4A6B] transition-all hover:bg-[#0B1B3A] hover:text-white">
                               <Navigation2 className="h-4 w-4" />
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            className="gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#3D4EAB] hover:text-[#0B1B3A]"
-                          >
-                            {t("blog.details")} <ArrowUpRight className="h-3 w-3" />
-                          </Button>
+                          {/* Converge para pacote interno da agência (ordem 2026-12-12) */}
+                          <Link href="/pacotes">
+                            <Button
+                              variant="ghost"
+                              className="gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#3D4EAB] hover:text-[#0B1B3A]"
+                            >
+                              {t("blog.details")} <ArrowUpRight className="h-3 w-3" />
+                            </Button>
+                          </Link>
                         </div>
                       </div>
                     </Card>
@@ -531,13 +509,15 @@ export default function BlogList() {
       </section>
       ) : null}
 
-      {/* The Magazine - Blog Section */}
-      <section className="border-y border-[#101E42]/10 bg-white py-24">
+      {/* The Magazine - Blog Section — sem posts, a seção some
+          honestamente (nada de aba vazia); com posts, royal único. */}
+      {!isLoading && (!posts || posts.length === 0) ? null : (
+      <section className="border-y border-white/10 py-24">
         <div className="container mx-auto px-4">
           <div className="mb-16 flex items-center justify-between">
             <div>
-              <h2 className="font-display text-4xl font-extrabold tracking-tight">{t("blog.chronicles_title")}</h2>
-              <p className="mt-2 font-medium text-[#3D4A6B]">{t("blog.chronicles_subtitle")}</p>
+              <h2 className="font-display text-4xl font-extrabold tracking-tight text-white">{t("blog.chronicles_title")}</h2>
+              <p className="mt-2 font-medium text-slate-300">{t("blog.chronicles_subtitle")}</p>
             </div>
             {/* O botão rola até a busca do blog e foca o campo — antes
                 levava para /search (busca de voos), rótulo errado. */}
@@ -547,45 +527,16 @@ export default function BlogList() {
                 el?.scrollIntoView({ behavior: "smooth", block: "center" });
                 (el as HTMLInputElement | null)?.focus({ preventScroll: true });
               }}
-              className="hidden h-12 gap-2 rounded-2xl border border-[#101E42]/10 bg-[#FBF7EF] px-6 font-extrabold uppercase tracking-widest text-[#101E42] hover:bg-[#F5EDDD] md:flex"
+              className="hidden h-12 gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 font-extrabold uppercase tracking-widest text-white hover:bg-white/10 md:flex"
             >
               <Filter className="h-4 w-4" /> {t("blog.advanced_filters")}
             </Button>
           </div>
 
-          <p className="mb-6 -mt-8 text-sm font-medium text-[#3D4A6B]">{t("blog.history_note")}</p>
-          <div className="mb-10 flex flex-wrap items-center gap-3">
-            <div className="flex flex-wrap gap-2">
-              {["all", ...categories].map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCategoryFilter(c)}
-                  className={cn(
-                    "rounded-full px-5 py-2.5 text-xs font-extrabold uppercase tracking-widest transition-all",
-                    categoryFilter === c ? "bg-[#0B1B3A] text-white" : "bg-[#FBF7EF] text-[#6B7594] hover:text-[#101E42]",
-                  )}
-                >
-                  {c === "all" ? t("blog.filter_all") : t(`blog.cat_${c}`) || c}
-                </button>
-              ))}
-            </div>
-            <select
-              aria-label={t("blog.filter_month")}
-              value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
-              className="h-11 rounded-full border border-[#101E42]/10 bg-[#FBF7EF] px-4 text-xs font-extrabold uppercase tracking-widest text-[#101E42]"
-            >
-              <option value="all">{t("blog.filter_month")}: {t("blog.filter_all")}</option>
-              {months.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
-
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             {/* Featured Column */}
             <div className="lg:col-span-8">
-              {!isLoading && filteredPosts.length === 0 ? (
+              {!isLoading && (!posts || posts.length === 0) ? (
                 <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-[32px] border border-dashed border-[#101E42]/15 bg-white/60 px-6 py-16 text-center">
                   <BookOpen className="mb-6 h-10 w-10 text-[#6B7594]" />
                   <h3 className="font-display text-2xl font-extrabold tracking-tight">{t("blog.no_posts")}</h3>
@@ -602,12 +553,17 @@ export default function BlogList() {
                   >
                     <div className="absolute inset-0 z-0">
                       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#060D24] via-[#060D24]/40 to-transparent" />
-                      <BlogCover
-                        src={featuredPost.coverImage}
-                        alt={featuredPost.title}
-                        className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
-                        iconClassName="h-20 w-20 text-[#E8B65D]/70"
-                      />
+                      {blogCover(featuredPost) ? (
+                        <img
+                          src={blogCover(featuredPost)!}
+                          alt={featuredPost.title}
+                          className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#0B1B3A]">
+                          <BookOpen className="h-20 w-20 text-white/20" />
+                        </div>
+                      )}
                     </div>
 
                     <div className="absolute inset-0 z-20 flex flex-col justify-end p-8 md:p-14">
@@ -658,31 +614,36 @@ export default function BlogList() {
               <Link key={post.slug} href={`/blog/${post.slug}`}>
                 <motion.div whileHover={{ y: -8 }} className="group flex h-full cursor-pointer flex-col">
                   <div className="relative mb-6 h-64 overflow-hidden rounded-[32px] border border-[#101E42]/10">
-                    <BlogCover
-                      src={post.coverImage}
-                      alt={post.title}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                      iconClassName="h-10 w-10 text-[#E8B65D]/80"
-                    />
+                    {blogCover(post) ? (
+                      <img
+                        src={blogCover(post)!}
+                        alt={post.title}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#F5EDDD]">
+                        <BookOpen className="h-10 w-10 text-[#6B7594]" />
+                      </div>
+                    )}
                   </div>
                   <div className="mb-3 flex items-center gap-3">
-                    <span className="text-[11px] font-extrabold uppercase text-[#E58B48]">
-                      {format(new Date(post.createdAt || new Date()), "dd MMM yyyy")}
+                    <span className="text-[11px] font-extrabold uppercase text-[#E8B65D]">
+                      {format(new Date(post.createdAt || new Date()), "dd MMM yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR })}
                     </span>
                     <div className="h-1 w-1 rounded-full bg-[#6B7594]" />
-                    <span className="text-[11px] font-bold uppercase text-[#6B7594]">{estimateReadTime(post.content)} min</span>
-                    <span className="rounded-full bg-[#FBF7EF] px-2 py-0.5 text-[11px] font-extrabold uppercase text-[#3D4EAB]">{t(`blog.cat_${(post as any).category || "artigo"}`) || (post as any).category}</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-300">{estimateReadTime(post.content)} min</span>
                   </div>
-                  <h4 className="mb-2 line-clamp-2 text-xl font-extrabold text-[#101E42] transition-colors group-hover:text-[#3D4EAB]">
+                  <h4 className="mb-2 line-clamp-2 text-xl font-extrabold text-white transition-colors group-hover:text-[#E8B65D]">
                     {post.title}
                   </h4>
-                  <p className="line-clamp-2 text-sm font-medium text-[#3D4A6B]">{post.excerpt}</p>
+                  <p className="line-clamp-2 text-sm font-medium text-slate-300">{post.excerpt}</p>
                 </motion.div>
               </Link>
             ))}
           </div>
         </div>
       </section>
+      )}
 
       {/* CTA Section */}
       <section className="container relative mx-auto overflow-hidden px-4 py-24 text-center md:py-32">
@@ -690,7 +651,7 @@ export default function BlogList() {
 
         <div className="mx-auto max-w-3xl">
           <h2 className="font-display mb-8 text-4xl font-extrabold tracking-tight md:text-6xl">{t("blog.high_conversion_headline")}</h2>
-          <p className="mb-12 text-lg font-medium text-[#3D4A6B] md:text-xl">{t("blog.next_adventure_desc")}</p>
+          <p className="mb-12 text-lg font-medium text-slate-300 md:text-xl">{t("blog.next_adventure_desc")}</p>
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link href="/search">
               <Button className="mt-cta-coral h-16 w-full rounded-[24px] px-10 text-lg font-extrabold uppercase tracking-widest transition-all sm:w-auto">

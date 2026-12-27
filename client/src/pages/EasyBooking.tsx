@@ -30,20 +30,20 @@ type SeniorTime = "day" | "any";
 
 const COPY: Record<EasyLanguage, Record<string, string>> = {
   pt: {
-    seo_title: "Atendimento Senior",
-    seo_desc: "Fluxo simplificado da Michels Travel para idosos e clientes que preferem comprar com mais calma, letras maiores e ajuda humana visivel.",
-    badge: "Atendimento senior",
+    seo_title: "Atendimento Sênior",
+    seo_desc: "Fluxo simplificado da Michels Travel para idosos e clientes que preferem comprar com mais calma, letras maiores e ajuda humana visível.",
+    badge: "Atendimento sênior",
     title: "Comprar sua passagem com calma, ajuda e letras maiores",
-    subtitle: `Este caminho foi preparado para idosos e clientes que preferem menos pressa. Nossa equipe acompanha sua escolha com calma pelo WhatsApp ${AGENCY_WHATSAPP_DISPLAY}, quando voce quiser falar com um humano.`,
+    subtitle: `Este caminho foi preparado para idosos e clientes que preferem menos pressa. Nossa equipe acompanha sua escolha com calma pelo WhatsApp ${AGENCY_WHATSAPP_DISPLAY}, quando você quiser falar com um humano.`,
     call: "Abrir WhatsApp",
     chat: "Falar no WhatsApp",
-    trust: `Nada e cobrado agora. Primeiro voce escolhe o voo e revisa tudo com calma. Se quiser, nossa equipe explica cada passo pelo WhatsApp ${AGENCY_WHATSAPP_DISPLAY}.`,
-    section_title: "Escolha o jeito que fica melhor para voce",
-    section_subtitle: "Se quiser, voce pode seguir no site com o fluxo facil ou chamar nossa equipe no WhatsApp.",
-    path_site: "1. Continuar pelo fluxo facil",
+    trust: `Nada é cobrado agora. Primeiro você escolhe o voo e revisa tudo com calma. Se quiser, nossa equipe explica cada passo pelo WhatsApp ${AGENCY_WHATSAPP_DISPLAY}.`,
+    section_title: "Escolha o jeito que fica melhor para você",
+    section_subtitle: "Se quiser, você pode seguir no site com o fluxo fácil ou chamar nossa equipe no WhatsApp.",
+    path_site: "1. Continuar pelo fluxo fácil",
     path_site_desc: "Preencha origem, destino, data e veja os voos com calma.",
     path_call: "2. Falar com a Michels Travel no WhatsApp",
-    path_call_desc: `Fale com a equipe no WhatsApp ${AGENCY_WHATSAPP_DISPLAY} para tirar duvidas ou continuar sua viagem.`,
+    path_call_desc: `Fale com a equipe no WhatsApp ${AGENCY_WHATSAPP_DISPLAY} para tirar dúvidas ou continuar sua viagem.`,
     continue_label: "Continuar no site",
     phone_label: "WhatsApp direto",
     direct_call: `WhatsApp ${AGENCY_WHATSAPP_DISPLAY}`,
@@ -69,20 +69,20 @@ const COPY: Record<EasyLanguage, Record<string, string>> = {
     route_3: "Newark para Orlando",
     route_4: "Miami para Lisboa",
     helper_title: "Se preferir, nós ajudamos ao vivo",
-    helper_desc: `Nossa equipe pode ajudar voce a comparar voos, conexoes e bagagem antes de finalizar a compra. O contato direto desta trilha e ${AGENCY_WHATSAPP_DISPLAY}.`,
+    helper_desc: `Nossa equipe pode ajudar você a comparar voos, conexões e bagagem antes de finalizar a compra. O contato direto desta trilha é ${AGENCY_WHATSAPP_DISPLAY}.`,
     helper_item_1: "Letras maiores e visual mais limpo",
     helper_item_2: "Menos opções por tela",
     helper_item_3: "Apoio humano no WhatsApp quando precisar",
     helper_item_4: "Busca com foco em clareza, não em pressa",
-    baggage_title: "Bagagem explicada de forma facil",
-    baggage_desc: "Antes de ver os voos, entenda assim: uma bolsa pequena quase sempre vai com voce, a bagagem de mao depende da tarifa e a mala despachada pode ou nao estar incluida.",
+    baggage_title: "Bagagem explicada de forma fácil",
+    baggage_desc: "Antes de ver os voos, entenda assim: uma bolsa pequena quase sempre vai com você, a bagagem de mão depende da tarifa e a mala despachada pode ou não estar incluída.",
     baggage_personal_title: "Bolsa pequena ou mochila",
-    baggage_personal_desc: "Normalmente e o item que fica embaixo do assento. E a parte mais simples da viagem.",
-    baggage_carry_title: "Bagagem de mao",
-    baggage_carry_desc: "Nem toda tarifa inclui. Na proxima tela mostramos claramente se seu voo permite levar mala de mao na cabine.",
+    baggage_personal_desc: "Normalmente é o item que fica embaixo do assento. É a parte mais simples da viagem.",
+    baggage_carry_title: "Bagagem de mão",
+    baggage_carry_desc: "Nem toda tarifa inclui. Na próxima tela mostramos claramente se seu voo permite levar mala de mão na cabine.",
     baggage_checked_title: "Mala despachada",
-    baggage_checked_desc: "E a mala que vai no bagageiro do aviao. Algumas tarifas incluem, outras cobram separado.",
-    baggage_note: "Quando houver bagagem extra, mostramos o preco por mala, para qual passageiro vale e se serve para ida, volta ou trecho especifico.",
+    baggage_checked_desc: "É a mala que vai no bagageiro do avião. Algumas tarifas incluem, outras cobram separado.",
+    baggage_note: "Quando houver bagagem extra, mostramos o preço por mala, para qual passageiro vale e se serve para ida, volta ou trecho específico.",
     baggage_support: `Se qualquer regra de bagagem parecer confusa, pare e fale com a equipe no WhatsApp ${AGENCY_WHATSAPP_DISPLAY} antes de pagar.`,
     missing_title: "Faltam informações",
     missing_desc: "Escolha origem, destino e data para continuar.",
@@ -148,17 +148,17 @@ const COPY: Record<EasyLanguage, Record<string, string>> = {
     choose_date: "Choose date",
   },
   es: {
-    seo_title: "Atencion Senior",
-    seo_desc: "Flujo simplificado de Michels Travel para personas mayores y viajeros que prefieren texto mas grande, menos opciones y apoyo humano visible.",
-    badge: "Atencion senior",
-    title: "Compre su vuelo con mas calma, ayuda y texto mas grande",
-    subtitle: `Esta ruta fue creada para personas mayores y clientes que prefieren menos presion. Nuestro equipo acompana su eleccion con calma por WhatsApp al ${AGENCY_WHATSAPP_DISPLAY} cuando quiera un humano.`,
+    seo_title: "Atención Sénior",
+    seo_desc: "Flujo simplificado de Michels Travel para personas mayores y viajeros que prefieren texto más grande, menos opciones y apoyo humano visible.",
+    badge: "Atención sénior",
+    title: "Compre su vuelo con más calma, ayuda y texto más grande",
+    subtitle: `Esta ruta fue creada para personas mayores y clientes que prefieren menos presión. Nuestro equipo acompaña su elección con calma por WhatsApp al ${AGENCY_WHATSAPP_DISPLAY} cuando quiera un humano.`,
     call: "Abrir WhatsApp",
     chat: "Hablar por WhatsApp",
     trust: `No se cobra nada ahora. Primero elige el vuelo y revisa todo con calma. Si quiere, nuestro equipo explica cada paso por WhatsApp en ${AGENCY_WHATSAPP_DISPLAY}.`,
     section_title: "Elija el camino que le quede mejor",
-    section_subtitle: "Puede seguir en el sitio con el flujo facil o hablar con nuestro equipo por WhatsApp.",
-    path_site: "1. Continuar con el flujo facil",
+    section_subtitle: "Puede seguir en el sitio con el flujo fácil o hablar con nuestro equipo por WhatsApp.",
+    path_site: "1. Continuar con el flujo fácil",
     path_site_desc: "Elija origen, destino, fecha y revise los vuelos con calma.",
     path_call: "2. Hablar con Michels Travel por WhatsApp",
     path_call_desc: `Hable con nuestro equipo por WhatsApp al ${AGENCY_WHATSAPP_DISPLAY} para resolver dudas o continuar su viaje.`,
@@ -192,15 +192,15 @@ const COPY: Record<EasyLanguage, Record<string, string>> = {
     helper_item_2: "Menos opciones por pantalla",
     helper_item_3: "Apoyo humano por WhatsApp cuando haga falta",
     helper_item_4: "Búsqueda enfocada en claridad, no en presión",
-    baggage_title: "Equipaje explicado de forma facil",
-    baggage_desc: "Antes de ver los vuelos, piense en el equipaje asi: un articulo pequeno normalmente va con usted, el equipaje de mano depende de la tarifa y la maleta facturada puede estar incluida o no.",
-    baggage_personal_title: "Bolso pequeno o mochila",
-    baggage_personal_desc: "Normalmente es el articulo que queda debajo del asiento. Es la parte mas simple del viaje.",
+    baggage_title: "Equipaje explicado de forma fácil",
+    baggage_desc: "Antes de ver los vuelos, piense en el equipaje así: un artículo pequeño normalmente va con usted, el equipaje de mano depende de la tarifa y la maleta facturada puede estar incluida o no.",
+    baggage_personal_title: "Bolso pequeño o mochila",
+    baggage_personal_desc: "Normalmente es el artículo que queda debajo del asiento. Es la parte más simple del viaje.",
     baggage_carry_title: "Equipaje de mano",
     baggage_carry_desc: "No todas las tarifas lo incluyen. En la siguiente pantalla mostramos claramente si su vuelo permite llevar maleta en cabina.",
     baggage_checked_title: "Maleta facturada",
-    baggage_checked_desc: "Es la maleta que va en la bodega del avion. Algunas tarifas la incluyen y otras la cobran aparte.",
-    baggage_note: "Cuando exista equipaje extra, mostramos el precio por maleta, para que pasajero aplica y si sirve para ida, vuelta o un tramo especifico.",
+    baggage_checked_desc: "Es la maleta que va en la bodega del avión. Algunas tarifas la incluyen y otras la cobran aparte.",
+    baggage_note: "Cuando exista equipaje extra, mostramos el precio por maleta, para qué pasajero aplica y si sirve para ida, vuelta o un tramo específico.",
     baggage_support: `Si alguna regla de equipaje parece confusa, pare y hable con el equipo por WhatsApp al ${AGENCY_WHATSAPP_DISPLAY} antes de pagar.`,
     missing_title: "Faltan datos",
     missing_desc: "Elija origen, destino y fecha para continuar.",
@@ -267,6 +267,9 @@ export default function EasyBooking() {
         timeDay: "Avoid very late hours",
         timeAny: "Any schedule",
         bagNote: "We will put calmer flights first and leave the rest hidden unless you ask to see more.",
+        tripTypeTitle: "Is this one way, or round trip?",
+        timeTitle: "What schedule feels best?",
+        oneQuestion: "One question at a time. Nothing is charged now.",
       }
     : currentLanguage === "es"
       ? {
@@ -299,6 +302,9 @@ export default function EasyBooking() {
           timeDay: "Evitar horas muy tarde",
           timeAny: "Cualquier horario",
           bagNote: "Pondremos primero los vuelos mas tranquilos y dejaremos el resto escondido hasta que usted quiera verlo.",
+          tripTypeTitle: "¿Es solo ida, o ida y vuelta?",
+          timeTitle: "¿Qué horario le queda mejor?",
+          oneQuestion: "Una pregunta por vez. No se cobra nada ahora.",
         }
       : {
           progress: "Planejamento tranquilo",
@@ -330,7 +336,33 @@ export default function EasyBooking() {
           timeDay: "Evitar horario muito tarde",
           timeAny: "Qualquer horario",
           bagNote: "Vamos colocar primeiro os voos mais tranquilos e deixar o restante escondido ate voce pedir para ver mais.",
+          tripTypeTitle: "É só ida, ou ida e volta?",
+          timeTitle: "Qual horário fica melhor para você?",
+          oneQuestion: "Uma pergunta de cada vez. Nada é cobrado agora.",
         };
+
+  // Uma pergunta por cartão (flashcard sênior, Lote 4): origem,
+  // destino, tipo, ida, volta (só ida-e-volta), viajantes, prioridade,
+  // conexões, bagagem, horário — cognitivo do início ao fim.
+  const stepKeys = [
+    "origin", "destination", "tripType", "departure",
+    ...(tripType === "round-trip" ? ["return"] : []),
+    "travelers", "priority", "connections", "bags", "time",
+  ] as const;
+  const stepKey = stepKeys[Math.min(currentStep, stepKeys.length - 1)];
+  const lastStep = stepKeys.length - 1;
+  const stepTitles: Record<string, string> = {
+    origin: copy.origin,
+    destination: copy.destination,
+    tripType: wizardCopy.tripTypeTitle,
+    departure: copy.departure,
+    return: copy.return,
+    travelers: copy.travelers,
+    priority: wizardCopy.priorityTitle,
+    connections: wizardCopy.connectionTitle,
+    bags: wizardCopy.bagTitle,
+    time: wizardCopy.timeTitle,
+  };
 
   const whatsAppHref = buildWhatsAppHref(
     buildWhatsAppMessage({
@@ -378,32 +410,36 @@ export default function EasyBooking() {
           ? `${adults + children + infants} pasajer${adults + children + infants === 1 ? "o" : "os"}`
           : `${adults + children + infants} passageir${adults + children + infants === 1 ? "o" : "os"}`;
 
-    switch (currentStep) {
-      case 0:
+    switch (stepKey) {
+      case "origin":
+      case "destination":
         return currentLanguage === "en"
           ? "Step one: choose origin and destination. Type the airport or city. I highlight matches as you type."
           : currentLanguage === "es"
             ? "Paso uno: elija origen y destino. Escriba la ciudad o aeropuerto; le muestro sugerencias mientras escribe."
             : "Passo um: escolha origem e destino. Digite a cidade ou aeroporto; eu mostro sugestões enquanto você digita.";
-      case 1:
+      case "tripType":
+      case "departure":
+      case "return":
         return currentLanguage === "en"
           ? `Now pick the dates. ${tripType === "round-trip" ? "Select both departure and return." : "Only the departure date is needed."}`
           : currentLanguage === "es"
             ? `Ahora elija las fechas. ${tripType === "round-trip" ? "Seleccione salida y regreso." : "Solo necesita la fecha de salida."}`
             : `Agora escolha as datas. ${tripType === "round-trip" ? "Selecione ida e volta." : "Só precisa da data de ida."}`;
-      case 2:
+      case "priority":
         return currentLanguage === "en"
           ? "Choose what matters most: fastest, balanced, cheapest, or more comfort. I’ll search flights favoring that choice."
           : currentLanguage === "es"
             ? "Elija lo que más importa: más rápido, equilibrado, más barato o más cómodo. Buscaré vuelos priorizando esto."
             : "Escolha o que importa mais: mais rápido, equilibrado, mais barato ou mais conforto. Vou priorizar essa preferência.";
-      case 3:
+      case "connections":
+      case "bags":
+      case "time":
         return currentLanguage === "en"
           ? "Decide the baggage and connections tolerance. Tell me if you accept stops and whether you need carry-on or checked bags."
           : currentLanguage === "es"
             ? "Defina equipaje y tolerancia a conexiones. Diga si acepta escalas y si necesita bolso de mano o equipaje facturado."
             : "Defina bagagem e tolerância a conexões. Diga se aceita escalas e se precisa de bagagem de mão ou despachada.";
-      case 4:
       default:
         return currentLanguage === "en"
           ? `Review summary: ${origin || "origin"}, ${destination || "destination"}, dates chosen, priority ${priority}, connections ${connections}, bags ${bags}, ${people}.`
@@ -411,7 +447,7 @@ export default function EasyBooking() {
             ? `Revise el resumen: ${origin || "origen"}, ${destination || "destino"}, fechas elegidas, prioridad ${priority}, conexiones ${connections}, equipaje ${bags}, ${people}.`
             : `Revise o resumo: ${origin || "origem"}, ${destination || "destino"}, datas escolhidas, prioridade ${priority}, conexões ${connections}, bagagem ${bags}, ${people}.`;
     }
-  }, [adults, bags, children, connections, currentLanguage, currentStep, destination, infants, origin, priority, tripType]);
+  }, [adults, bags, children, connections, currentLanguage, stepKey, destination, infants, origin, priority, tripType]);
 
   const audioLang = currentLanguage === "en" ? "en-US" : currentLanguage === "es" ? "es-ES" : "pt-BR";
 
@@ -441,39 +477,29 @@ export default function EasyBooking() {
     { label: copy.travelers, value: travelerSummary },
   ].filter((item) => item.value);
 
-  const validateStep = (step: number) => {
-    if (step === 0 && (!origin || !destination)) {
+  const validateStep = (key: string) => {
+    const missing = (en: string, es: string, pt: string) => {
       toast({
         title: copy.missing_title,
-        description: currentLanguage === "en"
-          ? "Choose origin and destination to continue."
-          : currentLanguage === "es"
-            ? "Elija origen y destino para continuar."
-            : "Escolha origem e destino para continuar.",
+        description: currentLanguage === "en" ? en : currentLanguage === "es" ? es : pt,
         variant: "destructive",
       });
       return false;
-    }
-
-    if (step === 1 && (!departureDate || (tripType === "round-trip" && !returnDate))) {
-      toast({
-        title: copy.missing_title,
-        description: currentLanguage === "en"
-          ? "Choose the date to continue."
-          : currentLanguage === "es"
-            ? "Elija la fecha para continuar."
-            : "Escolha a data para continuar.",
-        variant: "destructive",
-      });
-      return false;
-    }
-
+    };
+    if (key === "origin" && !origin)
+      return missing("Choose where you leave from to continue.", "Elija desde dónde sale para continuar.", "Escolha de onde você sai para continuar.");
+    if (key === "destination" && !destination)
+      return missing("Choose where you want to go to continue.", "Elija a dónde quiere ir para continuar.", "Escolha para onde você quer ir para continuar.");
+    if (key === "departure" && !departureDate)
+      return missing("Choose the departure date to continue.", "Elija la fecha de ida para continuar.", "Escolha a data da ida para continuar.");
+    if (key === "return" && tripType === "round-trip" && !returnDate)
+      return missing("Choose the return date to continue.", "Elija la fecha de vuelta para continuar.", "Escolha a data da volta para continuar.");
     return true;
   };
 
   const goNext = () => {
-    if (!validateStep(currentStep)) return;
-    setCurrentStep((value) => Math.min(value + 1, 4));
+    if (!validateStep(stepKey)) return;
+    setCurrentStep((value) => Math.min(value + 1, lastStep));
   };
 
   const handleSearch = () => {
@@ -590,26 +616,10 @@ export default function EasyBooking() {
                     {wizardCopy.progress}
                   </span>
                   <h2 className="mt-4 text-[1.75rem] sm:text-2xl md:text-3xl font-display font-extrabold text-slate-950">
-                    {currentStep === 0
-                      ? wizardCopy.routeTitle
-                      : currentStep === 1
-                        ? wizardCopy.dateTitle
-                        : currentStep === 2
-                          ? wizardCopy.priorityTitle
-                          : currentStep === 3
-                            ? wizardCopy.connectionTitle
-                            : wizardCopy.bagTitle}
+                    {stepTitles[stepKey]}
                   </h2>
                   <p className="mt-3 text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed">
-                    {currentStep === 0
-                      ? wizardCopy.routeDesc
-                      : currentStep === 1
-                        ? wizardCopy.dateDesc
-                        : currentStep === 2
-                          ? wizardCopy.priorityDesc
-                          : currentStep === 3
-                            ? wizardCopy.connectionDesc
-                            : wizardCopy.bagDesc}
+                    {wizardCopy.oneQuestion}
                   </p>
                   <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 flex flex-col gap-3">
                     <div className="flex items-center gap-2 text-blue-900 font-semibold">
@@ -662,9 +672,9 @@ export default function EasyBooking() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  {[0, 1, 2, 3, 4].map((step) => (
+                  {stepKeys.map((key, step) => (
                     <div
-                      key={step}
+                      key={key}
                       className={cn(
                         "flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border text-sm font-extrabold",
                         currentStep === step
@@ -679,14 +689,14 @@ export default function EasyBooking() {
                   ))}
                 </div>
 
-                {currentStep === 4 && (
+                {stepKey === "bags" && (
                   <div className="rounded-[24px] border border-emerald-200 bg-emerald-50 px-4 py-4 sm:px-5 sm:py-5 shadow-[0_20px_60px_-42px_rgba(16,185,129,0.35)]">
                     <p className="text-sm font-semibold leading-relaxed text-emerald-950">{wizardCopy.bagNote}</p>
                     <p className="mt-2 text-sm leading-relaxed text-emerald-900">{copy.baggage_support}</p>
                   </div>
                 )}
 
-                {currentStep === 1 && (
+                {stepKey === "tripType" && (
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                   <button
                     type="button"
@@ -711,8 +721,7 @@ export default function EasyBooking() {
                 </div>
                 )}
 
-                {currentStep === 0 && (
-                <div className="grid grid-cols-1 gap-5">
+                {stepKey === "origin" && (
                   <LocationSearch
                     label={copy.origin}
                     placeholder={copy.city_placeholder}
@@ -720,6 +729,9 @@ export default function EasyBooking() {
                     onChange={setOrigin}
                     size="large"
                   />
+                )}
+
+                {stepKey === "destination" && (
                   <LocationSearch
                     label={copy.destination}
                     placeholder={copy.city_placeholder}
@@ -727,11 +739,9 @@ export default function EasyBooking() {
                     onChange={setDestination}
                     size="large"
                   />
-                </div>
                 )}
 
-                {currentStep === 1 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+                {stepKey === "departure" && (
                   <div className="space-y-2">
                     <label className="block pl-1 text-sm font-semibold tracking-[0.08em] text-slate-600">{copy.departure}</label>
                     <Popover>
@@ -752,9 +762,11 @@ export default function EasyBooking() {
                       </PopoverContent>
                     </Popover>
                   </div>
+                )}
 
+                {stepKey === "return" && (
                   <div className="space-y-2">
-                    <label className={cn("block pl-1 text-sm font-semibold tracking-[0.08em] text-slate-600", tripType === "one-way" && "opacity-40")}>{copy.return}</label>
+                    <label className="block pl-1 text-sm font-semibold tracking-[0.08em] text-slate-600">{copy.return}</label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
@@ -779,10 +791,9 @@ export default function EasyBooking() {
                       </PopoverContent>
                     </Popover>
                   </div>
-                </div>
                 )}
 
-                {currentStep === 1 && (
+                {stepKey === "travelers" && (
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4 sm:p-5 md:p-6">
                   <div>
                     <p className="text-sm font-semibold tracking-[0.08em] text-slate-600">{copy.travelers}</p>
@@ -849,7 +860,7 @@ export default function EasyBooking() {
                 </div>
                 )}
 
-                {currentStep === 0 && (
+                {stepKey === "destination" && (
                 <div className="space-y-3">
                   <p className="text-sm font-semibold tracking-[0.08em] text-slate-600">{copy.quick_routes}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -870,7 +881,7 @@ export default function EasyBooking() {
                 </div>
                 )}
 
-                {currentStep === 2 && (
+                {stepKey === "priority" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[
                       { value: "comfort", label: wizardCopy.priorityComfort },
@@ -893,7 +904,7 @@ export default function EasyBooking() {
                   </div>
                 )}
 
-                {currentStep === 3 && (
+                {stepKey === "connections" && (
                   <div className="grid grid-cols-1 gap-3">
                     {[
                       { value: "none", label: wizardCopy.connectionsNone },
@@ -915,7 +926,7 @@ export default function EasyBooking() {
                   </div>
                 )}
 
-                {currentStep === 4 && (
+                {stepKey === "bags" && (
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {[
@@ -936,7 +947,11 @@ export default function EasyBooking() {
                         </button>
                       ))}
                     </div>
+                  </div>
+                )}
 
+                {stepKey === "time" && (
+                  <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {[
                         { value: "day", label: wizardCopy.timeDay },
@@ -968,7 +983,7 @@ export default function EasyBooking() {
                   >
                     {wizardCopy.back}
                   </Button>
-                  {currentStep < 4 ? (
+                  {currentStep < lastStep ? (
                     <Button onClick={goNext} className="min-h-16 flex-1 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-lg font-extrabold">
                       {wizardCopy.next}
                       <ArrowRight className="h-5 w-5" />

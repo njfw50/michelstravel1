@@ -39,7 +39,7 @@ export default function VisaSupport() {
     <div className="min-h-screen bg-white">
       <SEO 
         title="Vistos & Segurança Global | Michels Travel" 
-        description="Consulte requisitos de visto e alertas de segurança globais em tempo real para sua viagem."
+        description="Consulte requisitos de visto e alertas de segurança globais para sua viagem."
         path="/visa-support"
       />
 
@@ -84,7 +84,7 @@ export default function VisaSupport() {
                       <FileText className="h-40 w-40" />
                    </div>
                    <div className="relative z-10">
-                      <h3 className="text-2xl font-black uppercase tracking-tight mb-8">Guia de Vistos 2024</h3>
+                      <h3 className="text-2xl font-black uppercase tracking-tight mb-8">Informações sobre vistos</h3>
                       <div className="space-y-8">
                          <div className="group cursor-pointer">
                             <h4 className="text-orange-500 font-black uppercase text-sm tracking-widest mb-2 flex items-center justify-between">

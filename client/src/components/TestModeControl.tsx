@@ -76,7 +76,7 @@ export function TestModeControl() {
 
   return (
     <Card className="glass-card border-white/5 overflow-hidden shadow-2xl">
-      <CardHeader className="p-8 border-b border-white/5 bg-gradient-to-br from-rose-500/10 to-transparent flex flex-row items-center justify-between">
+      <CardHeader className="p-4 border-b border-white/10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="text-xl font-bold text-white font-display uppercase tracking-tight">Terminal de Comutação</CardTitle>
           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Ambiente de Execução Duffel & Stripe</p>
@@ -85,7 +85,7 @@ export function TestModeControl() {
           {currentTestMode ? "Sandbox (Teste)" : "Live (Produção)"}
         </Badge>
       </CardHeader>
-      <CardContent className="p-8 space-y-6">
+      <CardContent className="p-4 space-y-4">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-6 rounded-[24px] bg-white/5 border border-white/5">
            <div className="space-y-1 text-center md:text-left">
              <p className="text-sm font-bold text-white uppercase tracking-wide">Alternância de Barramento</p>
@@ -105,7 +105,7 @@ export function TestModeControl() {
         
         <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
           <AlertDialogContent className="glass-card border-white/10 bg-slate-950/95 backdrop-blur-2xl text-white max-w-lg rounded-[32px] p-0 overflow-hidden">
-            <div className="p-8 border-b border-white/5 bg-gradient-to-br from-indigo-500/10 to-transparent">
+            <div className="p-4 border-b border-white/10">
               <AlertDialogHeader>
                 <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6 mx-auto md:mx-0">
                   <ShieldAlert className="h-7 w-7" />

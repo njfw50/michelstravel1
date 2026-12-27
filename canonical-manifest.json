@@ -1,0 +1,11 @@
+{
+  "protocol": "Canonical Engineering Protocol",
+  "version": "1.2.0",
+  "payloadHash": "2886ee4be99911f12243a8a7fe55fd44ce9e777e248ba6b26043058f436a0001",
+  "installedAt": "2026-12-11T23:48:51.013Z",
+  "files": [
+    ".cursorrules",
+    ".github/copilot-instructions.md",
+    ".windsurfrules"
+  ]
+}

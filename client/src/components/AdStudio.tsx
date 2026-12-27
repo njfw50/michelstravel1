@@ -14,6 +14,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAdminFeaturedDeals } from "@/hooks/use-admin";
 import { cn } from "@/lib/utils";
+import { Kpi, KpiStrip, OwnerDot, StatePanel } from "@/components/admin-terminal";
 
 export function AdStudio() {
   const { toast } = useToast();
@@ -24,13 +25,15 @@ export function AdStudio() {
   const [activeCampaign, setActiveCampaign] = useState<"conversion" | "reach">("conversion");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"phone" | "flat">("phone");
+  const [dealSearch, setDealSearch] = useState("");
 
   const selectedDeal = deals?.find(d => d.id === selectedDealId);
 
   // Sync initial text when deal is selected
   useEffect(() => {
     if (selectedDeal) {
-      setAdText(`🇧🇷 Voos para ${selectedDeal.destinationCity} saindo de ${selectedDeal.originCity}. A partir de R$ ${selectedDeal.price}! Reserve com a Michels Travel.`);
+      setAdText(`Voos para ${selectedDeal.destinationCity} saindo de ${selectedDeal.originCity}. A partir de US$ ${selectedDeal.price} — confirme datas e condições. Reserve com a Michels Travel.`);
     }
   }, [selectedDealId]);
 
@@ -130,17 +133,22 @@ export function AdStudio() {
   };
 
   const handleDownload = () => {
-    toast({
-      title: "Exportando Arte",
-      description: "Aguarde enquanto renderizamos o banner em 4K.",
-    });
-    // Simulate download
-    setTimeout(() => {
-      toast({
-        title: "Pronto!",
-        description: "Arte exportada com sucesso (formato .png)",
-      });
-    }, 1500);
+    // Real download of the campaign text (the creative image itself is
+    // produced in the art pipeline — no fake PNG is promised here).
+    const lines = [
+      "Michels Travel — campanha (texto)",
+      selectedDeal ? `Oferta: ${selectedDeal.originCity} → ${selectedDeal.destinationCity} · US$ ${selectedDeal.price} · ${selectedDeal.airline || "companhia: confirmar"}` : "Oferta: nenhuma selecionada",
+      `Formato: ${activeFormat} · Objetivo: ${activeCampaign}`,
+      "",
+      adText,
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([lines], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "michels-travel-campanha.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Texto baixado", description: "Arquivo .txt com a copy e a oferta selecionada." });
   };
 
   return (
@@ -168,11 +176,14 @@ export function AdStudio() {
                 <span>1. Seleção de Oferta</span>
                 {selectedDeal && <span className="text-indigo-400 flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> Ativa</span>}
               </Label>
+              <input type="search" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)}
+                placeholder="Buscar destino…" aria-label="Buscar oferta"
+                className="min-h-10 w-full rounded-[5px] border border-white/10 bg-slate-950/70 px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none" />
               <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                 {dealsLoading ? (
                   <div className="py-4 text-center"><Loader2 className="w-5 h-5 animate-spin text-indigo-500 mx-auto" /></div>
                 ) : (
-                  deals?.map((deal) => (
+                  (deals || []).filter((d) => !dealSearch.trim() || d.destinationCity?.toLowerCase().includes(dealSearch.toLowerCase()) || d.originCity?.toLowerCase().includes(dealSearch.toLowerCase())).map((deal) => (
                     <button
                       key={deal.id}
                       onClick={() => setSelectedDealId(deal.id)}
@@ -189,7 +200,7 @@ export function AdStudio() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-white truncate">{deal.destinationCity}</p>
-                          <p className="text-[9px] text-slate-400 uppercase tracking-tighter">R$ {deal.price} • {deal.airline}</p>
+                          <p className="text-[9px] text-slate-400 uppercase tracking-tighter">US$ {deal.price} • {deal.airline || "confirmar"}</p>
                         </div>
                       </div>
                     </button>
@@ -281,11 +292,11 @@ export function AdStudio() {
               <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Visualização em Tempo Real</p>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-slate-400 hover:text-white hover:bg-white/5">
-                <Smartphone className="h-5 w-5" />
+              <Button variant="ghost" size="icon" aria-label="Pré-visualizar no celular" aria-pressed={previewMode === "phone"} onClick={() => setPreviewMode("phone")} className={`h-10 w-10 rounded-[5px] ${previewMode === "phone" ? "bg-white/15 text-white" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>
+                <Smartphone className="h-5 w-5" aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-slate-400 hover:text-white hover:bg-white/5">
-                <Layout className="h-5 w-5" />
+              <Button variant="ghost" size="icon" aria-label="Pré-visualizar plano" aria-pressed={previewMode === "flat"} onClick={() => setPreviewMode("flat")} className={`h-10 w-10 rounded-[5px] ${previewMode === "flat" ? "bg-white/15 text-white" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>
+                <Layout className="h-5 w-5" aria-hidden />
               </Button>
             </div>
           </CardHeader>
@@ -293,8 +304,9 @@ export function AdStudio() {
             
             {/* Mockup Container */}
             <div className={cn(
-              "relative transition-all duration-500 rounded-[40px] border-[8px] border-slate-900 shadow-2xl overflow-hidden bg-slate-800",
-              activeFormat === 'story' || activeFormat === 'reels' ? 'aspect-[9/16] w-64' : 'aspect-square w-72'
+              "relative transition-all duration-500 overflow-hidden bg-slate-800 shadow-2xl",
+              previewMode === "phone" ? "rounded-[40px] border-[8px] border-slate-900" : "rounded-[5px] border border-white/15",
+              activeFormat === 'story' || activeFormat === 'reels' ? 'aspect-[9/16] w-64 max-w-full' : 'aspect-square w-72 max-w-full'
             )}>
               
               {/* Fake UI Overlay */}
@@ -339,13 +351,13 @@ export function AdStudio() {
             </div>
 
             {/* Float Floating Action Panel */}
-            <div className="absolute bottom-8 right-8 flex flex-col gap-3">
+            <div className="mt-4 flex gap-3 lg:absolute lg:bottom-8 lg:right-8 lg:mt-0 lg:flex-col">
                <Button 
                 onClick={handleDownload}
                 className="h-14 w-14 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-2xl flex flex-col gap-0 items-center justify-center border-4 border-slate-950 transition-transform active:scale-90"
                >
                   <Download className="h-5 w-5" />
-                  <span className="text-[8px] font-black mt-1">PNG</span>
+                  <span className="text-[8px] font-black mt-1">TXT</span>
                </Button>
                <Button 
                 onClick={handlePublish}
@@ -362,12 +374,12 @@ export function AdStudio() {
 
       {/* Integration Analytics */}
       <Card className="glass-card border-white/5 shadow-2xl overflow-hidden group">
-        <CardHeader className="border-b border-white/5 p-8 flex flex-row items-center justify-between">
+        <CardHeader className="border-b border-white/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-white font-display uppercase tracking-widest text-sm font-black">Performance Instagram Insights</CardTitle>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Métricas de Engajamento por Campanha</p>
+            <CardTitle className="text-white font-display uppercase tracking-widest text-sm font-black">Performance no Instagram</CardTitle>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Sem fonte conectada — nenhum número é estimado aqui</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
              <Button variant="outline" className="rounded-xl border-white/5 bg-white/5 text-[10px] font-black uppercase text-slate-400 gap-2">
                 <Facebook className="h-3.5 w-3.5" /> Business Suite
              </Button>
@@ -376,25 +388,18 @@ export function AdStudio() {
              </Button>
           </div>
         </CardHeader>
-        <CardContent className="p-8">
-           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[
-                { label: "Cliques no Link", val: "1,240", change: "+12%", icon: Zap, color: "text-amber-400" },
-                { label: "Alcance Estimado", val: "45.2k", change: "+8%", icon: Users, color: "text-indigo-400" },
-                { label: "Conversão Direta", val: "3.4%", change: "+0.5%", icon: Rocket, color: "text-emerald-400" },
-                { label: "Custo por Clique", val: "$0.42", change: "-5%", icon: Zap, color: "text-cyan-400" },
-              ].map((m, i) => (
-                <div key={i} className="p-6 rounded-2xl bg-white/5 border border-white/5 space-y-3">
-                   <div className="flex items-center justify-between">
-                     <m.icon className={cn("h-5 w-5", m.color)} />
-                     <span className="text-[10px] font-black text-emerald-400">{m.change}</span>
-                   </div>
-                   <div>
-                     <p className="text-2xl font-black text-white">{m.val}</p>
-                     <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">{m.label}</p>
-                   </div>
-                </div>
-              ))}
+        <CardContent className="p-4 space-y-4">
+           <KpiStrip>
+             <Kpi label="Ofertas disponíveis" value={deals ? deals.length : null} sub="fonte: ofertas em destaque" />
+             <Kpi label="Oferta selecionada" value={selectedDeal ? `${selectedDeal.originCity} → ${selectedDeal.destinationCity}` : null} sub={selectedDeal ? `US$ ${selectedDeal.price}` : "selecione uma oferta"} />
+             <Kpi label="Cliques / alcance" value={null} sub="conecte o Business Suite" />
+             <Kpi label="Conversão / CPC" value={null} sub="sem fonte de anúncios" />
+           </KpiStrip>
+           <StatePanel kind="unavailable" title="Insights indisponíveis"
+             detail="Cliques, alcance, conversão e custo por clique só aparecem quando o Business Suite/Creator Studio estiver conectado como fonte. Até lá, nada é inventado." />
+           <div className="flex flex-wrap gap-2">
+             <OwnerDot owner="ai" label="Dot de IA · gera a copy" />
+             <OwnerDot owner="michel" label="Michel · aprova e publica" />
            </div>
         </CardContent>
       </Card>

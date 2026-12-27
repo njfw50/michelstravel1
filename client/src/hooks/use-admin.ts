@@ -6,6 +6,7 @@ import { useLocation } from "wouter";
 
 export interface AdminCommandCenterData {
   generatedAt: string;
+  degradedSources?: string[];
   health: {
     score: number;
     level: "strong" | "watch" | "critical";

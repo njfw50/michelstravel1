@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { SEO_SITE_NAME, seoFullTitle } from "@/lib/seo-title";
 
 interface SEOProps {
   title?: string;
@@ -15,13 +16,14 @@ interface SEOProps {
 }
 
 const BASE_URL = "https://www.michelstravel.com";
-const SITE_NAME = "Michels Travel";
-const DEFAULT_IMAGE = `${BASE_URL}/images/og-share-card.png`;
+const SITE_NAME = SEO_SITE_NAME;
+const DEFAULT_IMAGE = `${BASE_URL}/images/og-share-card-2027.png`;
 const DEFAULT_IMAGE_ALT =
   "Michels Travel: voos para o Brasil com atendimento em portugues saindo de Newark.";
 const DEFAULT_IMAGE_WIDTH = "1200";
 const DEFAULT_IMAGE_HEIGHT = "630";
 const DEFAULT_IMAGE_TYPE = "image/png";
+
 
 export function SEO({
   title,
@@ -36,9 +38,7 @@ export function SEO({
   noindex = false,
   structuredData,
 }: SEOProps) {
-  const fullTitle = title
-    ? `${title} | ${SITE_NAME}`
-    : `${SITE_NAME} | Passagens aéreas com suporte profissional`;
+  const fullTitle = seoFullTitle(title);
   const url = `${BASE_URL}${path}`;
   const schemaItems = Array.isArray(structuredData) ? structuredData : structuredData ? [structuredData] : [];
 

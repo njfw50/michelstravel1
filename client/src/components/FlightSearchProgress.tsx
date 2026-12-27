@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plane, Globe, ShieldCheck, Sparkles, CheckCircle2, Navigation } from "lucide-react";
 import { createPortal } from "react-dom";
+import { useI18n } from "@/lib/i18n";
 
 interface FlightSearchProgressProps {
   origin: string;
@@ -9,40 +10,35 @@ interface FlightSearchProgressProps {
   onComplete?: () => void;
 }
 
-const SEARCH_STEPS = [
-  { key: "sync", icon: Globe, label: "Sincronizando Malha Aérea Global" },
-  { key: "filter", icon: Sparkles, label: "Filtrando Melhores Tarifas e Conexões" },
-  { key: "validate", icon: ShieldCheck, label: "Validando Assentos e Regras VIP" },
-  { key: "finalize", icon: CheckCircle2, label: "Finalizando Seleção Exclusiva" },
-];
-
+// A12: etapas via locale (results.search_loading.*), sem % falsa —
+// a barra de % subia por Math.random() sem relação com a busca real.
+// As etapas avançam enquanto a busca roda; nada aqui promete precisão.
 export default function FlightSearchProgress({ origin, destination }: FlightSearchProgressProps) {
+  const { t } = useI18n();
+  const SEARCH_STEPS = [
+    { key: "search", icon: Globe, label: t("results.search_loading.step1") },
+    { key: "filter", icon: Sparkles, label: t("results.search_loading.step2") },
+    { key: "validate", icon: ShieldCheck, label: t("results.search_loading.step3") },
+    { key: "finalize", icon: CheckCircle2, label: t("results.search_loading.step4") },
+  ];
   const [currentStep, setCurrentStep] = useState(0);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     // Lock scroll with gutter compensation to prevent layout shifts
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = "hidden";
     document.body.style.paddingRight = `${scrollbarWidth}px`;
-    
+
     const stepInterval = setInterval(() => {
       setCurrentStep((prev) => (prev < SEARCH_STEPS.length - 1 ? prev + 1 : prev));
     }, 2800);
-
-    const progressInterval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 99) return 99;
-        return Math.min(prev + (Math.random() * 0.8 + 0.2), 99);
-      });
-    }, 120);
 
     return () => {
       document.body.style.overflow = "unset";
       document.body.style.paddingRight = "0px";
       clearInterval(stepInterval);
-      clearInterval(progressInterval);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const content = (
@@ -67,7 +63,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
             animate={{ x: 0, opacity: 1 }}
             className="flex flex-col items-center md:items-start text-center md:text-left"
           >
-            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 px-4 py-1.5 border border-white/10 rounded-full bg-white/5">Partida Imediata</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 px-4 py-1.5 border border-white/10 rounded-full bg-white/5">{t("results.search_loading.departure")}</span>
             <h2 className="text-2xl sm:text-3xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20 tracking-tighter leading-none">{origin}</h2>
           </motion.div>
 
@@ -85,7 +81,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
              >
                <Plane className="h-6 w-6 md:h-12 md:w-12 text-blue-400 drop-shadow-[0_0_15px_rgba(96,165,250,0.5)]" />
              </motion.div>
-             <p className="text-[10px] font-black uppercase tracking-[0.6em] text-blue-500/80 font-display">Conectando Malha Global</p>
+             <p className="text-[10px] font-black uppercase tracking-[0.6em] text-blue-500/80 font-display">{t("results.search_loading.title")}</p>
           </div>
 
           <motion.div 
@@ -94,7 +90,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
             transition={{ delay: 0.2 }}
             className="flex flex-col items-center md:items-end text-center md:text-right"
           >
-            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 px-4 py-1.5 border border-white/10 rounded-full bg-white/5">Destino Curado</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500 mb-4 px-4 py-1.5 border border-white/10 rounded-full bg-white/5">{t("results.search_loading.destination")}</span>
             <h2 className="text-2xl sm:text-3xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20 tracking-tighter leading-none">{destination}</h2>
           </motion.div>
         </div>
@@ -113,23 +109,13 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
                     </motion.div>
                  </div>
                  <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-400">Motor de Busca Michels Travel</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-400">Michels Travel</p>
                     <h3 className="text-3xl font-black text-white tracking-tight">{SEARCH_STEPS[currentStep].label}</h3>
                  </div>
               </div>
 
               <div className="space-y-8 relative z-10">
-                 <div className="flex justify-between items-end">
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">Status de Processamento</span>
-                    <span className="text-xl sm:text-2xl md:text-5xl font-black text-white font-mono tracking-tighter">{Math.floor(progress)}<span className="text-blue-500 text-3xl">%</span></span>
-                 </div>
-                  <div className="relative h-3 w-full bg-white/10 rounded-full overflow-hidden shadow-inner p-[2px]">
-                    <motion.div 
-                      className="h-full rounded-full bg-gradient-to-r from-blue-600 via-blue-400 to-indigo-500 shadow-[0_0_30px_rgba(37,99,235,0.8)]"
-                      style={{ width: `${progress}%` }}
-                      transition={{ type: "spring", stiffness: 40, damping: 20 }}
-                    />
-                  </div>
+                 <p className="text-sm font-bold text-slate-300">{t("results.search_loading.title")}</p>
               </div>
            </div>
 
@@ -172,7 +158,7 @@ export default function FlightSearchProgress({ origin, destination }: FlightSear
         <div className="mt-2.5 md:mt-20 text-center">
            <p className="text-[10px] font-black uppercase tracking-[0.8em] text-slate-700 flex items-center justify-center gap-6">
              <span className="h-[1px] w-16 bg-white/5" />
-             Autenticidade Garantida Michels Travel
+             Michels Travel
              <span className="h-[1px] w-16 bg-white/5" />
            </p>
         </div>

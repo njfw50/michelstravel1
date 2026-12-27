@@ -1,3 +1,6 @@
+import { deriveTripState, dialogueReply, isSearchReady } from "./conversationState";
+import { miaDetectLang } from "./miaSemantic";
+
 export type SupportedChatLanguage = "pt" | "en" | "es";
 
 export interface BasicChatFallback {
@@ -108,14 +111,6 @@ function includesAny(text: string, keywords: string[]): boolean {
   return keywords.some((keyword) => text.includes(keyword));
 }
 
-/* Palavra inteira: "3 personas" (passageiros em ES) NÃO é pedido de
-   atendente — o substring "persona" escalava a conversa à toa. */
-function includesWord(text: string, keywords: string[]): boolean {
-  return keywords.some((keyword) =>
-    new RegExp(`(^|[^a-z])${keyword}([^a-z]|$)`).test(text),
-  );
-}
-
 function formatDateForSummary(date: string, language: SupportedChatLanguage): string {
   try {
     const parsed = new Date(`${date}T12:00:00Z`);
@@ -205,13 +200,13 @@ function extractAirports(content: string): { origin?: string; destination?: stri
 }
 
 function extractAdults(content: string): string {
-  const match = content.match(/\b(\d+)\s*(adult|adults|adulto|adultos|pasajero|pasajeros|passenger|passengers|passageiro|passageiros|pessoa|pessoas|persona|personas|people|traveler|travelers|viajante|viajantes|viajero|viajeros)\b/i);
+  const match = content.match(/\b(\d+)\s*(adult|adults|adulto|adultos|pasajero|pasajeros|passenger|passengers)\b/i);
   return match?.[1] || "1";
 }
 
 function extractCabinClass(content: string): "economy" | "premium_economy" | "business" | "first" {
   const normalized = stripAccents(content).toLowerCase();
-  if (normalized.includes("first") || normalized.includes("primeira classe") || normalized.includes("primera clase")) return "first";
+  if (/first[ -]class|primeira classe|primera clase/.test(normalized)) return "first";
   if (normalized.includes("business") || normalized.includes("executiva") || normalized.includes("ejecutiva")) return "business";
   if (normalized.includes("premium")) return "premium_economy";
   return "economy";
@@ -224,20 +219,99 @@ export function normalizeChatLanguage(language?: string | null): SupportedChatLa
 
 function buildHumanEscalation(language: SupportedChatLanguage): string {
   if (language === "en") {
-    return "[ESCALATE] I’m connecting you with a human agent now. Our team has been notified and will reply soon through the site messenger.";
+    return "[ESCALATE] Direct to a human, then: our team was notified and will reply here. Fastest path is WhatsApp (862) 350-1161 — Contact us and a person from the agency takes it from there.";
   }
   if (language === "es") {
-    return "[ESCALATE] Te estoy conectando con un agente humano. Nuestro equipo ya fue notificado y responderá pronto por el mensajero del sitio.";
+    return "[ESCALATE] Directo con un humano, entonces: nuestro equipo fue notificado y responderá aquí. El camino más rápido es WhatsApp (862) 350-1161 — Contáctanos y una persona de la agencia sigue contigo.";
   }
-  return "[ESCALATE] Vou te conectar com um atendente humano agora. Nossa equipe já foi notificada e responderá em breve pelo mensageiro do site.";
+  return "[ESCALATE] Direto com humano, então: nossa equipe foi notificada e responde por aqui. Caminho mais rápido é o WhatsApp (862) 350-1161 — Fale conosco e uma pessoa da agência assume daí.";
+}
+
+const FEE_KEYWORDS = ["taxa", "fee", "comissao", "comissão", "quanto voces cobram", "quanto vocês cobram", "service fee", "cargo de servicio", "cuanto cobran"];
+const CRUISE_KEYWORDS = ["cruzeiro", "cruise", "crucero", "navio", "embarque"];
+const UNIVERSAL_KEYWORDS = ["universal", "parque", "epic universe", "ingressos universal"];
+const DOCUMENT_KEYWORDS = ["documento", "passaporte", "passport", "pasaporte", "identidade", "cpf", "license", "licenca", "licença"];
+
+
+/** Saudação detecta o idioma do cliente: "hola" é espanhol, nunca
+ *  motivo de handoff. MIA conversa; humano só quando pedido/necessário
+ *  (ordem do presidente 2026-12-11 23:15 EST). */
+export function detectGreetingLanguage(content: string): SupportedChatLanguage | null {
+  const n = stripAccents(content).toLowerCase().trim();
+  if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches)\b/.test(n)) return "es";
+  if (/^(hello|hi|hey|good morning|good afternoon|good evening)\b/.test(n)) return "en";
+  if (/^(ola|oi|bom dia|boa tarde|boa noite)\b/.test(n)) return "pt";
+  return null;
+}
+
+function greetingReply(language: SupportedChatLanguage): string {
+  if (language === "es") return "¡Hola! Soy MIA, asistente inteligente de Michel's Travel. Cuéntame en una frase completa: ¿de dónde sales, a dónde quieres ir y en qué fechas? Confirmo contigo antes de buscar y te muestro precios reales en vivo.";
+  if (language === "en") return "Hello! I'm MIA, Michel's Travel intelligent assistant. Tell me in one full sentence: where from, where to, and what dates? I confirm with you before searching and show real live prices.";
+  return "Olá! Sou a MIA, assistente inteligente da Michel's Travel. Me conta numa frase inteira: de onde sai, pra onde quer ir e em quais datas? Confirmo com você antes de buscar e mostro preço real ao vivo.";
 }
 
 export function buildBasicChatResponse(content: string, languageInput?: string | null): BasicChatFallback {
-  const language = normalizeChatLanguage(languageInput);
+  const greetingLanguage = detectGreetingLanguage(content);
+  // Língua do cliente é a da frase; idioma da sessão (default PT) é
+  // só fallback p/ frase ambígua (vigia 22/dez/2026: pedido EN de
+  // primeira classe saía em português).
+  const language = greetingLanguage ?? miaDetectLang(content, normalizeChatLanguage(languageInput));
   const normalized = stripAccents(content).toLowerCase();
 
-  if (includesWord(normalized, HUMAN_KEYWORDS)) {
+  if (greetingLanguage && normalized.replace(/[^a-z ]/g, "").trim().split(" ").length <= 4) {
+    return { message: greetingReply(language), escalate: false };
+  }
+
+  if (includesAny(normalized, HUMAN_KEYWORDS)) {
     return { message: buildHumanEscalation(language), escalate: true };
+  }
+
+  if (includesAny(normalized, FEE_KEYWORDS)) {
+    return {
+      escalate: false,
+      message:
+        language === "en"
+          ? "Straight answer, no fine print: international flight without airline commission, agency fee is US$ 75 per passenger; domestic US, US$ 40 per passenger capped at 4 charges per reservation; net products, 10–15% margin; cruises and commission packages, no extra agency fee. The fare itself only comes from live search — tell me route and dates and we price it for real."
+          : language === "es"
+            ? "Respuesta directa, sin letra pequeña: vuelo internacional sin comisión de la aerolínea, cargo de agencia de US$ 75 por pasajero; doméstico en EE. UU., US$ 40 por pasajero con tope de 4 cargos por reserva; productos netos, margen de 10–15%; cruceros y paquetes con comisión, sin cargo extra. La tarifa sale solo de la búsqueda en vivo — dime ruta y fechas y lo cotizamos de verdad."
+            : "Resposta direta, sem letra miúda: voo internacional sem comissão da companhia, taxa da agência de US$ 75 por passageiro; doméstico nos EUA, US$ 40 por passageiro com teto de 4 cobranças por reserva; produto net, margem de 10–15%; cruzeiro e pacote com comissão, sem taxa extra. A tarifa em si só sai da busca ao vivo — me passa rota e datas que a gente precifica de verdade.",
+    };
+  }
+
+  if (includesAny(normalized, CRUISE_KEYWORDS)) {
+    return {
+      escalate: false,
+      message:
+        language === "en"
+          ? "Cruise done right is a package, not just the ship: we build flight arriving 2 days before embarkation, hotel 2 nights before and 1 night after, return the day after disembarkation — so a delay never costs you the sailing. Ship, date and price are to be confirmed for your dates: see /cruzeiros or tell me region and month and I line up the options."
+          : language === "es"
+            ? "Crucero bien hecho es paquete, no solo el barco: armamos vuelo llegando 2 días antes del embarque, hotel 2 noches antes y 1 después, regreso al día siguiente del desembarque — así un retraso nunca te cuesta la salida. Barco, fecha y precio a confirmar para tus fechas: mira /cruzeiros o dime región y mes y te ordeno las opciones."
+            : "Cruzeiro bem feito é pacote, não só o navio: a gente monta voo chegando 2 dias antes do embarque, hotel 2 noites antes e 1 depois, retorno no dia seguinte ao desembarque — atraso nenhum te custa a saída. Navio, data e preço a confirmar pras suas datas: olha /cruzeiros ou me diz região e mês que eu enfileiro as opções.",
+    };
+  }
+
+  if (includesAny(normalized, UNIVERSAL_KEYWORDS)) {
+    return {
+      escalate: false,
+      message:
+        language === "en"
+          ? "Universal Orlando we sell as a complete package: park tickets, on-site hotel matched to your party, flights and transfers — Early Park Admission and hotel tier change the whole trip, so we compare before quoting. Prices are to be confirmed for your dates: see /universal or tell me dates and how many travel."
+          : language === "es"
+            ? "Universal Orlando lo vendemos como paquete completo: entradas, hotel dentro del resort según tu grupo, vuelos y traslados — el Early Park Admission y la categoría del hotel cambian todo el viaje, por eso comparamos antes de cotizar. Precios a confirmar para tus fechas: mira /universal o dime fechas y cuántos viajan."
+            : "Universal Orlando a gente vende como pacote completo: ingressos, hotel dentro do resort no perfil do seu grupo, voos e traslados — o Early Park Admission e a categoria do hotel mudam a viagem inteira, por isso comparamos antes de cotar. Preço a confirmar pras suas datas: olha /universal ou me diz datas e quantos viajam.",
+    };
+  }
+
+  if (includesAny(normalized, DOCUMENT_KEYWORDS)) {
+    return {
+      escalate: false,
+      message:
+        language === "en"
+          ? "Document rule, no exceptions: international trip = passport; US domestic = driver's license or official US ID; Brazil domestic = identity card/CPF as the airline accepts. Only official documents accepted at airports, and name + number exactly as printed. Check that first and the booking flows."
+          : language === "es"
+            ? "Regla de documento, sin excepciones: viaje internacional = pasaporte; doméstico en EE. UU. = licencia o ID oficial; doméstico en Brasil = identidad/CPF según acepte la aerolínea. Solo documentos oficiales aceptados en aeropuertos, con nombre y número exactos. Revisa eso primero y la reserva fluye."
+            : "Regra de documento, sem exceção: viagem internacional = passaporte; doméstico nos EUA = licença ou ID oficial; doméstico no Brasil = identidade/CPF conforme a companhia aceita. Só documento oficial aceito em aeroporto, nome e número exatamente como estão impressos. Confere isso primeiro que a reserva flui.",
+    };
   }
 
   if (includesAny(normalized, SEARCH_KEYWORDS)) {
@@ -245,10 +319,10 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
       escalate: false,
       message:
         language === "en"
-          ? "I can help with flight searches. Use the search bar on the homepage, or tell me here where you leave from, where you are going, and the date — for example: São Paulo to Orlando on June 15, 2026, for 2 adults."
+          ? "Let's price it for real — no invented fare from me. Send origin, destination and dates (example: Newark to São Paulo, Jan 25 to Feb 1, 2 travelers) and I search live; then we compare Option 1 — Economy, Option 2 — Best value, Option 3 — Comfort, with baggage and agency fee in the open."
           : language === "es"
-            ? "Puedo ayudarte con la búsqueda de vuelos. Usa el buscador de la página principal, o dime aquí desde dónde sales, adónde vas y la fecha — por ejemplo: São Paulo a Orlando el 15 de junio de 2026, para 2 adultos."
-            : "Posso ajudar com a busca de voos. Use a busca da página inicial, ou me diga aqui de onde você sai, para onde vai e a data — por exemplo: São Paulo para Orlando em 15 de junho de 2026, para 2 adultos.",
+            ? "Vamos a cotizar de verdad — nada de tarifa inventada. Envíame origen, destino y fechas (ejemplo: Newark a São Paulo, 25 de enero a 1 de febrero, 2 viajeros) y busco en vivo; después comparamos Opción 1 — Económica, Opción 2 — Mejor valor, Opción 3 — Confort, con equipaje y cargo de agencia a la vista."
+            : "Vamos precificar de verdade — tarifa inventada, comigo não. Me manda origem, destino e datas (exemplo: Newark para São Paulo, 25 de janeiro a 1º de fevereiro, 2 viajantes) que eu busco ao vivo; depois comparamos Opção 1 — Econômica, Opção 2 — Custo-benefício, Opção 3 — Conforto, com bagagem e taxa da agência na mesa.",
     };
   }
 
@@ -257,10 +331,10 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
       escalate: false,
       message:
         language === "en"
-          ? "Baggage rules depend on the airline and fare. During booking you’ll see what is included and what costs extra. If you want, I can connect you with a human agent for route-specific help."
+          ? "Baggage is where cheap fares hide the cost, so we always show carry-on-only and checked-bag prices side by side. The rule depends on airline and fare — in the live results you see exactly what is included. Give me the route and I check it on real options."
           : language === "es"
-            ? "Las reglas de equipaje dependen de la aerolínea y de la tarifa. Durante la reserva verás qué está incluido y qué tiene costo extra. Si quieres, puedo conectarte con un agente humano."
-            : "As regras de bagagem dependem da companhia e da tarifa. Durante a reserva você verá o que está incluído e o que tem custo extra. Se quiser, posso te conectar com um atendente humano.",
+            ? "El equipaje es donde la tarifa barata esconde el costo, por eso mostramos precio solo con equipaje de mano y con maleta facturada lado a lado. La regla depende de la aerolínea y la tarifa — en los resultados en vivo ves exactamente qué incluye. Dame la ruta y lo reviso en opciones reales."
+            : "Bagagem é onde a tarifa barata esconde o custo, por isso a gente mostra preço só com mala de mão e com mala despachada lado a lado. A regra depende da companhia e da tarifa — no resultado ao vivo você vê exatamente o que está incluído. Me passa a rota que eu confiro em opção real.",
     };
   }
 
@@ -269,10 +343,10 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
       escalate: false,
       message:
         language === "en"
-          ? "Payments on Michels Travel are processed securely by card on the site. If your payment failed or looks unusual, I recommend talking to a human agent so we can verify it quickly."
+          ? "Payment is secure card payment on the site — never send card data here in chat. If a charge failed or looks wrong, that is human territory: WhatsApp (862) 350-1161, Contact us, and the team verifies it with you."
           : language === "es"
-            ? "Los pagos en Michels Travel se procesan de forma segura con tarjeta dentro del sitio. Si tu pago falló o parece extraño, te recomiendo hablar con un agente humano."
-            : "Os pagamentos na Michels Travel são processados com segurança por cartão dentro do site. Se o pagamento falhou ou parece estranho, recomendo falar com um atendente humano.",
+            ? "El pago es con tarjeta de forma segura en el sitio — nunca envíes datos de tarjeta aquí en el chat. Si un cobro falló o se ve mal, eso es territorio humano: WhatsApp (862) 350-1161, Contáctanos, y el equipo lo verifica contigo."
+            : "Pagamento é cartão com segurança dentro do site — dado de cartão aqui no chat, nunca. Se uma cobrança falhou ou parece errada, isso é território humano: WhatsApp (862) 350-1161, Fale conosco, e a equipe verifica com você.",
     };
   }
 
@@ -281,29 +355,52 @@ export function buildBasicChatResponse(content: string, languageInput?: string |
       escalate: false,
       message:
         language === "en"
-          ? "For booking changes, cancellations, refunds, or ticket checks, use the My Trips page. If you already have your booking code (it starts with MT-) and email, send them here and I can look it up, or I can connect you with a human agent."
+          ? "For changes, cancellations or checking a ticket: My Trips page, or send me the MT- reference plus the booking email and I look it up. Change fee is US$ 50 per ticket plus the airline's own fee — stated upfront, no surprise later."
           : language === "es"
-            ? "Para cambios, cancelaciones, reembolsos o consulta de boleto, usa la página Mis Viajes. Si ya tienes tu código de reserva (empieza con MT-) y el correo, envíalos aquí y puedo consultarlo, o puedo conectarte con un agente humano."
-            : "Para alterações, cancelamentos, reembolsos ou consulta de bilhete, use a página Minhas Viagens. Se você já tiver o código da reserva (começa com MT-) e o e-mail, envie aqui que eu consulto, ou posso te conectar com um atendente humano.",
+            ? "Para cambios, cancelaciones o consultar un boleto: página Mis Viajes, o envíame la referencia MT- más el correo de la reserva y lo consulto. El cargo por cambio es US$ 50 por boleto más el cargo de la aerolínea — dicho desde el inicio, sin sorpresa después."
+            : "Alteração, cancelamento ou consulta de bilhete: página Minhas Viagens, ou me manda a referência MT- com o e-mail da reserva que eu consulto. Taxa de alteração é US$ 50 por bilhete mais a taxa da companhia — dito na frente, sem surpresa depois.",
     };
   }
 
+  // Never repeat the full greeting after the first message: answer the
+  // actual input contextually, including short/numeric replies ("1").
+  const shortOrNumeric = content.trim().length <= 12;
   return {
     escalate: false,
     message:
       language === "en"
-        ? "I can help with flight search, booking questions, baggage, payments, and connecting you with a human agent. To search here, tell me where you leave from, where you are going, and the date."
+        ? shortOrNumeric
+          ? `Got it — "${content.trim()}". To move forward I just need the trip in one sentence: where from, where to, and what dates? Then I confirm with you and search live prices.`
+          : "Understood. Give me origin, destination and dates in one sentence and I confirm with you before searching live — real prices, baggage and agency fee in the open."
         : language === "es"
-          ? "Puedo ayudarte con búsqueda de vuelos, reservas, equipaje, pagos y conexión con un agente humano. Para buscar aquí, dime desde dónde sales, adónde vas y la fecha."
-          : "Posso ajudar com busca de voos, reservas, bagagem, pagamentos e conexão com um atendente humano. Para pesquisar aqui, me diga de onde você sai, para onde vai e a data.",
+          ? shortOrNumeric
+            ? `Entendido — "${content.trim()}". Para avanzar solo necesito el viaje en una frase: ¿de dónde sales, a dónde vas y en qué fechas? Confirmo contigo y busco precios en vivo.`
+            : "Entendido. Dame origen, destino y fechas en una frase y confirmo contigo antes de buscar en vivo — precios reales, equipaje y cargo de agencia a la vista."
+          : shortOrNumeric
+            ? `Entendi — "${content.trim()}". Pra avançar só preciso da viagem numa frase: de onde sai, pra onde vai e em quais datas? Confirmo com você e busco preço ao vivo.`
+            : "Entendi. Me passa origem, destino e datas numa frase que eu confirmo com você antes de buscar ao vivo — preço real, bagagem e taxa da agência na mesa.",
   };
 }
 
-export function parseAgentFallbackRequest(content: string, languageInput?: string | null): AgentFallbackAction {
-  const language = normalizeChatLanguage(languageInput);
+export function parseAgentFallbackRequest(
+  content: string,
+  languageInput?: string | null,
+  historyUserTexts: string[] = [],
+): AgentFallbackAction {
+  // Idioma do cliente manda (vigias 21–22/dez): a frase decide; o
+  // idioma da sessão (que nasce PT) é só fallback p/ frase ambígua —
+  // sessão PT não pode traduzir pedido EN/ES pra português.
+  const language = miaDetectLang(content, normalizeChatLanguage(languageInput));
   const normalized = stripAccents(content).toLowerCase();
+  const userTexts = [...historyUserTexts, content];
+  const tripState = deriveTripState(userTexts);
 
-  if (includesWord(normalized, HUMAN_KEYWORDS)) {
+  const greetingLanguage = detectGreetingLanguage(content);
+  if (greetingLanguage && normalized.replace(/[^a-z ]/g, "").trim().split(" ").length <= 4) {
+    return { type: "reply", message: greetingReply(greetingLanguage) };
+  }
+
+  if (includesAny(normalized, HUMAN_KEYWORDS)) {
     return { type: "escalate", message: buildHumanEscalation(language) };
   }
 
@@ -331,11 +428,42 @@ export function parseAgentFallbackRequest(content: string, languageInput?: strin
     };
   }
 
+  // Conversa fluida: estado reconstruído da conversa inteira, correção
+  // do cliente já aplicada. Busca só com confirmação ou pedido explícito.
+  const explicitSearch = /busca|buscar|pesquisa|procura|search|find|busca|encuentra|quanto (custa|fica|sai)|preco|precio|price|how much/.test(normalized);
+  const confirmed = /^(sim|isso|certo|correto|confirma|confirmado|pode|ok|yes|correct|si|correcto|dale|fechado)\b/.test(normalized.trim());
+  if (isSearchReady(tripState) && (explicitSearch || confirmed)) {
+    return {
+      type: "search_flights",
+      args: {
+        origin: tripState.origin!,
+        destination: tripState.destination!,
+        date: tripState.departDate!,
+        returnDate: tripState.returnDate,
+        adults: String(tripState.passengers || 1),
+        cabinClass: tripState.cabinClass || "economy",
+      },
+    };
+  }
+
+  // Fora do roteiro (taxa, cruzeiro, documento...): responde a pergunta
+  // e liga de volta na viagem em curso, sem perder o fio.
+  const stateBefore = JSON.stringify(deriveTripState(historyUserTexts));
+  const broughtNewData = stateBefore !== JSON.stringify(tripState);
+  const knowledgeIntent = !broughtNewData
+    && /taxa|fee|comissao|cruzeiro|cruise|crucero|universal|documento|passaporte|passport|bagagem|equipaje|baggage|pagamento|payment|pago/.test(normalized);
+  const dialogue = dialogueReply(userTexts, language);
+  if (knowledgeIntent && dialogue) {
+    const back = language === "en" ? "Back to your trip — " : language === "es" ? "Volviendo a tu viaje — " : "Voltando à sua viagem — ";
+    return { type: "reply", message: `${buildBasicChatResponse(content, language).message}\n\n${back}${dialogue.message}` };
+  }
+  if (dialogue) {
+    return { type: "reply", message: dialogue.message };
+  }
+
   const dates = extractDates(content, language);
   const route = extractAirports(content);
-  const searchIntent = includesAny(normalized, SEARCH_KEYWORDS) || Boolean(route.origin && route.destination);
-
-  if (route.origin && route.destination && dates.length > 0) {
+  if (route.origin && route.destination && dates.length > 0 && explicitSearch) {
     return {
       type: "search_flights",
       args: {
@@ -349,29 +477,11 @@ export function parseAgentFallbackRequest(content: string, languageInput?: strin
     };
   }
 
-  if (searchIntent) {
-    return {
-      type: "reply",
-      message:
-        language === "en"
-          ? "To search here, tell me where you leave from, where you are going, and the date. Example: São Paulo to Orlando on June 15, 2026, for 2 adults. I will confirm the details with you before searching."
-          : language === "es"
-            ? "Para buscar aquí, dime desde dónde sales, adónde vas y la fecha. Ejemplo: São Paulo a Orlando el 15 de junio de 2026, para 2 adultos. Confirmo los datos contigo antes de buscar."
-            : "Para pesquisar aqui, me diga de onde você sai, para onde vai e a data. Exemplo: São Paulo para Orlando em 15 de junho de 2026, para 2 adultos. Confirmo os dados com você antes de buscar.",
-    };
-  }
-
   return {
     type: "reply",
     message: buildBasicChatResponse(content, language).message,
   };
 }
-
-const CABIN_LABELS: Record<SupportedChatLanguage, Record<string, string>> = {
-  pt: { economy: "econômica", premium_economy: "econômica premium", business: "executiva", first: "primeira classe" },
-  en: { economy: "economy", premium_economy: "premium economy", business: "business", first: "first class" },
-  es: { economy: "económica", premium_economy: "económica premium", business: "ejecutiva", first: "primera clase" },
-};
 
 export function buildAgentSearchSummary(
   languageInput: string | null | undefined,
@@ -379,17 +489,8 @@ export function buildAgentSearchSummary(
   origin: string,
   destination: string,
   date: string,
-  cabinClass?: string | null,
 ): string {
   const language = normalizeChatLanguage(languageInput);
-  const cabinLabel = cabinClass ? CABIN_LABELS[language][cabinClass] : undefined;
-  const cabinSuffix = cabinLabel
-    ? language === "en"
-      ? ` in ${cabinLabel} class`
-      : language === "es"
-        ? ` en clase ${cabinLabel}`
-        : ` na classe ${cabinLabel}`
-    : "";
 
   if (flights.length === 0) {
     if (language === "en") {
@@ -406,12 +507,12 @@ export function buildAgentSearchSummary(
   const currency = flights[0].currency;
 
   if (language === "en") {
-    return `I found ${flights.length} options from ${origin} to ${destination} for ${formatDateForSummary(date, language)}${cabinSuffix}. Prices currently range from ${currency} ${minPrice.toFixed(2)} to ${currency} ${maxPrice.toFixed(2)}. You can click Book on any result below.`;
+    return `Live search done: ${flights.length} options from ${origin} to ${destination} for ${formatDateForSummary(date, language)}, from ${currency} ${minPrice.toFixed(2)} to ${currency} ${maxPrice.toFixed(2)} — real fares from the search, baggage shown per option below. Compare Option 1 — Economy, Option 2 — Best value, Option 3 — Comfort; agency fee applies per the table I explained. You choose, you confirm — nothing is booked until you say so.`;
   }
   if (language === "es") {
-    return `Encontré ${flights.length} opciones de ${origin} a ${destination} para ${formatDateForSummary(date, language)}${cabinSuffix}. Los precios ahora van de ${currency} ${minPrice.toFixed(2)} a ${currency} ${maxPrice.toFixed(2)}. Puedes hacer clic en Reservar en cualquiera de los resultados abajo.`;
+    return `Búsqueda en vivo lista: ${flights.length} opciones de ${origin} a ${destination} para ${formatDateForSummary(date, language)}, de ${currency} ${minPrice.toFixed(2)} a ${currency} ${maxPrice.toFixed(2)} — tarifas reales de la búsqueda, equipaje indicado en cada opción abajo. Compara Opción 1 — Económica, Opción 2 — Mejor valor, Opción 3 — Confort; el cargo de agencia sigue la tabla que te expliqué. Tú eliges, tú confirmas — nada se reserva hasta que tú lo digas.`;
   }
-  return `Encontrei ${flights.length} opções de ${origin} para ${destination} em ${formatDateForSummary(date, language)}${cabinSuffix}. Os preços neste momento vão de ${currency} ${minPrice.toFixed(2)} até ${currency} ${maxPrice.toFixed(2)}. Você pode clicar em Reservar em qualquer resultado abaixo.`;
+  return `Busca ao vivo feita: ${flights.length} opções de ${origin} para ${destination} em ${formatDateForSummary(date, language)}, de ${currency} ${minPrice.toFixed(2)} até ${currency} ${maxPrice.toFixed(2)} — tarifa real da busca, bagagem indicada em cada opção abaixo. Compara Opção 1 — Econômica, Opção 2 — Custo-benefício, Opção 3 — Conforto; a taxa da agência segue a tabela que eu te expliquei. Você escolhe, você confirma — nada é reservado até você dizer.`;
 }
 
 export function buildAgentLookupSummary(languageInput: string | null | undefined, booking: BookingSummaryInput): string {

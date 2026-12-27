@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOwnerPushSubscription, subscribeOwnerPush } from "@/lib/ownerPush";
 import type { AdminOwnerDeskData } from "@/hooks/use-admin";
+import { OwnerDot, StatePanel } from "@/components/admin-terminal";
 
 type OwnerDeskCase = AdminOwnerDeskData["cases"][number];
 type OwnerDeskAction = OwnerDeskCase["availableActions"][number];
@@ -184,23 +185,13 @@ export function AdminOwnerDesk({
   };
 
   if (isLoading) {
-    return (
-      <Card className="border border-slate-200 shadow-sm">
-        <CardContent className="p-6 text-sm text-slate-500">Montando o Owner Desk...</CardContent>
-      </Card>
-    );
+    return <StatePanel kind="loading" title="Montando a fila do dono" detail="Fonte: GET /api/admin/owner-desk" />;
   }
 
   if (isError || !data) {
     return (
-      <Card className="border border-red-200 bg-red-50 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-red-700">Owner Desk indisponivel</CardTitle>
-          <CardDescription className="text-red-600">
-            {error?.message || "Nao foi possivel montar a visao unificada do cliente."}
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <StatePanel kind="error" title="Fila do dono indisponível"
+        detail={`Fonte: GET /api/admin/owner-desk. ${error?.message || "Não foi possível montar a visão unificada do cliente."}`} />
     );
   }
 
@@ -208,7 +199,7 @@ export function AdminOwnerDesk({
     // LEI 5: Este componente centraliza a visibilidade executiva (Livro da Vida).
     // LEI 6: Isolamento de camadas: O Owner Desk foca em visibilidade Web, sem dependências mobile.
     <Card className="overflow-hidden border border-white/5 bg-slate-900/40 backdrop-blur-xl shadow-2xl rounded-[32px]">
-      <CardHeader className="border-b border-white/5 bg-gradient-to-br from-indigo-500/10 via-slate-900/40 to-cyan-500/10 p-8 sm:p-10 relative overflow-hidden">
+      <CardHeader className="border-b border-white/10 p-4 sm:p-5 relative overflow-hidden">
         {/* Ambient background glows */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 blur-[100px] pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-cyan-500/10 blur-[100px] pointer-events-none" />
@@ -216,14 +207,13 @@ export function AdminOwnerDesk({
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between relative z-10">
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge className="border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-bold px-3 py-1 rounded-full uppercase tracking-widest text-[10px]">
-                Owner Desk Pro
-              </Badge>
+              <OwnerDot owner="michel" label="Michel · fila do dono" />
+              <OwnerDot owner="ai" label="Dot de IA · prioriza, não fecha" />
               <Badge className="border border-white/10 bg-white/5 text-slate-400 font-medium px-3 py-1 rounded-full text-[10px]">
                 Atualizado {formatMoment(data.generatedAt)}
               </Badge>
             </div>
-            <CardTitle className="mt-6 text-4xl font-bold tracking-tight text-white font-display uppercase tracking-tighter">
+            <CardTitle className="mt-3 text-2xl font-black tracking-tight text-white uppercase">
               Fila Única de <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Alta Prioridade</span>
             </CardTitle>
             <CardDescription className="mt-4 max-w-2xl text-slate-400 leading-relaxed text-base font-medium">
@@ -240,7 +230,7 @@ export function AdminOwnerDesk({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-8 p-6 sm:p-10">
+      <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 glass-card p-6 border-indigo-500/10">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
@@ -263,7 +253,7 @@ export function AdminOwnerDesk({
                 onClick={enableNotifications} 
                 disabled={pushLoading}
               >
-                <BellRing className="h-4.5 w-4.5" />
+                <BellRing className="h-[18px] w-[18px]" />
                 {pushLoading ? "Sincronizando..." : "Habilitar Notificações Push"}
               </Button>
             )}
@@ -481,7 +471,7 @@ export function AdminOwnerDesk({
                           className="gap-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold h-12 px-8 shadow-[0_0_25px_rgba(99,102,241,0.3)] transform transition hover:scale-105"
                         >
                           Executar Comando
-                          <ArrowRight className="h-4.5 w-4.5" />
+                          <ArrowRight className="h-[18px] w-[18px]" />
                         </Button>
                         {secondaryActions.slice(0, 3).map((action) => (
                           <Button

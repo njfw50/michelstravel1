@@ -1,6 +1,7 @@
 import { Duffel } from "@duffel/api";
 import { type FlightOffer, type FlightSearchParams, type FlightSlice, type FlightSegment, type FlightPassengerInfo, type SeatMap, type SeatMapCabin, type OrderSyncResult, type FlightAvailableService } from "@shared/schema";
 import { db } from "../db";
+import { buildCustomerCardPayment } from "./duffelCustomerCard";
 import { siteSettings } from "@shared/schema";
 
 const DUFFEL_BASE = "https://api.duffel.com";
@@ -52,6 +53,26 @@ function safeFlightNumber(carrierCode: string | null | undefined, flightNum: str
   if (!code && !num) return "";
   if (!num) return code;
   return `${code}${num}`;
+}
+
+
+/** Bagagem incluída por perna: mínimo por tipo entre todos os
+ *  segmentos/passageiros da slice (conservador, nunca promete a mais).
+ *  Antes só o 1º segmento da 1ª perna era lido — volta diferente sumia. */
+export function sliceBaggages(slice: any): { type: string; quantity: number }[] {
+  const byType = new Map<string, number>();
+  for (const seg of slice?.segments || []) {
+    for (const pax of seg.passengers || []) {
+      const totals = new Map<string, number>();
+      for (const b of pax.baggages || []) {
+        totals.set(b.type || "checked", (totals.get(b.type || "checked") || 0) + (b.quantity ?? 0));
+      }
+      for (const [type, qty] of totals) {
+        byType.set(type, Math.min(byType.get(type) ?? qty, qty));
+      }
+    }
+  }
+  return [...byType.entries()].map(([type, quantity]) => ({ type, quantity }));
 }
 
 function getTestToken(): string {
@@ -605,7 +626,42 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightS
     };
   }
 
+  // Validação própria (auditoria 15/dez/2026): entrada inválida é
+  // 400 invalid_query nosso — nunca erro/campo do provedor vazado.
+  const invalid = (field: string, message: string): FlightSearchResult => ({
+    status: "invalid_query" as const, offers: [], offerRequestId: null,
+    liveMode, code: "invalid_query", field, message,
+  });
+  const isIsoDate = (v?: string) =>
+    !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`))
+    && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
+  if (params.legs && params.legs.length > 0) {
+    for (const leg of params.legs) {
+      if (!/^[A-Z]{3}$/.test((leg.origin || "").trim().toUpperCase())
+        || !/^[A-Z]{3}$/.test((leg.destination || "").trim().toUpperCase()))
+        return invalid("legs", "Each leg needs valid 3-letter IATA airport codes.");
+      if (!isIsoDate(leg.date)) return invalid("legs", "Each leg needs a valid departure date (YYYY-MM-DD).");
+    }
+  } else {
+    if (!isIsoDate(params.date)) return invalid("date", "Departure date must be a valid date (YYYY-MM-DD).");
+    if (params.returnDate && !isIsoDate(params.returnDate))
+      return invalid("returnDate", "Return date must be a valid date (YYYY-MM-DD).");
+    if (params.returnDate && params.date && params.returnDate < params.date)
+      return invalid("returnDate", "Return date cannot be before the departure date.");
+  }
+  const count = (v: string | undefined, fallback: number) =>
+    v === undefined || v === "" ? fallback : Number(v);
+  const adults = count(params.adults ?? params.passengers, 1);
+  const children = count(params.children, 0);
+  const infants = count(params.infants, 0);
+  if (![adults, children, infants].every((n) => Number.isInteger(n) && n >= 0 && n <= 9) || adults < 1)
+    return invalid("passengers", "Passenger counts must be whole numbers, with at least 1 adult.");
+  if (params.cabinClass && !["economy", "premium_economy", "business", "first"].includes(params.cabinClass))
+    return invalid("cabinClass", "Cabin class is not recognized.");
+
   const token = getActiveToken();
+  // Sem rejeicao por catalogo: catalogo Duffel em teste e parcial e
+  // rejeitava aeroporto real (EWR). Formato IATA ja validado acima.
   if (!token) {
     console.warn("No Duffel token available");
     return {
@@ -661,12 +717,17 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightS
       cabin_class: (params.cabinClass as any) || "economy",
     });
 
-    const offers = await duffel.offers.list({
-      offer_request_id: offerRequest.data.id,
-      limit: 50,
-    });
+    /* A resposta do offer request já traz as ofertas; listar de novo
+       era uma 2ª ida à Duffel na busca (latência ~12s medida 17/dez). */
+    const returnedOffers = (offerRequest.data as any).offers;
+    const offersData = Array.isArray(returnedOffers) && returnedOffers.length > 0
+      ? returnedOffers.slice(0, 50)
+      : (await duffel.offers.list({
+          offer_request_id: offerRequest.data.id,
+          limit: 50,
+        })).data;
 
-    const allOffers = offers.data.map((offer) => {
+    const allOffers = offersData.map((offer: any) => {
       const slice = offer.slices[0];
       const segment = slice.segments[0];
       const lastSegment = slice.segments[slice.segments.length - 1];
@@ -718,6 +779,7 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightS
           destinationCode: lastSeg.destination.iata_code || "",
           destinationCity: getCityName(lastSeg.destination.iata_code || "", destAp),
           segments,
+          baggages: sliceBaggages(s),
         };
       });
 
@@ -908,6 +970,7 @@ export async function getFlight(id: string): Promise<FlightOffer | null> {
         destinationCode: lastSeg.destination.iata_code || "",
         destinationCity: getCityName(lastSeg.destination.iata_code || "", destAp),
         segments,
+        baggages: sliceBaggages(s),
       };
     });
 
@@ -1180,7 +1243,7 @@ export interface DuffelPassenger {
   type: string;
 }
 
-export async function refreshOffer(offerId: string): Promise<{ valid: boolean; price?: number; currency?: string; expiresAt?: string }> {
+export async function refreshOffer(offerId: string): Promise<{ valid: boolean; price?: number; currency?: string; expiresAt?: string; baseAmount?: string | null; taxAmount?: string | null }> {
   try {
     const token = getActiveToken();
     if (!token) return { valid: false };
@@ -1199,6 +1262,8 @@ export async function refreshOffer(offerId: string): Promise<{ valid: boolean; p
       valid: true,
       price: parseFloat(data.total_amount),
       currency: data.total_currency,
+      baseAmount: data.base_amount || null,
+      taxAmount: data.tax_amount || null,
       expiresAt: expiresAt || undefined,
     };
   } catch (error: any) {
@@ -1207,23 +1272,76 @@ export async function refreshOffer(offerId: string): Promise<{ valid: boolean; p
   }
 }
 
+/**
+ * Resolve o id do passageiro NA OFERTA Duffel. A busca normaliza
+ * `passengers[].passengerId` (duffel.ts searchFlights); o cliente
+ * costuma copiar esse id p/ passengerDetails, mas o servidor NUNCA
+ * pode depender disso — prova gate 18/dez/2026 (MT-UQ5KNM): sem o
+ * id no detalhe, webhook inventava `pax_0` e verify lia `.id`
+ * (undefined), a Duffel recusava e o bilhete não emitia após o
+ * pagamento. Sem id resolvível: undefined — quem chama falha
+ * fechado com erro visível, nunca inventa id.
+ */
+export function resolveOfferPassengerId(
+  offerPassengers: any[] | undefined,
+  index: number,
+  passengerDetail?: any,
+): string | undefined {
+  const fromDetail = passengerDetail?.passengerId || passengerDetail?.id;
+  if (typeof fromDetail === "string" && fromDetail.startsWith("pas_")) return fromDetail;
+  const offerPax = Array.isArray(offerPassengers) ? offerPassengers[index] : undefined;
+  const fromOffer = offerPax?.passengerId || offerPax?.id;
+  return typeof fromOffer === "string" && fromOffer ? fromOffer : undefined;
+}
+
+export interface DuffelOrderServiceSelection {
+  serviceId: string;
+  quantity: number;
+}
+
+export interface DuffelOrderResult {
+  orderId: string;
+  bookingReference: string;
+  /** Números de e-ticket VERIFICADOS nos documents da ordem.
+   *  Vazio = ordem existe mas bilhete ainda não consta — nunca
+   *  marcar "issued" sem isto (fail-closed, Frente 2 17/dez/2026). */
+  ticketNumbers: string[];
+  paymentStatus: string | null;
+}
+
+/**
+ * Cria a ordem instant na Duffel seguindo a estrutura oficial:
+ * recuperar a oferta (preço atualizado), pagar EXATAMENTE o
+ * total_amount da oferta + serviços selecionados (balance), com os
+ * mesmos serviços precificados. Antes pagávamos o total com markup
+ * da agência (webhook) ou "0" (verify-payment) — a Duffel exige o
+ * total da oferta, então a emissão real falharia.
+ * O markup/taxa da agência fica no Stripe, fora da ordem Duffel.
+ */
 export async function createDuffelOrder(
   offerId: string,
   passengers: DuffelPassenger[],
-  totalAmount?: string,
-  totalCurrency?: string
-): Promise<{ orderId: string; bookingReference: string } | null> {
+  services: DuffelOrderServiceSelection[] = [],
+  customerCard?: { threeDSecureSessionId: string; threeDSecureStatus: string }
+): Promise<DuffelOrderResult | null> {
   try {
     const token = getActiveToken();
     if (!token) {
-      console.warn("No Duffel token available for order creation");
-      return null;
+      throw new Error("No Duffel token available for order creation");
+    }
+    const missingPax = passengers.findIndex((p) => !p.passengerId);
+    if (missingPax >= 0) {
+      throw new Error(`Passenger ${missingPax} has no Duffel offer passenger id — order not attempted`);
     }
 
     const duffel = getActiveDuffelClient();
 
     const validTitles = ["mr", "mrs", "ms", "miss", "dr"];
 
+    const infantIds = passengers
+      .filter((p) => p.type === "infant_without_seat")
+      .map((p) => p.passengerId);
+    let infantIdx = 0;
     const duffelPassengers = passengers.map(pax => {
       const paxTitle = pax.title && validTitles.includes(pax.title.toLowerCase()) ? pax.title.toLowerCase() : (pax.gender === "f" ? "ms" : "mr");
       
@@ -1238,6 +1356,12 @@ export async function createDuffelOrder(
         phone_number: pax.phoneNumber.startsWith("+") ? pax.phoneNumber : `+${pax.phoneNumber}`,
         type: pax.type || "adult",
       };
+
+      /* Bebê sem assento vai vinculado ao adulto responsável
+         (infant_passenger_id na estrutura Duffel). */
+      if ((pax.type || "adult") === "adult" && infantIdx < infantIds.length) {
+        passenger.infant_passenger_id = infantIds[infantIdx++];
+      }
 
       const docNumber = String(pax.documentNumber || pax.passportNumber || "").trim();
       if (docNumber) {
@@ -1264,27 +1388,68 @@ export async function createDuffelOrder(
       return passenger;
     });
 
-    const paymentAmount = totalAmount || "0";
-    const paymentCurrency = totalCurrency || "USD";
+    /* Preço exato da oferta agora (docs Duffel: recuperar a oferta
+       antes de reservar; payments deve igualar o total da oferta
+       + serviços). Serviço desconhecido = falha fechada, nunca
+       cobrar bagagem que não entra na ordem. */
+    const offer = await duffel.offers.get(offerId);
+    const offerData: any = offer.data;
+    const availableServices: any[] = offerData.available_services || [];
+    let servicesTotal = 0;
+    const orderServices = services
+      .filter((sel) => sel.quantity > 0)
+      .map((sel) => {
+        const svc = availableServices.find((a) => a.id === sel.serviceId);
+        if (!svc) {
+          throw new Error(`Selected service ${sel.serviceId} is not available on offer ${offerId}`);
+        }
+        servicesTotal += parseFloat(svc.total_amount) * sel.quantity;
+        return { id: sel.serviceId, quantity: sel.quantity };
+      });
+    const paymentAmount = (parseFloat(offerData.total_amount) + servicesTotal).toFixed(2);
+    const paymentCurrency = offerData.total_currency || "USD";
 
     const order = await duffel.orders.create({
       type: "instant",
       selected_offers: [offerId],
       passengers: duffelPassengers,
-      payments: [{
-        type: "balance",
-        amount: paymentAmount,
-        currency: paymentCurrency,
-      }],
-    });
+      ...(orderServices.length > 0 ? { services: orderServices } : {}),
+      payments: [customerCard
+        ? buildCustomerCardPayment({
+            amount: paymentAmount,
+            currency: paymentCurrency,
+            threeDSecureSessionId: customerCard.threeDSecureSessionId,
+            threeDSecureStatus: customerCard.threeDSecureStatus,
+          })
+        : {
+            type: "balance",
+            amount: paymentAmount,
+            currency: paymentCurrency,
+          }],
+    } as any);
+
+    const orderData: any = order.data;
+    const ticketNumbers: string[] = (orderData.documents || [])
+      .filter((doc: any) => doc.type === "electronic_ticket" && doc.unique_identifier)
+      .map((doc: any) => doc.unique_identifier);
 
     return {
-      orderId: order.data.id,
-      bookingReference: order.data.booking_reference || order.data.id,
+      orderId: orderData.id,
+      bookingReference: orderData.booking_reference || orderData.id,
+      ticketNumbers,
+      paymentStatus: typeof orderData.payment_status === "string" ? orderData.payment_status : null,
     };
   } catch (error: any) {
+    /* Erro PROPAGA (gate 18/dez/2026): engolir p/ null deixava
+       ticketError=null e "unknown error" no log — impossível
+       diagnosticar emissão falha após pagamento. Callers
+       (webhook/verify) já tratam throw como ticketStatus failed
+       com a mensagem real. */
+    const detail = Array.isArray(error?.errors)
+      ? error.errors.map((e: any) => e?.message || e?.code).filter(Boolean).join("; ")
+      : "";
     console.error("Duffel createOrder Error:", error?.errors || error?.message || error);
-    return null;
+    throw new Error(detail || error?.message || "Duffel order creation failed");
   }
 }
 

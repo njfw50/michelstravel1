@@ -11,6 +11,7 @@ import { useRoute } from "wouter";
 import { useBlogPost } from "@/hooks/use-blog";
 import { Loader2, Calendar, ArrowLeft, BookOpen, Plane, Clock, Share2, Bookmark, Heart, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
+import { ptBR, enUS, es as esLocale } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
@@ -18,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { SEO } from "@/components/SEO";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
+import { blogCoverFor } from "@shared/blogCover";
 
 function estimateReadTime(content: string | null | undefined): number {
   if (!content) return 3;
@@ -25,10 +27,15 @@ function estimateReadTime(content: string | null | undefined): number {
   return Math.max(2, Math.ceil(words / 200));
 }
 
+/* Capas na origem (item 5, 22/dez/2026): fonte única
+   shared/blogCover — a mesma do seed e do SEO. Sem correção
+   local divergente da capa gravada. */
+const blogCover = blogCoverFor;
+
 export default function BlogPost() {
   const [match, params] = useRoute("/blog/:slug");
   const { data: post, isLoading } = useBlogPost(params?.slug || "");
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -38,7 +45,7 @@ export default function BlogPost() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#FBF7EF]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 mt-journey">
         <Loader2 className="h-12 w-12 animate-spin text-[#3D4EAB]" />
         <p className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#6B7594]">
           {t("blog.loading_chronicle") || "Carregando Crônica..."}
@@ -49,7 +56,7 @@ export default function BlogPost() {
 
   if (!post) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#FBF7EF] px-4 py-20 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 mt-journey px-4 py-20 text-center">
         <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-[32px] border border-[#101E42]/10 bg-white">
           <BookOpen className="h-10 w-10 text-[#6B7594]" />
         </div>
@@ -70,15 +77,16 @@ export default function BlogPost() {
   }
 
   const readTime = estimateReadTime(post.content);
+  const cover = blogCover(post);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FBF7EF] text-[#3D4A6B] selection:bg-[#FA5F52]/20">
+    <div className="min-h-screen overflow-x-hidden mt-journey selection:bg-[#FA5F52]/20">
       <SEO
         title={post?.title || "Blog"}
         description={post?.excerpt || "Artigo do blog Michels Travel"}
         path={"/blog/" + (post?.slug || "")}
         type="article"
-        image={post?.coverImage || undefined}
+        image={cover || undefined}
       />
 
       {/* Progress Bar */}
@@ -91,12 +99,12 @@ export default function BlogPost() {
       <header className="relative flex h-[60vh] w-full items-end overflow-hidden bg-[#0B1B3A] md:h-[80vh]">
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#060D24] via-[#060D24]/40 to-transparent" />
-          {post.coverImage ? (
+          {cover ? (
             <motion.img
               initial={{ scale: 1.1 }}
               animate={{ scale: 1 }}
               transition={{ duration: 10, ease: "linear" }}
-              src={post.coverImage}
+              src={cover}
               className="h-full w-full object-cover"
               onError={(e) => { e.currentTarget.style.display = "none"; }}
               alt={post.title}
@@ -146,7 +154,7 @@ export default function BlogPost() {
               <span className="h-8 w-px bg-white/10" />
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
                 <Calendar className="h-4 w-4 text-[#E8B65D]" />
-                {format(new Date(post.createdAt || new Date()), "dd MMMM, yyyy")}
+                {format(new Date(post.createdAt || new Date()), "dd MMMM, yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR })}
               </div>
             </div>
           </motion.div>
@@ -159,10 +167,10 @@ export default function BlogPost() {
           {/* Side Tools */}
           <aside className="order-2 h-fit shrink-0 lg:order-1 lg:sticky lg:top-32 lg:w-16">
             <div className="flex items-center justify-center gap-4 rounded-full border border-[#101E42]/10 bg-white p-2 shadow-sm lg:flex-col">
-              <button className="flex h-12 w-12 items-center justify-center rounded-full text-[#6B7594] transition-all hover:bg-[#FBF7EF] hover:text-[#101E42]">
+              <button className="flex h-12 w-12 items-center justify-center rounded-full text-[#6B7594] transition-all hover:bg-white/10 hover:text-[#101E42]">
                 <Share2 className="h-5 w-5" />
               </button>
-              <button className="flex h-12 w-12 items-center justify-center rounded-full text-[#6B7594] transition-all hover:bg-[#FBF7EF] hover:text-[#101E42]">
+              <button className="flex h-12 w-12 items-center justify-center rounded-full text-[#6B7594] transition-all hover:bg-white/10 hover:text-[#101E42]">
                 <Bookmark className="h-5 w-5" />
               </button>
               <div className="hidden h-px w-8 bg-[#101E42]/10 lg:block" />

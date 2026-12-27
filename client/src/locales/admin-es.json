@@ -1,0 +1,27 @@
+{
+  "field_placeholder_airport": "Ciudad o Aeropuerto (Ej: MAD)",
+  "login_password_placeholder": "Ingrese su contraseña",
+  "security_auth": "Autenticación de Seguridad",
+  "live_chat": {
+    "voice_message": "Mensaje de Voz",
+    "reply_placeholder": "Escriba su respuesta...",
+    "subtitle": "Atención en tiempo real con viajeros",
+    "title": "Chat en Vivo"
+  },
+  "dashboard": "Panel de Control",
+  "welcome": "¡Bienvenido de nuevo!",
+  "total_revenue": "Ingresos Totales",
+  "commissions": "Comisiones",
+  "total_bookings": "Total de Reservas",
+  "recent_bookings": "Reservas Recientes",
+  "no_bookings": "Aún no hay reservas realizadas.",
+  "login_title": "Acceso Administrativo",
+  "login_subtitle": "Ingrese su contraseña de acceso para gestionar la plataforma",
+  "password_label": "Contraseña de Acceso",
+  "password_placeholder": "Su contraseña",
+  "login_button": "Entrar al Panel",
+  "login_footer": "Sistema de Gestión Blindado",
+  "login_error": "Error de Autenticación",
+  "login_failed": "Contraseña incorrecta o acceso denegado",
+  "commission_error": "Error"
+}

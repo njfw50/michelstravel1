@@ -57,22 +57,22 @@ export function AirlineNetwork() {
           <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h3 className="font-bold text-slate-900">Emissão Certificada</h3>
-          <p className="text-sm text-slate-500">Bilhetes emitidos diretamente nos GDS parceiros.</p>
+          <h3 className="font-bold text-slate-900">Bilhetes eletrônicos</h3>
+          <p className="text-sm text-slate-500">Passagens emitidas pelos nossos parceiros de viagem.</p>
         </div>
         <div className="flex flex-col items-center text-center space-y-3">
           <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <Zap className="h-6 w-6" />
           </div>
-          <h3 className="font-bold text-slate-900">Confirmação Real-Time</h3>
-          <p className="text-sm text-slate-500">Seu localizador disponível em segundos.</p>
+          <h3 className="font-bold text-slate-900">Confirmação da reserva</h3>
+          <p className="text-sm text-slate-500">Receba seu localizador após a confirmação.</p>
         </div>
         <div className="flex flex-col items-center text-center space-y-3">
           <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <Globe className="h-6 w-6" />
           </div>
           <h3 className="font-bold text-slate-900">Suporte Global</h3>
-          <p className="text-sm text-slate-500">Atendimento em qualquer fuso horário.</p>
+          <p className="text-sm text-slate-500">Atendimento em três idiomas.</p>
         </div>
       </div>
     </section>

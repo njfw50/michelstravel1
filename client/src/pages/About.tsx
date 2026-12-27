@@ -27,7 +27,7 @@ export default function About() {
               "name": "Michels Travel",
               "url": "https://www.michelstravel.com",
               "telephone": "+1-862-350-1161",
-              "email": "contact@michelstravel.agency",
+              "email": "contato@michelstravel.com",
               "address": {
                 "@type": "PostalAddress",
                 "addressRegion": "NJ",

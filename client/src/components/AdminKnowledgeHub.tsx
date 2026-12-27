@@ -9,14 +9,18 @@ import { Loader2, Plus, Trash2, Search, BookOpen, Save, RefreshCw } from "lucide
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { FilterChip, Kpi, KpiStrip, OwnerDot, SortSelect, StatePanel } from "@/components/admin-terminal";
 
 export function AdminKnowledgeHub() {
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [kbSort, setKbSort] = useState("recent");
+  const [expandedId, setExpandedId] = useState<any>(null);
   const [newEntry, setNewEntry] = useState({ category: "flights", question: "", answer: "", tags: "" });
 
-  const { data: entries, isLoading } = useQuery<any[]>({
+  const { data: entries, isLoading, isError, refetch } = useQuery<any[]>({
     queryKey: ["/api/admin/knowledge-base"],
   });
 
@@ -43,28 +47,40 @@ export function AdminKnowledgeHub() {
     },
   });
 
-  const filtered = entries?.filter(e => 
-    e.question.toLowerCase().includes(search.toLowerCase()) || 
-    e.answer.toLowerCase().includes(search.toLowerCase()) ||
-    e.category.toLowerCase().includes(search.toLowerCase())
-  );
+  const categories = Array.from(new Set((entries || []).map((e) => e.category).filter(Boolean)));
+  const filtered = (entries || [])
+    .filter(e =>
+      (categoryFilter === "all" || e.category === categoryFilter) &&
+      (e.question?.toLowerCase().includes(search.toLowerCase()) ||
+       e.answer?.toLowerCase().includes(search.toLowerCase()) ||
+       e.category?.toLowerCase().includes(search.toLowerCase()))
+    )
+    .sort((a, b) => kbSort === "category"
+      ? String(a.category).localeCompare(String(b.category))
+      : new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-cyan-500/10 flex items-center justify-center border border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)]">
-              <BookOpen className="h-5 w-5 text-cyan-400" />
-            </div>
-            <h2 className="text-3xl font-bold tracking-tight text-white font-display">Agente IA Knowledge Hub</h2>
-          </div>
-          <p className="text-slate-400 font-medium">Treine a IA com regras de negócio, FAQs e lógicas personalizadas.</p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerDot owner="ai" label="Dot de IA · aprende daqui" />
+        <OwnerDot owner="michel" label="Michel · aprova o que entra" />
+        <span className="text-xs font-medium text-slate-400">Publicar conhecimento é ação do Michel; a IA nunca fecha, reserva ou cobra.</span>
+      </div>
+      <KpiStrip>
+        <Kpi label="Entradas ativas" value={entries ? entries.length : null} sub="fonte: /api/admin/knowledge-base" />
+        <Kpi label="Categorias" value={entries ? categories.length : null} sub={categories.slice(0, 3).join(" · ") || "indisponível"} />
+        <Kpi label="Última atualização" value={entries?.length ? new Date(Math.max(...entries.map((e) => new Date(e.updatedAt || 0).getTime()))).toLocaleDateString("pt-BR") : null} sub="maior updatedAt da fonte" />
+        <Kpi label="No filtro atual" value={entries ? filtered.length : null} sub="busca + categoria" />
+      </KpiStrip>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+        <div className="space-y-1">
+          <h2 className="text-xl font-black tracking-tight text-white">Base de conhecimento da IA</h2>
+          <p className="text-sm text-slate-400 font-medium">Regras de negócio, FAQs e instruções oficiais do atendimento.</p>
         </div>
         <Button 
           onClick={() => setIsAdding(!isAdding)} 
           variant="outline" 
-          className={`rounded-2xl px-6 py-6 font-bold transition-all border-white/10 ${isAdding ? 'bg-rose-500/10 text-rose-400 border-rose-500/30' : 'bg-white/5 text-white hover:bg-white/10'}`}
+          className={`rounded-[5px] px-4 min-h-11 font-bold transition-all border-white/10 ${isAdding ? 'bg-rose-500/10 text-rose-400 border-rose-500/30' : 'bg-white/5 text-white hover:bg-white/10'}`}
         >
           {isAdding ? "Cancelar Treino" : <><Plus className="mr-2 h-4 w-4" /> Novo Conhecimento</>}
         </Button>
@@ -132,7 +148,7 @@ export function AdminKnowledgeHub() {
         <CardHeader className="pb-8 border-b border-white/5">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <CardTitle className="text-xl font-bold text-white flex items-center gap-3 tracking-tight">
-              <RefreshCw className="h-5 w-5 text-indigo-400 animate-spin-slow" />
+              <RefreshCw className="h-5 w-5 text-slate-300" />
               Base de Conhecimento Ativa
             </CardTitle>
             <div className="relative group w-full md:w-80">
@@ -146,8 +162,20 @@ export function AdminKnowledgeHub() {
             </div>
           </div>
         </CardHeader>
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-4 py-2">
+          <FilterChip active={categoryFilter === "all"} onClick={() => setCategoryFilter("all")} count={(entries || []).length}>Todas</FilterChip>
+          {categories.map((cat) => (
+            <FilterChip key={cat} active={categoryFilter === cat} onClick={() => setCategoryFilter(cat)}
+              count={(entries || []).filter((e) => e.category === cat).length}>{cat}</FilterChip>
+          ))}
+          <span className="ml-auto"><SortSelect value={kbSort} onChange={setKbSort} options={[
+            { value: "recent", label: "Atualização" }, { value: "category", label: "Categoria" },
+          ]} /></span>
+        </div>
         <CardContent className="p-0">
-          {isLoading ? (
+          {isError ? (
+            <div className="p-4"><StatePanel kind="error" title="Base de conhecimento indisponível" detail="Fonte: GET /api/admin/knowledge-base." onRetry={() => refetch()} /></div>
+          ) : isLoading ? (
             <div className="flex justify-center p-20">
               <Loader2 className="h-10 w-10 animate-spin text-indigo-500" />
             </div>
@@ -164,7 +192,11 @@ export function AdminKnowledgeHub() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered?.map((entry) => (
+                  {filtered.length === 0 ? (
+                    <TableRow><TableCell colSpan={5} className="p-4">
+                      <StatePanel kind="empty" title="Nenhuma entrada neste filtro" detail="Limpe a busca ou crie um novo conhecimento — a IA só responde com o que está aqui." />
+                    </TableCell></TableRow>
+                  ) : filtered.map((entry) => (
                     <TableRow key={entry.id} className="border-white/5 hover:bg-slate-800/20 transition-colors group">
                       <TableCell className="py-5 px-6">
                         <Badge className="bg-indigo-500/10 text-indigo-300 border-indigo-500/20 px-3 py-1 rounded-lg capitalize font-bold text-[10px] tracking-wider uppercase">
@@ -172,9 +204,14 @@ export function AdminKnowledgeHub() {
                         </Badge>
                       </TableCell>
                       <TableCell className="py-5 px-6 font-bold text-slate-200 group-hover:text-white transition-colors">{entry.question}</TableCell>
-                      <TableCell className="py-5 px-6 text-sm text-slate-500 font-medium truncate max-w-xs">{entry.answer}</TableCell>
+                      <TableCell className="py-4 px-4 text-sm text-slate-300 font-medium max-w-xs">
+                        <button type="button" className="text-left" onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)} aria-expanded={expandedId === entry.id}>
+                          <span className={expandedId === entry.id ? "" : "line-clamp-2"}>{entry.answer}</span>
+                          <span className="mt-1 block text-[10px] font-black uppercase tracking-widest text-slate-400">{expandedId === entry.id ? "Recolher" : "Ver completo"}</span>
+                        </button>
+                      </TableCell>
                       <TableCell className="py-5 px-6 text-xs text-slate-500 font-bold">
-                        {new Date(entry.updatedAt).toLocaleDateString()}
+                        {entry.updatedAt ? new Date(entry.updatedAt).toLocaleDateString("pt-BR") : "confirmar"}
                       </TableCell>
                       <TableCell className="py-5 px-6 text-right">
                         <Button 
@@ -183,7 +220,7 @@ export function AdminKnowledgeHub() {
                           className="text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all h-10 w-10"
                           onClick={() => deleteMutation.mutate(entry.id)}
                         >
-                          <Trash2 className="h-4.5 w-4.5" />
+                          <Trash2 className="h-[18px] w-[18px]" />
                         </Button>
                       </TableCell>
                     </TableRow>
