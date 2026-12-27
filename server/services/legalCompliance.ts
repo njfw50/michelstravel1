@@ -7,47 +7,16 @@
  */
 import { createHash } from "crypto";
 
-/* 1) Seller of travel — a lei segue o residente, não o escritório.
- * CA/FL/HI: cobertura via Cruise Brothers (confirmar alcance por
- * escrito — decisão/advogado). WA e MD: BLOQUEADOS até registro/
- * cobertura confirmada. Número CST/ST nunca inventado: só exibe
- * se vier de env configurada com o número real. */
-export const SELLER_BLOCKED_STATES = ["WA", "MD"] as const;
-export const SELLER_COVERED_STATES = ["CA", "FL", "HI"] as const;
-
-export interface SellerEnv {
-  SELLER_COVERAGE_CONFIRMED_STATES?: string; // ex.: "CA,FL,HI"
-  SELLER_REGISTRATION_NUMBERS?: string; // ex.: "CA:CST-0000000,FL:ST-00000"
-}
-
-export function sellerGate(
-  residenceState: string | null | undefined,
-  env: SellerEnv = process.env as SellerEnv,
-): { allowed: boolean; reason: string; registrationNumber: string | null } {
-  const st = (residenceState ?? "").trim().toUpperCase();
-  if (!st) return { allowed: false, reason: "residence_state_required", registrationNumber: null };
-  if ((SELLER_BLOCKED_STATES as readonly string[]).includes(st))
-    return { allowed: false, reason: `seller_registration_pending_${st}`, registrationNumber: null };
-  const covered = new Set(
-    (env.SELLER_COVERAGE_CONFIRMED_STATES ?? SELLER_COVERED_STATES.join(","))
-      .split(",").map((s) => s.trim().toUpperCase()).filter(Boolean),
-  );
-  const numbers = new Map(
-    (env.SELLER_REGISTRATION_NUMBERS ?? "").split(",")
-      .map((p) => p.split(":").map((s) => s.trim()))
-      .filter((p) => p.length === 2 && p[0] && p[1])
-      .map((p) => [p[0].toUpperCase(), p[1]]),
-  );
-  if ((SELLER_COVERED_STATES as readonly string[]).includes(st) && !covered.has(st))
-    return { allowed: false, reason: `seller_coverage_unconfirmed_${st}`, registrationNumber: null };
-  return { allowed: true, reason: "ok", registrationNumber: numbers.get(st) ?? null };
-}
-
-export const SELLER_BLOCKED_COPY = {
-  pt: "Ainda não vendemos online para residentes deste estado. Fale conosco no WhatsApp (862) 350-1161 que a gente te atende pessoalmente.",
-  en: "We do not sell online to residents of this state yet. Message us on WhatsApp (862) 350-1161 and we will help you personally.",
-  es: "Todavía no vendemos en línea a residentes de este estado. Escríbenos por WhatsApp (862) 350-1161 y te atendemos personalmente.",
-} as const;
+/* 1) Seller of travel — gate ÚNICO em sellerOfTravelGate.ts
+ * (unificado 27/dez/2026; a cópia duplicada que vivia aqui saiu).
+ * Re-export p/ quem já importava daqui não quebrar. */
+export {
+  sellerGate, resolveSellerResidence,
+  SELLER_BLOCKED_STATES, SELLER_COVERED_STATES,
+  SELLER_BLOCKED_COPY, SELLER_RESIDENCE_COPY,
+  type SellerEnv, type SellerGateResult,
+  type ResidenceInput, type SellerResidenceResult,
+} from "./sellerOfTravelGate";
 
 /* 2) DOT 14 CFR 399.84/399.88 + FTC junk fees (hotel/pacote):
  * preço total primeiro e mais proeminente; taxa da agência

@@ -32,8 +32,9 @@ ok(!isPriceManifestValid(manifest, { subject, price: 2101.38, currency: "USD" },
 ok(buildPriceManifest({ subject, price: 100, source: "a reconfirmar no TAAP", verifiedAt }, now) === null, "fonte 'a reconfirmar' não é fonte");
 ok(buildPriceManifest({ subject, price: 100, source: "TAAP", verifiedAt: "2026-12-23T08:00:00-05:00" }, now) === null, "verificação futura não constrói manifesto");
 
-// Pacotes: todo item com fonte honesta tem manifesto que confere;
-// Retiro (fonte 'a reconfirmar') fica sem manifesto = preço fora.
+// Pacotes: item com manifesto tem hash que confere; item sem
+// manifesto (Retiro 'a reconfirmar'; recheck 27/dez/2026 sem hora
+// registrada) fica fail-closed = preço fora, nunca carimbado.
 const pkgData = JSON.parse(read("client/src/data/packages.json"));
 for (const pkg of pkgData.packages) {
   const at = new Date(new Date(pkg.verifiedAt).getTime() + 3600_000);
@@ -42,8 +43,8 @@ for (const pkg of pkgData.packages) {
     { subject: packageManifestSubject(pkg), price: pkg.price.amount, currency: pkg.price.currency },
     at,
   );
-  if (pkg.id === "terra-santa-natal-2026") {
-    ok(pkg.manifest === null && !valid, "Retiro sem manifesto: preço fail-closed");
+  if (!pkg.manifest) {
+    ok(!valid, `pacote ${pkg.id} sem manifesto: preço fail-closed`);
   } else {
     ok(valid, `pacote ${pkg.id} com manifesto que confere`);
   }

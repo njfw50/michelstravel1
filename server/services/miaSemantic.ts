@@ -2463,8 +2463,12 @@ export function miaSearchLink(state: MiaTripState): string | null {
     children: String(children),
     infants: String(infants),
     passengers: String(adults + children + infants),
-    cabinClass: state.cabin ?? "economy",
   });
+  // Cabine só entra no link/cartão quando DITA (27/dez/2026): a
+  // econômica presumida não é escolha do cliente — sem cabinClass a
+  // busca usa o padrão dela e o cartão não rotula cabine nenhuma,
+  // consistente com a prosa (resumo também só cita cabine dita).
+  if (state.cabin && state.cabinStated) p.set("cabinClass", state.cabin);
   if (state.tripType === "round-trip" && state.returnDate) p.set("returnDate", state.returnDate);
   return `michelstravel.com/search?${p.toString()}`;
 }
@@ -2609,10 +2613,10 @@ export function miaSummary(state: MiaTripState): string {
     installments: { pt: "parcelado", en: "paid in installments", es: "a plazos" },
   };
   const condTxt = state.conditions.filter((c) => condLabels[c]).map((c) => condLabels[c][lang]);
-  // Cabine DITA entra no cartão, no idioma do cliente (vigia 18/dez
-  // 12h + 21/dez 20:03: 1ª classe ia no link e o cartão EN saía PT
-  // sem cabine). Econômica padrão não dita não polui o resumo.
-  if (state.cabin && (state.cabinStated || state.cabin !== "economy"))
+  // Cabine DITA entra no resumo/cartão, no idioma do cliente (vigia
+  // 18/dez 12h + 21/dez 20:03). Cabine presumida/herdada sem ser
+  // dita neste pedido não é rotulada como escolha (27/dez/2026).
+  if (state.cabin && state.cabinStated)
     condTxt.unshift(miaCabinLabel(state.cabin, lang));
   if (state.conditions.includes("layover") && state.layoverCity)
     condTxt.push(lang === "en" ? `layover in ${state.layoverCity}` : lang === "es" ? `escala en ${state.layoverCity}` : `escala em ${state.layoverCity}`);
@@ -3127,12 +3131,15 @@ export function miaDecide(rawState: MiaTripState, opts: MiaTurnOpts = {}): MiaDe
 /* antes de qualquer resposta/busca. Inconsistência = bloqueia a      */
 /* busca e pede confirmação; nunca deixa sair rota errada.             */
 /* ------------------------------------------------------------------ */
-export function miaFiscalCheck(content: string, state: MiaTripState, prior?: MiaTripState | null): string[] {
+export function miaFiscalCheck(content: string, state: MiaTripState, prior?: MiaTripState | null, now: Date = new Date()): string[] {
   const violations: string[] = [];
   const norm = depluralize(miaNorm(content));
   const places = findPlaces(norm, depluralize(String(content || "")));
   const distinct = [...new Set(places.map((h) => h.place.airport))];
-  const saidDates = miaExtractDates(norm);
+  // Mesmo "agora" da extração: sem propagar, data dita sem ano
+  // ("25 de dezembro") rolava p/ o ano seguinte no fiscal e a
+  // perna certa era bloqueada (27/dez/2026).
+  const saidDates = miaExtractDates(norm, now, state.language);
   // Mesmo sinal estrutural do parser (segmentos encadeados, ordinais,
   // 2+ datas sem volta): paráfrase sem "depois/then" também é fiscalizada.
   if (!state.legs?.length && state.intent === "flight_search"
@@ -3233,7 +3240,7 @@ export function miaSemanticTurn(
   const extraction = miaExtract(content, prior, opts);
   let decision = miaDecide(extraction.state, opts);
   // FISCAL: nenhuma busca/resposta sai inconsistente com a mensagem.
-  const fiscal = miaFiscalCheck(content, decision.state, prior);
+  const fiscal = miaFiscalCheck(content, decision.state, prior, opts.now ?? new Date());
   decision.state.fiscal = fiscal;
   const replyFiscal = miaFiscalReplyCheck(content, decision.reply, decision.state);
   if (replyFiscal.includes("product_refused") && INTERNAL_PAGE[decision.state.intent]) {

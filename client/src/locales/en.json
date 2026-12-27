@@ -470,6 +470,7 @@
     "contact_email": "Contact Email",
     "contact_phone": "Contact Phone",
     "residence_state": "State of residence (USA)",
+    "residence_country": "Country of residence",
     "passenger_details": "Passenger Details",
     "passenger": "Passenger",
     "passengers_label": "Passengers",

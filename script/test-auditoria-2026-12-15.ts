@@ -22,7 +22,7 @@ for (const [lang, d] of [["pt", pt], ["en", en], ["es", es]] as const) {
 check("gate produção michelstravel.com = não", !isPreviewOrAdminPanel("www.michelstravel.com", ""));
 check("gate preview workers.dev = sim", isPreviewOrAdminPanel("auditoria-michelstravel1.njfw50.workers.dev", ""));
 check("gate localhost = sim", isPreviewOrAdminPanel("localhost", ""));
-check("gate ?painel=admin = sim", isPreviewOrAdminPanel("www.michelstravel.com", "?painel=admin"));
+check("gate ?painel=admin removido = não (27/dez/2026)", !isPreviewOrAdminPanel("www.michelstravel.com", "?painel=admin"));
 // 9 API fallback 404/405
 const routes = [
   { path: "/api/test-mode", methods: ["get"] },

@@ -2,12 +2,16 @@
 // 21/dez/2026 23:07). Fail-closed: gate fechado/sem chave/sem publishable
 // = 503 honesto, nenhum preço inventado, provedor nunca nomeado ao cliente.
 // secretKey/transactionId/prebookId: nunca logados.
+// Gate jurídico único (27/dez/2026): todo prebook/book passa pelo
+// enforceSellerGate (residência do perfil, fail-closed em live)
+// ANTES de qualquer chamada ao provedor.
 import type { Express } from "express";
 import { storage } from "./storage";
 import { gateForProvider } from "./services/providerRegistry";
 import { getRequestUserId } from "./services/accountAccess";
 import * as N from "./services/nuitee";
 import { extractPrebookPayment, extractBookingRef, normalizeNuiteeExperiences } from "./services/nuiteeNormalize";
+import { enforceSellerGate } from "./services/sellerGateRequest";
 
 function publishableKey(mode: string | null) {
   const v = mode === "production" ? process.env.NUITEE_PRODUCTION_PUBLISHABLE_KEY : process.env.NUITEE_SANDBOX_PUBLISHABLE_KEY;
@@ -24,6 +28,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
   // ---- Voo: prebook/book (P3, mesma tela Booking) ----
   app.post("/api/nuitee/flights/prebook", purchaseGate, async (req: any, res: any) => {
     const g = await gate(res); if (!g) return;
+    const seller = await enforceSellerGate(req, res, { providerLive: g.chargesRealMoney }); if (!seller) return;
     const pk = publishableKey(g.mode);
     if (!pk) return res.status(503).json({ error: "Pagamento indisponível no momento.", code: "missing_publishable_key", retryable: false });
     const b = req.body ?? {};
@@ -52,6 +57,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
 
   app.post("/api/nuitee/flights/book", purchaseGate, async (req: any, res: any) => {
     const g = await gate(res); if (!g) return;
+    const seller = await enforceSellerGate(req, res, { providerLive: g.chargesRealMoney }); if (!seller) return;
     const b = req.body ?? {};
     const booking = b.bookingId ? await storage.getBooking(String(b.bookingId)) : undefined;
     if (!booking || (booking as any).provider !== "nuitee") return res.status(404).json({ error: "Reserva não encontrada." });
@@ -67,6 +73,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
   // ---- Hotel: prebook/book (P5) ----
   app.post("/api/nuitee/hotels/prebook", purchaseGate, async (req: any, res: any) => {
     const g = await gate(res); if (!g) return;
+    const seller = await enforceSellerGate(req, res, { providerLive: g.chargesRealMoney }); if (!seller) return;
     const pk = publishableKey(g.mode);
     if (!pk) return res.status(503).json({ error: "Pagamento indisponível no momento.", code: "missing_publishable_key", retryable: false });
     const b = req.body ?? {};
@@ -89,6 +96,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
 
   app.post("/api/nuitee/hotels/book", purchaseGate, async (req: any, res: any) => {
     const g = await gate(res); if (!g) return;
+    const seller = await enforceSellerGate(req, res, { providerLive: g.chargesRealMoney }); if (!seller) return;
     const b = req.body ?? {};
     const booking = b.bookingId ? await storage.getBooking(String(b.bookingId)) : undefined;
     if (!booking || (booking as any).provider !== "nuitee") return res.status(404).json({ error: "Reserva não encontrada." });
@@ -129,6 +137,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
   });
   app.post("/api/experiencias/:id/prebook", purchaseGate, async (req: any, res: any) => {
     const g = await gate(res); if (!g) return;
+    const seller = await enforceSellerGate(req, res, { providerLive: g.chargesRealMoney }); if (!seller) return;
     const pk = publishableKey(g.mode);
     if (!pk) return res.status(503).json({ error: "Pagamento indisponível no momento.", code: "missing_publishable_key", retryable: false });
     const b = req.body ?? {};
@@ -148,6 +157,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
   });
   app.post("/api/experiencias/book", purchaseGate, async (req: any, res: any) => {
     const g = await gate(res); if (!g) return;
+    const seller = await enforceSellerGate(req, res, { providerLive: g.chargesRealMoney }); if (!seller) return;
     const b = req.body ?? {};
     const booking = b.bookingId ? await storage.getBooking(String(b.bookingId)) : undefined;
     if (!booking || (booking as any).provider !== "nuitee") return res.status(404).json({ error: "Reserva não encontrada." });

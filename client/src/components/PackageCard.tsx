@@ -43,10 +43,10 @@ const DETAIL_COPY = {
     altCheckedBag: "com mala despachada",
     altDirectReturn: "com volta direta",
     carryOn: "só bagagem de mão",
-    chooseOnline: "Reservar voo + hotel juntos",
-    reconfirmOnline: "Reconfirmar voo + hotel juntos",
+    chooseOnline: "Pedir voo + hotel (atendimento assistido)",
+    reconfirmOnline: "Reconfirmar voo + hotel (atendimento assistido)",
     flightOnly: "Ver só os voos (sem hotel)",
-    togetherNote: "Voo e hotel reservados juntos, num pedido só. O fechamento é com a Michel's Travel — nada é cobrado agora.",
+    togetherNote: "Pedido assistido: voo + hotel indicado, num pedido só pelo WhatsApp. O fechamento é com a Michel's Travel — nada é cobrado agora.",
   },
   en: {
     details: "Details",
@@ -64,10 +64,10 @@ const DETAIL_COPY = {
     altCheckedBag: "with checked bag",
     altDirectReturn: "with direct return",
     carryOn: "carry-on only",
-    chooseOnline: "Book flight + hotel together",
-    reconfirmOnline: "Reconfirm flight + hotel together",
+    chooseOnline: "Request flight + hotel (assisted service)",
+    reconfirmOnline: "Reconfirm flight + hotel (assisted service)",
     flightOnly: "See flights only (no hotel)",
-    togetherNote: "Flight and hotel booked together, in one request. Closing is with Michel's Travel — nothing is charged now.",
+    togetherNote: "Assisted request: flight + the hotel shown, in one WhatsApp request. Closing is with Michel's Travel — nothing is charged now.",
   },
   es: {
     details: "Detalles",
@@ -85,10 +85,10 @@ const DETAIL_COPY = {
     altCheckedBag: "con equipaje facturado",
     altDirectReturn: "con regreso directo",
     carryOn: "solo equipaje de mano",
-    chooseOnline: "Reservar vuelo + hotel juntos",
-    reconfirmOnline: "Reconfirmar vuelo + hotel juntos",
+    chooseOnline: "Pedir vuelo + hotel (atención asistida)",
+    reconfirmOnline: "Reconfirmar vuelo + hotel (atención asistida)",
     flightOnly: "Ver solo los vuelos (sin hotel)",
-    togetherNote: "Vuelo y hotel reservados juntos, en un solo pedido. El cierre es con Michel's Travel — no se cobra nada ahora.",
+    togetherNote: "Pedido asistido: vuelo + hotel indicado, en un solo pedido por WhatsApp. El cierre es con Michel's Travel — no se cobra nada ahora.",
   },
 } as const;
 
@@ -124,11 +124,9 @@ export function PackageCard({
   const lang = termLang(language);
   const copy = DETAIL_COPY[lang];
   const fresh = isPriceFresh(pkg);
-  /* Owner rule 2026-12-09: choosing a package stays in the online
-     flow — never WhatsApp/contact from the sales process. There is
-     no package checkout yet, so the online path is the flight
-     search for the package route/dates/travelers (Newark origin,
-     as packaged), where the normal booking flow continues. */
+  /* 27/dez/2026: não existe checkout online de pacote — o CTA é
+     pedido assistido (WhatsApp) e rotulado como tal; o link online
+     é só voo e diz isso. Nunca prometer fluxo que não existe. */
   const href = packageSearchHref(pkg);
   const [expandedLocal, setExpandedLocal] = useState(false);
   const [compareLocal, setCompareLocal] = useState(false);

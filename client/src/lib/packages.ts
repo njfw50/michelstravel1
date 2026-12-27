@@ -14,7 +14,10 @@
    A rotina diária (recheck TAAP → atualizar packages.json →
    republicar) mantém a vitrine fresca; sem ela, a vitrine esvazia
    sozinha. Isso é proposital: é melhor não vender do que vender
-   com preço mentiroso.
+   com preço mentiroso. Recheck sem hora registrada (ex.: 27/dez/2026)
+   fica sem manifesto e nasce "a reconfirmar" — nunca carimbar
+   verified_at/manifesto sem a hora real da cotação; a rotina exige
+   data+hora e o gerador (docs/packages-daily-refresh.md).
    ──────────────────────────────────────────────────────────────────── */
 import packagesData from "@/data/packages.json";
 import { normalizeRetiroTerraSanta, withCalculatedNights } from "@shared/retiroTerraSanta";

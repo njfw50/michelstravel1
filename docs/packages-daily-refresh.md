@@ -52,6 +52,18 @@ A trava está em `shared/retiroTerraSanta.ts` e a regressão
    mostra o preço + "verificado em [data de hoje]". Pacote que aparecer
    como "a reconfirmar" sem motivo é sinal de erro no passo 2.
 
+## Registro 27/dez/2026 — recheck sem hora não vira preço
+
+O recheck TAAP de 27/dez/2026 gravou `verifiedAt` só com a data
+(`2026-12-27`, sem hora) e sem manifesto. Resultado correto e
+intencional: os cartões nascem "a reconfirmar" (fail-closed) — a
+hora da verificação NÃO foi registrada em nenhum lugar, e inventar
+`verified_at`/manifesto seria falsificar a procedência. Para o preço
+voltar: nova cotação no TAAP registrando data **e hora** em
+`verifiedAt` (passo 2) + rodar o gerador de manifestos (passo 4).
+Sem os dois, o preço não aparece. É requisito da rotina, não defeito
+do cartão.
+
 ## Quem faz
 
 Hoje: o Muse, na rotina do drip diário. Depois: o mesmo passo a passo vale

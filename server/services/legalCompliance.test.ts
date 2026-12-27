@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {
-  sellerGate, validatePriceDisclosure, promise24h, refundDeadline,
+  sellerGate, resolveSellerResidence, validatePriceDisclosure, promise24h, refundDeadline,
   buildAcceptance, acceptanceCustomerCopy, bnplAllowed, BNPL_COPY,
   validateBnplCopy, validateFreeClaim, MARKETING_DISPATCH_HELD,
 } from "./legalCompliance";
@@ -17,6 +17,22 @@ ok(sellerGate("CA").allowed, "CA coberto Cruise Brothers");
 ok(!sellerGate("CA", { SELLER_COVERAGE_CONFIRMED_STATES: "FL,HI" }).allowed, "CA sem cobertura confirmada bloqueado");
 ok(sellerGate("FL", { SELLER_REGISTRATION_NUMBERS: "FL:ST-12345" }).registrationNumber === "ST-12345", "numero real exibido");
 ok(sellerGate("FL").registrationNumber === null, "numero nunca inventado");
+ok(!sellerGate("XX").allowed, "XX nao e estado real, bloqueado");
+ok(sellerGate("New Jersey").allowed, "nome completo do estado vale");
+ok(!sellerGate("Washington").allowed, "Washington por extenso bloqueado");
+
+// Residência: perfil manda, declarado cruza, país primeiro (27/dez/2026)
+const live = { testMode: false };
+ok(resolveSellerResidence({ profile: { country: "US", state: "NJ" }, declared: { country: "US", state: "NJ" }, ...live }).allowed, "perfil NJ + declarado NJ vende");
+ok(!resolveSellerResidence({ profile: { country: "US", state: "WA" }, declared: { country: "US", state: "NJ" }, ...live }).allowed, "perfil WA declarando NJ nao destrava");
+ok(!resolveSellerResidence({ profile: { country: "US", state: "NJ" }, declared: { country: "US", state: "WA" }, ...live }).allowed, "declarado WA bloqueia");
+ok(!resolveSellerResidence({ profile: { country: "US", state: "NJ" }, declared: { country: "BR" }, ...live }).allowed, "divergencia de pais em live fail-closed");
+ok(resolveSellerResidence({ profile: { country: "BR", state: "SP" }, declared: { country: "BR" }, ...live }).allowed, "mora fora: sem estado EUA, vende");
+ok(!resolveSellerResidence({ profile: { country: "US", state: "XX" }, declared: { country: "US", state: "NJ" }, ...live }).allowed, "perfil com XX em live nao vende");
+ok(!resolveSellerResidence({ profile: {}, declared: {}, ...live }).allowed, "ausencia em live fail-closed");
+ok(resolveSellerResidence({ profile: {}, declared: {}, testMode: true }).allowed, "ausencia em teste mantem tolerancia");
+ok(!resolveSellerResidence({ profile: { country: "US", state: "WA" }, declared: { country: "US", state: "NJ" }, testMode: true }).allowed, "WA barra ate em teste");
+ok(!resolveSellerResidence({ profile: { country: "US", state: "NJ" }, declared: { country: "US", state: "XX" }, testMode: true }).allowed, "XX declarado barra ate em teste");
 
 // DOT/FTC disclosure
 ok(validatePriceDisclosure({ totalCents: 110000, fareCents: 100000, taxesCents: 5000, agencyFeePerPassengerCents: 2500, passengers: 2, baggage: { carryOnIncluded: true, checkedIncluded: false, checkedFeeCents: 3500 } }).length === 0, "total itemizado fecha");

@@ -29,7 +29,7 @@ check("rotina refresh preserva janela", read("docs/packages-daily-refresh.md").i
 // Item 2 do lote 22/dez/2026: cartão fixo na home, noites calculadas,
 // sem avaliação sem hotel, coluna larga, FAQ sem "credenciais TAAP".
 const home = read("client/src/pages/Home.tsx");
-check("cartao fixo na home mesmo com deals da API", home.includes('pkgId === "terra-santa-natal-2026"') && home.includes("retiroDeal ? [retiroDeal]"));
+check("cartao fixo na home em faixa propria, fora da grade de deals (27/dez/2026)", home.includes('pkgId === "terra-santa-natal-2026"') && home.includes("<DealCard deal={retiroDeal} />") && !home.includes("retiroDeal ? [retiroDeal]"));
 check("noites calculadas das datas (shared)", shared.includes("export function nightsBetween") && shared.includes("withCalculatedNights"));
 check("vitrine calcula noites p/ todos", read("client/src/lib/packages.ts").includes(".map(withCalculatedNights)"));
 check("conector calcula noites p/ todos", read("server/services/connector.ts").includes("map(withCalculatedNights)"));

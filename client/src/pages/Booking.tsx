@@ -1046,6 +1046,8 @@ export default function Booking() {
       passengers: buildDefaultPassengers(),
       contactEmail: user?.email || "",
       contactPhone: "",
+      residenceCountry: "",
+      residenceState: "",
       audioGuideConfirmed: true,
       termsAccepted: false,
     },
@@ -1100,6 +1102,17 @@ export default function Booking() {
         fillIfEmpty("passengers.0.familyName", account.lastName);
         fillIfEmpty("passengers.0.email", account.email || user.email);
         fillIfEmpty("passengers.0.phoneNumber", account.phone);
+        // Residência do cadastro pré-preenche o checkout (país
+        // primeiro; estado só entra se o país for US).
+        const address = profile.address || {};
+        if (typeof address.country === "string" && address.country.trim()
+            && !String(form.getValues("residenceCountry" as any) || "").trim()) {
+          form.setValue("residenceCountry" as any, address.country.trim().toUpperCase(), { shouldValidate: false });
+        }
+        if (typeof address.stateProvince === "string" && address.stateProvince.trim()
+            && !String(form.getValues("residenceState" as any) || "").trim()) {
+          form.setValue("residenceState" as any, address.stateProvince.trim().toUpperCase(), { shouldValidate: false });
+        }
       } catch { /* perfil indisponível: formulário segue manual */ }
     })();
     return () => { cancelled = true; };
@@ -1286,7 +1299,9 @@ export default function Booking() {
     const bookingData = {
       contactEmail: data.contactEmail,
       contactPhone: data.contactPhone,
-      residenceState: (data as any).residenceState?.toUpperCase(),
+      residenceCountry: (data as any).residenceCountry?.toUpperCase(),
+      residenceState: (data as any).residenceCountry?.toUpperCase() === "US"
+        ? (data as any).residenceState?.toUpperCase() : undefined,
       totalPrice: grandTotal.toString(),
       currency: flight.currency,
       flightData: {
@@ -1317,7 +1332,7 @@ export default function Booking() {
     if ((flight as any).provider === "nuitee") {
       try {
         const r = await fetch("/api/nuitee/flights/prebook", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-          body: JSON.stringify({ offerId: (flight as any).providerOfferId || flight.id.replace(/^nuitee:/, ""), contact: { email: data.contactEmail, phone: data.contactPhone }, passengers: passengerDetails, flightData: bookingData.flightData, totalPrice: grandTotal }) });
+          body: JSON.stringify({ offerId: (flight as any).providerOfferId || flight.id.replace(/^nuitee:/, ""), contact: { email: data.contactEmail, phone: data.contactPhone }, passengers: passengerDetails, flightData: bookingData.flightData, totalPrice: grandTotal, residenceCountry: bookingData.residenceCountry, residenceState: bookingData.residenceState }) });
         const j = await r.json();
         if (!r.ok || !j.clientSecret) throw new Error(j.error || "Pagamento indisponível no momento.");
         saveBookingProof({ bookingId: j.bookingId, referenceCode: j.referenceCode, contactEmail: data.contactEmail });
@@ -1669,6 +1684,26 @@ export default function Booking() {
                         <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{form.formState.errors.contactPhone.message}</p>
                       )}
                     </div>
+                    {/* País de residência primeiro (27/dez/2026): estado
+                        americano só aparece p/ quem mora nos EUA. */}
+                    <div className="space-y-2">
+                      <Label className="text-slate-400 text-[11px] font-black uppercase tracking-wider ml-1">{t("booking.residence_country") || "País de residência"} *</Label>
+                      <Select
+                        value={form.watch("residenceCountry" as any) || ""}
+                        onValueChange={(v) => form.setValue("residenceCountry" as any, v, { shouldValidate: true })}
+                      >
+                        <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl px-4" data-testid="select-residence-country">
+                          <SelectValue placeholder={t("booking.residence_country") || "País de residência"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {(form.formState.errors as any).residenceCountry && (
+                        <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{(form.formState.errors as any).residenceCountry.message}</p>
+                      )}
+                    </div>
+                    {form.watch("residenceCountry" as any) === "US" && (
                     <div className="space-y-2">
                       <Label className="text-slate-400 text-[11px] font-black uppercase tracking-wider ml-1">{t("booking.residence_state") || "Estado de residência (EUA)"} *</Label>
                       <Input
@@ -1682,6 +1717,7 @@ export default function Booking() {
                         <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{(form.formState.errors as any).residenceState.message}</p>
                       )}
                     </div>
+                    )}
                   </div>
                 </div>
 

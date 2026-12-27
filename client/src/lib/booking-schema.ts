@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDocumentTypeValidForCountry } from "@shared/documentTypes";
+import { isUsStateCode, normalizeCountryCode } from "@shared/residence";
 
 /* N12 (17/dez/2026): contato (e-mail/telefone) é obrigatório só do
  * passageiro principal (índice 0). Os demais herdam o contato dele no
@@ -29,7 +30,11 @@ export function createBookingSchema(isDocRequired: boolean, t: any) {
     passengers: z.array(passengerSchema).min(1),
     contactEmail: z.string().email(t("booking.invalid_email")),
     contactPhone: z.string().min(7, t("booking.min_digits", { count: 7 })).max(20),
-    residenceState: z.string().regex(/^[A-Za-z]{2}$/, "Estado (2 letras)"),
+    /* País de residência primeiro (27/dez/2026): estado americano só
+     * é exigido de quem mora nos EUA — quem mora fora não inventa
+     * estado. Estado, quando exigido, tem de ser real ("XX" não). */
+    residenceCountry: z.string().min(2, t("booking.residence_country") || "País de residência"),
+    residenceState: z.string().optional().default(""),
     audioGuideConfirmed: z.boolean().refine(v => v === true, {
       message: t("booking.audio_guide_confirm")
     }),
@@ -39,6 +44,20 @@ export function createBookingSchema(isDocRequired: boolean, t: any) {
   });
 
   return baseSchema.superRefine((data, ctx) => {
+    const residenceCountry = normalizeCountryCode(data.residenceCountry);
+    if (!residenceCountry) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: t("booking.residence_country") || "País de residência",
+        path: ["residenceCountry"],
+      });
+    } else if (residenceCountry === "US" && !isUsStateCode(data.residenceState)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: t("booking.residence_state") || "Estado de residência (EUA)",
+        path: ["residenceState"],
+      });
+    }
     /* Passageiro principal: contato obrigatório, mesmas mensagens. */
     const primary = data.passengers[0];
     if (primary) {
@@ -112,6 +131,8 @@ export type BookingFormValues = {
   passengers: z.infer<typeof passengerSchema>[];
   contactEmail: string;
   contactPhone: string;
+  residenceCountry: string;
+  residenceState?: string;
   audioGuideConfirmed?: boolean;
   termsAccepted: boolean;
 };

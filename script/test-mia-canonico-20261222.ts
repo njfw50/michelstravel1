@@ -203,15 +203,21 @@ for (const t of [
 
 /* ---- Fallback de diálogo (conversationState/chatbotFallback) ---- */
 {
+  // Natal sem ano = próximo 25/dez: depois do Natal o ano rola
+  // (expectativa vencida corrigida 27/dez/2026, sem afrouxar).
+  const today = new Date();
+  const christmasYear = today.getMonth() === 11 && today.getDate() > 25
+    ? today.getFullYear() + 1 : today.getFullYear();
+  const nextChristmas = `${christmasYear}-12-25`;
   const cases: Array<[string[], any]> = [
-    [["Natal em Orlando, quanto custa?"], { destination: "MCO", departDate: "2026-12-25" }],
-    [["Viagem de Natal para Orlando"], { destination: "MCO", departDate: "2026-12-25" }],
-    [["I want to spend Christmas in Orlando"], { destination: "MCO", departDate: "2026-12-25" }],
-    [["Quiero pasar la Navidad en Orlando"], { destination: "MCO", departDate: "2026-12-25" }],
+    [["Natal em Orlando, quanto custa?"], { destination: "MCO", departDate: nextChristmas }],
+    [["Viagem de Natal para Orlando"], { destination: "MCO", departDate: nextChristmas }],
+    [["I want to spend Christmas in Orlando"], { destination: "MCO", departDate: nextChristmas }],
+    [["Quiero pasar la Navidad en Orlando"], { destination: "MCO", departDate: nextChristmas }],
     [["Voo para Natal em janeiro"], { destination: "NAT", travelMonth: 1 }],
     [["Voo de Newark pro Natal dia 20 de janeiro de 2027"], { origin: "EWR", destination: "NAT", departDate: "2027-01-20" }],
     [["Hotel em Natal em janeiro"], { destination: "NAT", travelMonth: 1 }],
-    [["Quero passar o Natal em Natal"], { destination: "NAT", departDate: "2026-12-25" }],
+    [["Quero passar o Natal em Natal"], { destination: "NAT", departDate: nextChristmas }],
     [["I want a first-class flight to Lisbon on March 10, 2027"], { destination: "LIS", departDate: "2027-03-10", cabinClass: "first" }],
     [["Quiero viajar en clase ejecutiva a Madrid el 10 de marzo de 2027"], { destination: "MAD", cabinClass: "business" }],
   ];

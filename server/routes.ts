@@ -76,7 +76,7 @@ const purchaseGate = requireCompleteRegistration(async (req: any) => {
     postalCode: (profile as any)?.postalCode, country: (profile as any)?.country,
   };
 });
-import { sellerGate, SELLER_BLOCKED_COPY } from "./services/sellerOfTravelGate";
+import { enforceSellerGate, sellerPurchaseGate, declaredResidenceFromBody } from "./services/sellerGateRequest";
 import { getBalancedDeals, runDealsAutomation, isDealsAutomationRunning } from "./services/deals-automation";
 
 function parseIdRouteParam(value: string | string[] | undefined): string {
@@ -761,21 +761,16 @@ export function registerRoutes(app: Express) {
           return res.status(400).json({ error: "Contact email is required" });
         }
 
-        // Gate jurídico (Gates 5-7, 27/dez/2026): seller of travel segue
-        // a residência do comprador. WA/MD bloqueados; CA/FL/HI só com
-        // cobertura Cruise Brothers confirmada. Estado presente é sempre
-        // fiscalizado; estado ausente só é tolerado em modo teste — em
-        // live, sem estado de residência não vende (fail-closed).
-        const residenceState = bookingData.residenceState || bookingData.passengerDetails?.residenceState;
-        if (residenceState || !isTestModeActive) {
-          const seller = sellerGate(residenceState);
-          if (!seller.allowed) {
-            const lang = ["pt", "en", "es"].includes(bookingData.language) ? bookingData.language : "pt";
-            return res.status(403).json({ error: SELLER_BLOCKED_COPY[lang as "pt" | "en" | "es"], code: seller.reason });
-          }
-        }
-        if (bookingData.paymentMethod && bookingData.customerCountry &&
-            !bnplAllowed({ method: bookingData.paymentMethod, customerCountry: bookingData.customerCountry })) {
+        // Gate jurídico único (27/dez/2026): residência do PERFIL
+        // cadastrado, cruzada com a declarada — divergência/ausência
+        // em live é fail-closed; país primeiro, estado só se US.
+        const seller = await enforceSellerGate(req, res, {
+          declared: declaredResidenceFromBody(bookingData),
+          testMode: isTestModeActive,
+        });
+        if (!seller) return;
+        if (bookingData.paymentMethod && seller.country &&
+            !bnplAllowed({ method: bookingData.paymentMethod, customerCountry: seller.country })) {
           return res.status(403).json({ error: "Installments are available only in the United States. Payment in full in USD.", code: "bnpl_us_only" });
         }
 
@@ -2054,16 +2049,11 @@ export function registerRoutes(app: Express) {
     }
     const { priceId } = req.body;
 
-    // Gate jurídico (Gates 5-7, 27/dez/2026): mesma regra do /api/bookings.
+    // Gate jurídico único (27/dez/2026): mesma regra do /api/bookings.
     const checkoutSettings = await storage.getSiteSettings();
     const checkoutTestMode = checkoutSettings?.testMode ?? true;
-    if (req.body?.residenceState || !checkoutTestMode) {
-      const seller = sellerGate(req.body?.residenceState);
-      if (!seller.allowed) {
-        const lang = ["pt", "en", "es"].includes(req.body?.language) ? req.body.language : "pt";
-        return res.status(403).json({ error: SELLER_BLOCKED_COPY[lang as "pt" | "en" | "es"], code: seller.reason });
-      }
-    }
+    const seller = await enforceSellerGate(req, res, { testMode: checkoutTestMode });
+    if (!seller) return;
 
     // Create or get customer
     let customerId = dbUser.stripeCustomerId;
@@ -5219,7 +5209,7 @@ ${confirmation}`);
     const { staysQuote } = await import('./services/duffelStays');
     return staysQuote(String(b.rateId));
   }, (b) => (typeof b.rateId === "string" && b.rateId ? null : "rateId is required")));
-  app.post('/api/hotels/book', purchaseGate, staysHandler(async (b) => {
+  app.post('/api/hotels/book', purchaseGate, sellerPurchaseGate(), staysHandler(async (b) => {
     const { staysBook } = await import('./services/duffelStays');
     return staysBook({
       quoteId: String(b.quoteId), email: String(b.email), phone: String(b.phone),

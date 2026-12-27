@@ -166,7 +166,7 @@ function fmtCardDate(iso: string | null, lang: string): string {
 function renderContent(content: string, uiLang: string) {
   const lang = detectCardLang(content, uiLang);
   const copy = CARD_COPY[(lang as keyof typeof CARD_COPY)] ?? CARD_COPY.pt;
-  const pattern = /\[([^\]]+)\]\((\/[^)\s]*|(?:https:\/\/)?(?:www\.)?michelstravel\.com[^)\s]*)\)|((?:https:\/\/)?(?:www\.)?michelstravel\.com\/[^\s)]*)|(\/(?:pacotes|search|cruzeiros|destinos|universal|hoteis|senior|mia|about|blog)(?:\?[^\s)]*)?)/g;
+  const pattern = /\[([^\]]+)\]\((\/[^)\s]*|(?:https:\/\/)?(?:www\.)?michelstravel\.com[^)\s]*)\)|((?:https:\/\/)?(?:www\.)?michelstravel\.com\/[^\s)]*)|(\/(?:pacotes|search|cruzeiros|destinos|universal|hoteis|senior|mia|about|blog|travel-guide|insurance|visa-support|vip-services|assistance)(?:\?[^\s)]*)?)/g;
   const parts: Array<string | ReactNode> = [];
   let last = 0; let m: RegExpExecArray | null; let k = 0; let legNo = 0;
   // Botão/cartão no meio da frase não deixa pontuação solta depois
@@ -221,6 +221,11 @@ function renderContent(content: string, uiLang: string) {
         "/mia": { pt: "Continuar com a MIA", en: "Continue with MIA", es: "Continuar con MIA" },
         "/blog": { pt: "Ver o guia de viagens", en: "See the travel guide", es: "Ver la guía de viajes" },
         "/about": { pt: "Sobre a Michel's Travel", en: "About Michel's Travel", es: "Sobre Michel's Travel" },
+        "/travel-guide": { pt: "Ver guia de viagem", en: "View travel guide", es: "Ver guía de viaje" },
+        "/insurance": { pt: "Seguro viagem", en: "Travel insurance", es: "Seguro de viaje" },
+        "/visa-support": { pt: "Vistos e documentos", en: "Visas and documents", es: "Visas y documentos" },
+        "/vip-services": { pt: "Serviços VIP", en: "VIP services", es: "Servicios VIP" },
+        "/assistance": { pt: "Assistência especial", en: "Special assistance", es: "Asistencia especial" },
       };
       const page = href.split("?")[0];
       const label = m[1] || PAGE_LABEL[page]?.[lang] || PAGE_LABEL[page]?.pt || "Ver opções";

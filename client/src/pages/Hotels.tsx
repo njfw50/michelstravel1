@@ -37,7 +37,6 @@ interface SampleHotel {
   distanceKm: number | null;
   breakfast: boolean | null;
   freeCancellation: boolean | null;
-  totalSample: number;
   photo: string;
   amenities: Array<"wifi" | "pool" | "gym" | "parking" | "restaurant">;
   rooms: Array<{ name: string; refundable: boolean | null; breakfast: boolean | null }>;
@@ -52,10 +51,10 @@ const PHOTOS = {
 };
 
 const SAMPLE: SampleHotel[] = [
-  { id: "s1", name: "Cartão de exemplo 1 (AMOSTRA)", stars: 4, rating: 8.7, area: "Bairro (AMOSTRA)", distanceKm: 0.8, breakfast: true, freeCancellation: true, totalSample: 612, photo: PHOTOS.rio, amenities: ["wifi", "pool", "gym", "restaurant"], rooms: [{ name: "Quarto casal (AMOSTRA)", refundable: true, breakfast: true }, { name: "Quarto casal econômico (AMOSTRA)", refundable: false, breakfast: false }] },
-  { id: "s2", name: "Cartão de exemplo 2 (AMOSTRA)", stars: 5, rating: 9.1, area: "Bairro (AMOSTRA)", distanceKm: 3.2, breakfast: true, freeCancellation: null, totalSample: 980, photo: PHOTOS.carnival, amenities: ["wifi", "pool", "parking", "restaurant"], rooms: [{ name: "Quarto exemplo (AMOSTRA)", refundable: null, breakfast: true }] },
-  { id: "s3", name: "Cartão de exemplo 3 (AMOSTRA)", stars: 3, rating: 7.9, area: "Bairro (AMOSTRA)", distanceKm: 1.5, breakfast: false, freeCancellation: true, totalSample: 340, photo: PHOTOS.hero, amenities: ["wifi", "parking"], rooms: [{ name: "Quarto twin (AMOSTRA)", refundable: true, breakfast: false }] },
-  { id: "s4", name: "Cartão de exemplo 4 (AMOSTRA)", stars: 4, rating: null, area: "Bairro (AMOSTRA)", distanceKm: null, breakfast: null, freeCancellation: false, totalSample: 455, photo: PHOTOS.brazil, amenities: ["wifi", "pool", "gym"], rooms: [{ name: "Quarto família (AMOSTRA)", refundable: false, breakfast: null }] },
+  { id: "s1", name: "Cartão de exemplo 1 (AMOSTRA)", stars: 4, rating: 8.7, area: "Bairro (AMOSTRA)", distanceKm: 0.8, breakfast: true, freeCancellation: true, photo: PHOTOS.rio, amenities: ["wifi", "pool", "gym", "restaurant"], rooms: [{ name: "Quarto casal (AMOSTRA)", refundable: true, breakfast: true }, { name: "Quarto casal econômico (AMOSTRA)", refundable: false, breakfast: false }] },
+  { id: "s2", name: "Cartão de exemplo 2 (AMOSTRA)", stars: 5, rating: 9.1, area: "Bairro (AMOSTRA)", distanceKm: 3.2, breakfast: true, freeCancellation: null, photo: PHOTOS.carnival, amenities: ["wifi", "pool", "parking", "restaurant"], rooms: [{ name: "Quarto exemplo (AMOSTRA)", refundable: null, breakfast: true }] },
+  { id: "s3", name: "Cartão de exemplo 3 (AMOSTRA)", stars: 3, rating: 7.9, area: "Bairro (AMOSTRA)", distanceKm: 1.5, breakfast: false, freeCancellation: true, photo: PHOTOS.hero, amenities: ["wifi", "parking"], rooms: [{ name: "Quarto twin (AMOSTRA)", refundable: true, breakfast: false }] },
+  { id: "s4", name: "Cartão de exemplo 4 (AMOSTRA)", stars: 4, rating: null, area: "Bairro (AMOSTRA)", distanceKm: null, breakfast: null, freeCancellation: false, photo: PHOTOS.brazil, amenities: ["wifi", "pool", "gym"], rooms: [{ name: "Quarto família (AMOSTRA)", refundable: false, breakfast: null }] },
 ];
 
 const AMENITY = {
@@ -66,7 +65,7 @@ const AMENITY = {
   restaurant: { icon: UtensilsCrossed, label: "Restaurante" },
 } as const;
 
-type Sort = "price" | "rating" | "distance";
+type Sort = "rating" | "distance";
 const yn = (v: boolean | null) => (v === null ? "confirmar" : v ? "sim" : "não");
 const ratingWord = (r: number) => (r >= 9 ? "Excepcional" : r >= 8.5 ? "Excelente" : r >= 8 ? "Muito bom" : "Bom");
 
@@ -213,7 +212,7 @@ export default function Hotels() {
   const [minStars, setMinStars] = useState(0);
   const [breakfast, setBreakfast] = useState(() => { try { return new URLSearchParams(window.location.search).get("breakfast") === "1"; } catch { return false; } });
   const [freeCancel, setFreeCancel] = useState(() => { try { return new URLSearchParams(window.location.search).get("freeCancel") === "1"; } catch { return false; } });
-  const [sort, setSort] = useState<Sort>("price");
+  const [sort, setSort] = useState<Sort>("rating");
   const [compare, setCompare] = useState<string[]>([]);
   const [detail, setDetail] = useState<string | null>(null);
 
@@ -221,9 +220,11 @@ export default function Hotels() {
     const f = SAMPLE.filter(
       (h) => h.stars >= minStars && (!breakfast || h.breakfast) && (!freeCancel || h.freeCancellation),
     );
+    // Sem preço de amostra na ordenação (27/dez/2026): número
+    // inventado não ordena nem compara — só nota/distância da
+    // amostra identificada, até existir fonte real de tarifa.
     return [...f].sort((a, b) =>
-      sort === "price" ? a.totalSample - b.totalSample
-      : sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1)
+      sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1)
       : (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
   }, [minStars, breakfast, freeCancel, sort]);
 
@@ -271,7 +272,6 @@ export default function Hotels() {
           <FilterChip active={freeCancel} onClick={() => setFreeCancel(!freeCancel)}>Cancelamento grátis</FilterChip>
           <span className="ml-auto">
             <SortSelect value={sort} onChange={(v) => setSort(v as Sort)} options={[
-              { value: "price", label: "Menor preço total" },
               { value: "rating", label: "Melhor nota" },
               { value: "distance", label: "Mais perto" },
             ]} />
@@ -402,14 +402,14 @@ export default function Hotels() {
               <button type="button" onClick={() => setCompare([])} aria-label="Limpar comparação" className="ml-auto"><X className="h-4 w-4" /></button>
             </div>
             <table className="mt-2 w-full text-left text-xs tabular-nums">
-              <thead><tr className="text-slate-500"><th className="py-1 pr-2">Hotel</th><th className="py-1 pr-2">Estrelas</th><th className="py-1 pr-2">Nota</th><th className="py-1 pr-2">Café</th><th className="py-1 pr-2">Cancel. grátis</th><th className="py-1">Total (AMOSTRA)</th></tr></thead>
+              <thead><tr className="text-slate-500"><th className="py-1 pr-2">Hotel</th><th className="py-1 pr-2">Estrelas</th><th className="py-1 pr-2">Nota</th><th className="py-1 pr-2">Café</th><th className="py-1 pr-2">Cancel. grátis</th><th className="py-1">Preço</th></tr></thead>
               <tbody>
                 {SAMPLE.filter((h) => compare.includes(h.id)).map((h) => (
                   <tr key={h.id} className="border-t border-slate-200">
                     <td className="py-1.5 pr-2 font-bold">{h.name}</td><td className="py-1.5 pr-2">{h.stars}</td>
                     <td className="py-1.5 pr-2">{h.rating ?? "confirmar"}</td><td className="py-1.5 pr-2">{yn(h.breakfast)}</td>
                     <td className="py-1.5 pr-2">{yn(h.freeCancellation)}</td>
-                    <td className="py-1.5 font-black" style={{ color: "#0B1B3A" }}>US$ {h.totalSample}</td>
+                    <td className="py-1.5 font-black" style={{ color: "#0B1B3A" }}>Preço a reconfirmar</td>
                   </tr>
                 ))}
               </tbody>

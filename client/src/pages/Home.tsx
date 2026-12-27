@@ -237,12 +237,15 @@ export default function Home() {
   /* Cartão fixo do Retiro Terra Santa (22/dez/2026): 28/dez–4/jan,
      nome mantido, preço "a reconfirmar" sem manifesto fresco — ele
      NÃO some quando a API traz ofertas (antes sumia: deals da API
-     substituíam todos os pacotes). Ocupa o 1º lugar da grade. */
+     substituíam todos os pacotes). Faixa própria acima da grade. */
   const retiroDeal = packageDeals.find((d) => d.pkgId === "terra-santa-natal-2026");
+  // Faixa própria do Retiro (27/dez/2026): pacote ida-e-volta com
+  // total p/ 2 não se mistura na grade dos deals só-ida por pessoa —
+  // bases de preço diferentes na mesma grade induzem comparação
+  // errada. A grade fica homogênea; o Retiro ganha faixa rotulada.
   const dealsToShow =
     basedCatalogDeals.length > 0
       ? [
-          ...(retiroDeal ? [retiroDeal] : []),
           ...basedCatalogDeals.map((deal) => ({
           ...deal,
           title: deal.headline || `${deal.origin} → ${deal.destination}`,
@@ -255,10 +258,7 @@ export default function Home() {
             createdAt: deal.created_at,
           })),
         ].slice(0, 4)
-      : [
-          ...(retiroDeal ? [retiroDeal] : []),
-          ...packageDeals.filter((d) => d !== retiroDeal),
-        ];
+      : packageDeals.filter((d) => d !== retiroDeal);
 
   /* Faixa de confiança (id "stats"): 4 FATOS verificáveis, nenhum
      número inventado. Substitui "2,400+ / 45+ / 120k / <2s". */
@@ -534,6 +534,20 @@ export default function Home() {
                       </p>
                     )}
                   </div>
+
+                  {retiroDeal && !dealsLoading && (
+                    <div className="mb-8">
+                      <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.3em] text-[#E8B65D]">
+                        {t("packages.badge")}
+                      </p>
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+                        <DealCard deal={retiroDeal} />
+                        <p className="self-center text-sm font-medium leading-relaxed text-slate-300 md:col-span-1 lg:col-span-3">
+                          {t("packages.footer_note")}
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
                     {dealsLoading ? (
