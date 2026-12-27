@@ -42,7 +42,7 @@ export function serveStatic(app: Express) {
   // mesmo HTML para a SPA mostrar a página NotFound. Só caminhos fora
   // das rotas registradas em client/src/App.tsx (+ /apps/* do SEO).
   const SPA_ROUTES = new Set([
-    "/", "/easy", "/senior", "/mia", "/search", "/about",
+    "/", "/easy", "/senior", "/senior-assistance", "/mia", "/search", "/about",
     "/agencia-de-viagens-ironbound-newark",
     "/passagens-para-o-brasil-saindo-de-newark", "/blog", "/pacotes",
     "/hoteis", "/experiencias", "/universal", "/cruzeiros", "/destinos", "/seguranca",
