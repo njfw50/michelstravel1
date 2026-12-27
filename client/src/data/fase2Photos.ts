@@ -1,40 +1,35 @@
-// TEMPORARIO 27/dez/2026: binarios .jpg ausentes na branch do preview
-// (conector so envia texto) quebravam o build (ENOENT portofino.jpg).
-// Imports apontam para placeholder-foto.svg ate os binarios subirem
-// pelo Codespace; restaurar imports originais listados em
-// docs/binarios-placeholder-20261227.md. Creditos/licencas mantidos.
 // Fotos verificadas — Wikimedia Commons (Fase 2: /universal e /cruzeiros)
 // Todas as licenças foram reconfirmadas na API do Commons em 11/dez/2026
 // (extmetadata LicenseShortName). Legendas e créditos vivem nos locales
 // em fase2.photos.<id>.caption / .credit. Aventura e Cabana Bay NÃO têm
 // foto verificada — os cartões ficam sem foto, sem inventar imagem.
-import portofinoImg from "@/assets/images/placeholder-foto.svg";
-import hardRockImg from "@/assets/images/placeholder-foto.svg";
-import royalPacificImg from "@/assets/images/placeholder-foto.svg";
-import sapphireFallsImg from "@/assets/images/placeholder-foto.svg";
-import endlessSummerImg from "@/assets/images/placeholder-foto.svg";
-import heroGlobeImg from "@/assets/images/placeholder-foto.svg";
-import usfGatewayImg from "@/assets/images/placeholder-foto.svg";
-import ioaLighthouseImg from "@/assets/images/placeholder-foto.svg";
-import hogsmeadeImg from "@/assets/images/placeholder-foto.svg";
-import hogwartsImg from "@/assets/images/placeholder-foto.svg";
-import velocicoasterImg from "@/assets/images/placeholder-foto.svg";
-import hulkImg from "@/assets/images/placeholder-foto.svg";
-import volcanoBayImg from "@/assets/images/placeholder-foto.svg";
-import celestialParkImg from "@/assets/images/placeholder-foto.svg";
-import epicEntranceImg from "@/assets/images/placeholder-foto.svg";
-import superNintendoWorldImg from "@/assets/images/placeholder-foto.svg";
-import diagonAlleyImg from "@/assets/images/placeholder-foto.svg";
-import citywalkImg from "@/assets/images/placeholder-foto.svg";
-import mscDivinaImg from "@/assets/images/placeholder-foto.svg";
-import oasisImg from "@/assets/images/placeholder-foto.svg";
-import mardiGrasImg from "@/assets/images/placeholder-foto.svg";
-import norwegianGemGetawayImg from "@/assets/images/placeholder-foto.svg";
-import costaDeliziosaImg from "@/assets/images/placeholder-foto.svg";
-import poolQm2Img from "@/assets/images/placeholder-foto.svg";
-import balconyNorwegianDawnImg from "@/assets/images/placeholder-foto.svg";
-import nassauImg from "@/assets/images/placeholder-foto.svg";
-import iconOfTheSeasImg from "@/assets/images/placeholder-foto.svg";
+import portofinoImg from "@/assets/images/universal/portofino.jpg";
+import hardRockImg from "@/assets/images/universal/hard-rock.jpg";
+import royalPacificImg from "@/assets/images/universal/royal-pacific.jpg";
+import sapphireFallsImg from "@/assets/images/universal/sapphire-falls.jpg";
+import endlessSummerImg from "@/assets/images/universal/endless-summer-panorama.jpg";
+import heroGlobeImg from "@/assets/images/universal/hero-globe.jpg";
+import usfGatewayImg from "@/assets/images/universal/usf-gateway.jpg";
+import ioaLighthouseImg from "@/assets/images/universal/ioa-lighthouse.jpg";
+import hogsmeadeImg from "@/assets/images/universal/hogsmeade.jpg";
+import hogwartsImg from "@/assets/images/universal/hogwarts.jpg";
+import velocicoasterImg from "@/assets/images/universal/velocicoaster.jpg";
+import hulkImg from "@/assets/images/universal/hulk.jpg";
+import volcanoBayImg from "@/assets/images/universal/volcano-bay.jpg";
+import celestialParkImg from "@/assets/images/universal/celestial-park.jpg";
+import epicEntranceImg from "@/assets/images/universal/epic-entrance.jpg";
+import superNintendoWorldImg from "@/assets/images/universal/super-nintendo-world.jpg";
+import diagonAlleyImg from "@/assets/images/universal/diagon-alley.jpg";
+import citywalkImg from "@/assets/images/universal/citywalk.jpg";
+import mscDivinaImg from "@/assets/images/cruzeiros/msc-divina.jpg";
+import oasisImg from "@/assets/images/cruzeiros/oasis.jpg";
+import mardiGrasImg from "@/assets/images/cruzeiros/mardi-gras.jpg";
+import norwegianGemGetawayImg from "@/assets/images/cruzeiros/norwegian-gem-getaway.jpg";
+import costaDeliziosaImg from "@/assets/images/cruzeiros/costa-deliziosa.jpg";
+import poolQm2Img from "@/assets/images/cruzeiros/pool-qm2.jpg";
+import balconyNorwegianDawnImg from "@/assets/images/cruzeiros/balcony-norwegian-dawn.jpg";
+import nassauImg from "@/assets/images/cruzeiros/nassau.jpg";
+import iconOfTheSeasImg from "@/assets/images/cruzeiros/icon-of-the-seas.jpg";
 
 export interface Fase2Photo {
   src: string;
