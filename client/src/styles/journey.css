@@ -87,6 +87,22 @@
   border-radius: 5px !important;
   color: #ffffff !important;
 }
+/* Campo composto (LocationSearch): a caixa é o contêiner — o input
+   interno não ganha fundo/borda próprios, senão nasce uma segunda
+   caixa recuada e mais baixa dentro da primeira (defeito 27/dez:
+   Origem/Destino desalinhados de IDA/VOLTA, placeholder sobre a
+   borda interna). Geometria única: contêiner px-3, ícone 16px,
+   gap 6px, input esticado na altura toda. */
+.mt-journey input.mt-field-input {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.mt-journey input.mt-field-input:focus {
+  outline: none !important;
+  border-color: transparent !important;
+}
 .mt-journey input::placeholder, .mt-journey textarea::placeholder {
   color: #94a3b8 !important;
 }

@@ -434,9 +434,9 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                       <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.date")}</label>
                       <Popover>
                         <PopoverTrigger asChild>
-                          <button type="button" className="h-14 md:h-20 w-full bg-slate-950/40 border border-white/10 rounded-[5px] px-3 md:px-4 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all">
-                            <div className="flex min-w-0 items-center gap-2 truncate">
-                              <CalendarIcon className="text-blue-400 h-4 w-4 md:h-5 md:w-5 shrink-0" />
+                          <button type="button" className="h-14 md:h-20 w-full bg-slate-950/40 border border-white/10 rounded-[5px] px-3 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all">
+                            <div className="flex min-w-0 items-center gap-1.5 truncate">
+                              <CalendarIcon className="text-blue-400 h-4 w-4 shrink-0" />
                               <span className={cn("font-black truncate uppercase tracking-wide min-w-0 text-[10px] md:text-[11px]", !leg.date ? "text-slate-400" : "text-white")}>
                                 {leg.date ? format(leg.date, language === "en" ? "MM/dd/yyyy" : "dd/MM/yyyy") : t("search.departure_date")}
                               </span>
