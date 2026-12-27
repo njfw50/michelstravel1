@@ -264,20 +264,24 @@ export default function Destinos() {
         )}
         {filteredGroups.map((group) => (
           <div key={group.key} className="mt-8 md:mt-12">
-            <h2 className="font-display text-2xl font-extrabold tracking-tight text-white md:text-3xl">
+            <h2 className="font-display max-w-full break-words text-2xl font-extrabold tracking-tight text-white md:text-3xl">
               {t(`fase2.destinos.groups.${group.key}.title`)}
             </h2>
-            <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-              {group.items.map((d) => {
+            <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 [&>*]:min-w-0">
+              {group.items.map((d, itemIndex) => {
+                /* Administração de espaços (ordem 27/dez): grupo com
+                   nº ímpar não deixa meia largura vazia — o último
+                   cartão ocupa a linha toda, foto e texto lado a lado. */
+                const wide = group.items.length % 2 === 1 && itemIndex === group.items.length - 1;
                 const price = t(`fase2.destinos.items.${d.key}.price`);
                 const priceFresh = !!d.priceShort && !!d.priceVerifiedAt &&
                   Date.now() - new Date(d.priceVerifiedAt).getTime() >= 0 &&
                   Date.now() - new Date(d.priceVerifiedAt).getTime() <= 36 * 3600_000;
                 const hasPrice = priceFresh;
                 return (
-                  <article key={d.key} className="flex flex-col overflow-hidden rounded-[24px] border border-[#101E42]/10 bg-white text-slate-900 shadow-[0_14px_30px_-12px_rgba(15,23,42,0.20)]">
-                    <figure>
-                      <div className="relative h-44 overflow-hidden bg-[#0B1B3A] sm:h-52">
+                  <article key={d.key} className={`flex flex-col overflow-hidden rounded-[24px] border border-[#101E42]/10 bg-white text-slate-900 shadow-[0_14px_30px_-12px_rgba(15,23,42,0.20)] ${wide ? "md:col-span-2 md:grid md:grid-cols-2" : ""}`}>
+                    <figure className={wide ? "flex min-w-0 flex-col" : undefined}>
+                      <div className={`relative overflow-hidden bg-[#0B1B3A] ${wide ? "h-44 flex-1 sm:h-52 md:h-auto md:min-h-72" : "h-44 sm:h-52"}`}>
                         <img
                           src={d.photo}
                           alt={t(`fase2.destinos.items.${d.key}.name`)}

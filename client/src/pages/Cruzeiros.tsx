@@ -186,9 +186,9 @@ export default function Cruzeiros() {
           <h2 className="text-3xl md:text-4xl font-display font-black tracking-tight mb-10">
             {t("fase2.cruzeiros.lines.title")}
           </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {LINES.map((line) => (
-              <Card key={line.key} className="overflow-hidden flex flex-col bg-white text-slate-900">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 [&>*]:min-w-0">
+            {LINES.map((line, lineIndex) => (
+              <Card key={line.key} className={`overflow-hidden flex flex-col bg-white text-slate-900 ${LINES.length % 2 === 1 && lineIndex === LINES.length - 1 ? "md:col-span-2 lg:col-span-1" : ""}`}>
                 <Fase2PhotoFigure id={line.photo} imgClassName="w-full h-56 object-cover" />
                 <CardContent className="pt-5 flex-1">
                   <h3 className="text-xl font-bold mb-2">
