@@ -316,7 +316,7 @@ export default function Hotels() {
                       <h2 className="min-w-0 flex-1 text-base font-black leading-tight text-slate-900">{h.name}</h2>
                       {h.rating !== null && (
                         <span className="shrink-0 text-right">
-                          <span className="block text-xs font-black" style={{ color: "#0B1B3A" }}>{ratingWord(h.rating)}</span>
+                          <span className="inline-block rounded-[5px] px-1.5 py-0.5 text-xs font-black text-white" style={{ background: NAVY }}>{ratingWord(h.rating)}</span>
                           <span className="block text-[10px] uppercase tracking-widest text-slate-500">nota amostra</span>
                         </span>
                       )}
