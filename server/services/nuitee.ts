@@ -129,7 +129,7 @@ async function callNuitee<T>(
         if (res.status >= 400 || json == null) {
           return { status: "provider_error", code: "provider_error" as const, retryable: false, message: `Nuitee HTTP ${res.status}` };
         }
-        const data = (json.data ?? json) as T;
+        const data = (Array.isArray(json.data) && Array.isArray(json.hotels) ? { data: json.data, hotels: json.hotels } : (json.data ?? json)) as T; // preserva hotels[] (includeHotelData)
         if (opts.cacheKey) searchCache.set(opts.cacheKey, { at: Date.now(), value: data });
         return { status: "ok" as const, data, mode: resolved.mode, chargesRealMoney: resolved.chargesRealMoney };
       } catch {

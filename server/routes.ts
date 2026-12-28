@@ -5249,7 +5249,7 @@ ${confirmation}`);
     if (ng.canSell) {
       const { nuiteeHotelRates } = await import('./services/nuitee');
       const { normalizeNuiteeHotels } = await import('./services/nuiteeNormalize');
-      const r = await nuiteeHotelRates({ checkin: b.checkIn, checkout: b.checkOut, currency: "USD", guestNationality: "US", occupancies: [{ adults: Math.min(8, Math.max(1, Number(b.adults) || 2)), rooms: Math.min(4, Math.max(1, Number(b.rooms) || 1)) }], latitude: Number(b.latitude), longitude: Number(b.longitude), radiusKm: Math.min(50, Math.max(1, Number(b.radiusKm) || 5)) });
+      const r = await nuiteeHotelRates({ checkin: b.checkIn, checkout: b.checkOut, currency: "USD", guestNationality: "US", occupancies: [{ adults: Math.min(8, Math.max(1, Number(b.adults) || 2)), rooms: Math.min(4, Math.max(1, Number(b.rooms) || 1)) }], latitude: Number(b.latitude), longitude: Number(b.longitude), radiusKm: Math.min(50, Math.max(1, Number(b.radiusKm) || 5)), includeHotelData: true, maxRatesPerHotel: 5 });
       if (r.status !== 'ok') { const e:any = new Error('unavailable'); e.code = r.code === 'missing_key' ? 'STAYS_TEST_TOKEN_MISSING' : 'PROVIDER_ERROR'; throw e; }
       return { mode: ng.mode, results: normalizeNuiteeHotels(r.data), provider: 'nuitee' };
     }

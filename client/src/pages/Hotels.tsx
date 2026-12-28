@@ -74,7 +74,7 @@ const ratingWord = (r: number) => (r >= 9 ? "Excepcional" : r >= 8.5 ? "Excelent
    Search → detail/rates → checkout (quote+guest) → confirmation.
    Server is fail-closed test-token-only; no live booking/payment.
    Default search = Duffel Test Hotel, Henderson Island. */
-interface TestHotel { searchResultId: string; name: string; stars: number | null; reviewScore: number | null; photo: string | null; address: string | null; amenities: string[]; cheapestRate: { rateId: string | null; total: { amount: string | null; currency: string | null }; boardType: string | null; paymentType: string | null } | null }
+interface TestHotel { searchResultId: string; name: string; stars: number | null; reviewScore: number | null; photo: string | null; address: string | null; amenities: string[]; cheapestRate: { rateId: string | null; total: { amount: string | null; currency: string | null }; boardType: string | null; paymentType: string | null; resortFee?: { amount: string; currency: string } | null; taxesAndFeesExcluded?: { amount: string; currency: string } | null } | null }
 async function postJson(url: string, body: unknown) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -137,6 +137,8 @@ function StaysTestFlow() {
                   <p className="text-xs font-semibold text-slate-600">{h.address ?? "endereço confirmar"} · {h.stars ?? "confirmar"} estrelas · nota {h.reviewScore ?? "confirmar"}</p>
                   <p className="mt-1 text-xs text-slate-600">{h.amenities.slice(0, 8).join(" · ")}</p>
                   <p className="mt-2 text-lg font-black tabular-nums" style={{ color: "#0B1B3A" }}>{fmtMoney(h.cheapestRate?.total)} <span className="text-xs font-bold text-slate-500">total da estadia (teste)</span></p>
+                  {h.cheapestRate?.resortFee && <p className="mt-1 rounded-[5px] bg-amber-100 px-2 py-1 text-sm font-black text-amber-900">Taxa de resort no hotel: {fmtMoney(h.cheapestRate.resortFee)} — não incluída no total</p>}
+                  {!h.cheapestRate?.resortFee && h.cheapestRate?.taxesAndFeesExcluded && <p className="mt-1 rounded-[5px] bg-amber-100 px-2 py-1 text-sm font-black text-amber-900">Taxas no hotel: {fmtMoney(h.cheapestRate.taxesAndFeesExcluded)} — não incluídas no total</p>}
                   <button disabled={busy} className="mt-2 rounded-[5px] px-3 py-2 text-sm font-black text-white disabled:opacity-50" style={{ background: CORAL }}
                     onClick={() => run(async () => { if (provider === "nuitee" && h.cheapestRate?.rateId) { setQuote({ quoteId: h.cheapestRate.rateId, accommodationName: h.name, checkIn, checkOut, total: h.cheapestRate.total }); setStep(3); } else setDetail(await postJson("/api/hotels/rates", { searchResultId: h.searchResultId })); })}>
                     Ver quartos e tarifas

@@ -28,3 +28,10 @@ test("webhook: confirmado não é emitido; erro é atenção", () => {
   assert.equal(mapNuiteeEvent("booking.book_error").status, "attention");
   assert.equal(mapNuiteeEvent("booking.book.hotelConfirmationNumber").ticketStatus, "issued");
 });
+test("hotel shape real LiteAPI: roomTypes/offerRetailRate/resort fee", () => {
+  const [h] = normalizeNuiteeHotels({ data: [{ hotelId: "lp1", roomTypes: [{ offerId: "off1", offerRetailRate: { amount: 217, currency: "USD" }, rates: [{ name: "King", boardName: "Room Only", retailRate: { total: [{ amount: 217, currency: "USD" }], taxesAndFees: [{ amount: 40, currency: "USD", included: false, description: "Resort fee" }] }, cancellationPolicies: { refundableTag: "RFN" } }] }] }],
+    hotels: [{ id: "lp1", name: "Hotel Real", address: "1 Main St", main_photo: "https://x/y.jpg" }] });
+  assert.equal(h.name, "Hotel Real"); assert.equal(h.cheapestRate.rateId, "off1");
+  assert.equal(h.cheapestRate.total.amount, "217"); assert.equal(h.cheapestRate.resortFee.amount, "40");
+  assert.equal(h.cheapestRate.freeCancellation, true);
+});
