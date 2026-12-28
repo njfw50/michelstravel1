@@ -260,7 +260,7 @@ export function registerRoutes(app: Express) {
     } catch (err) {
       console.warn("[CRUISE-REQUEST] email failed (pedido persistido)", err);
     }
-    const ctx = await storage.cruiseTicketContext(protocol).catch(() => ({ position: 1, nowCalling: null }));
+    const ctx = await storage.cruiseTicketContext(protocol).catch(() => ({ position: 1, nowCalling: null, recentCalled: [], nextInQueue: [], queueLength: 1 }));
     return res.status(201).json({ protocol, status: "queued", ticketToken: (record as any).ticketToken, position: ctx.position, nowCalling: ctx.nowCalling });
   });
 
@@ -276,7 +276,7 @@ export function registerRoutes(app: Express) {
   // Equipe chama e entrega cotação (só preço verificado, nunca inventado).
   const publicTicket = async (r: any) => {
     const ctx = await storage.cruiseTicketContext(r.protocol);
-    return { protocol: r.protocol, status: r.status, position: ctx.position, nowCalling: ctx.nowCalling,
+    return { protocol: r.protocol, status: r.status, position: ctx.position, nowCalling: ctx.nowCalling, recentCalled: ctx.recentCalled, nextInQueue: ctx.nextInQueue, queueLength: ctx.queueLength, serverNow: new Date().toISOString(),
       createdAt: r.createdAt, calledAt: r.calledAt ?? null, quotedAt: r.quotedAt ?? null,
       quote: r.quote ?? null, emailStatus: r.emailStatus ?? null, region: r.region };
   };
@@ -497,12 +497,12 @@ export function registerRoutes(app: Express) {
         await ensureTestModeLoaded();
         const flight = await getFlight(req.params.id);
         if (!flight) {
-            return res.status(404).json({ error: "Flight not found" });
+            return res.status(410).json({ code: "offer_unavailable", retryable: false });
         }
         const rate = await getCommissionRate();
         res.json(applyMarkupToFlight(flight, rate));
     } catch (error) {
-        res.status(500).json({ error: "Failed to fetch flight details" });
+        console.error("Flight details error:", error); res.status(502).json({ code: "offer_unavailable", retryable: true });
     }
   });
 
