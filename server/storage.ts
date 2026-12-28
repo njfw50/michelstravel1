@@ -124,6 +124,9 @@ export interface IStorage extends IAuthStorage {
   // Cruise Requests (fila assistida de cruzeiros)
   createCruiseRequest(request: InsertCruiseRequest): Promise<CruiseRequest>;
   listCruiseRequests(status?: string): Promise<CruiseRequest[]>;
+  getCruiseRequestByProtocol(protocol: string): Promise<CruiseRequest | null>;
+  updateCruiseRequest(protocol: string, patch: Partial<InsertCruiseRequest>): Promise<CruiseRequest | null>;
+  cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null }>;
 
   // Knowledge Base
   getKnowledgeBaseEntries(category?: string, language?: string): Promise<KnowledgeBaseEntry[]>;
@@ -501,7 +504,7 @@ export class DatabaseStorage implements IStorage {
           CREATE TABLE IF NOT EXISTS cruise_requests (
             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
             protocol TEXT NOT NULL UNIQUE,
-            status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'searching', 'quoted', 'closed')),
+            status TEXT NOT NULL DEFAULT 'queued',
             region TEXT NOT NULL,
             departure_port TEXT,
             month TEXT,
@@ -520,6 +523,14 @@ export class DatabaseStorage implements IStorage {
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
           )`);
+        // Ticket DMV (27/dez/2026): colunas idempotentes + estados novos.
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS ticket_token TEXT`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS called_at TIMESTAMP`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMP`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS quote JSONB`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS email_status TEXT`);
+        await db.execute(sql`DO $$ DECLARE c record; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='cruise_requests'::regclass AND contype='c' LOOP EXECUTE 'ALTER TABLE cruise_requests DROP CONSTRAINT ' || quote_ident(c.conname); END LOOP; END $$`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD CONSTRAINT cruise_requests_status_check CHECK (status IN ('queued','called','in_service','quoted','expired','searching','closed'))`);
         await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_cruise_requests_status ON cruise_requests(status)`);
         await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_cruise_requests_created_at ON cruise_requests(created_at DESC)`);
       })().catch((err) => {
@@ -544,6 +555,32 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(cruiseRequests.createdAt));
     }
     return await db.select().from(cruiseRequests).orderBy(desc(cruiseRequests.createdAt));
+  }
+
+  async getCruiseRequestByProtocol(protocol: string): Promise<CruiseRequest | null> {
+    await this.ensureCruiseRequestsTable();
+    const rows = await db.select().from(cruiseRequests).where(eq(cruiseRequests.protocol, protocol)).limit(1);
+    return rows[0] ?? null;
+  }
+
+  async updateCruiseRequest(protocol: string, patch: Partial<InsertCruiseRequest>): Promise<CruiseRequest | null> {
+    await this.ensureCruiseRequestsTable();
+    const rows = await db.update(cruiseRequests).set({ ...patch, updatedAt: new Date() } as any)
+      .where(eq(cruiseRequests.protocol, protocol)).returning();
+    return rows[0] ?? null;
+  }
+
+  async cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null }> {
+    await this.ensureCruiseRequestsTable();
+    const me = await this.getCruiseRequestByProtocol(protocol);
+    let position: number | null = null;
+    if (me && me.status === 'queued' && me.createdAt) {
+      const r: any = await db.execute(sql`SELECT COUNT(*)::int AS n FROM cruise_requests WHERE status='queued' AND created_at <= ${me.createdAt}`);
+      position = Number(r.rows?.[0]?.n ?? r[0]?.n ?? 1);
+    }
+    const calling: any = await db.execute(sql`SELECT protocol FROM cruise_requests WHERE status IN ('called','in_service') ORDER BY called_at DESC NULLS LAST LIMIT 1`);
+    const nowCalling = calling.rows?.[0]?.protocol ?? calling[0]?.protocol ?? null;
+    return { position, nowCalling };
   }
 
   // --- Featured Deals (Zapier) ---

@@ -7,7 +7,7 @@
 // Textos finais: Marcos. Design final: Léo. Formulário funcional não espera os dois.
 // Mobile primeiro, border-radius 5px, cartões de opção (padrão flashcard/Sênior).
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,75 @@ const L = {
   es: { title: "Buscar mi crucero", intro: "Cuéntanos qué buscas. Buscamos personalmente en las navieras y devolvemos la cotización con precios verificados — sin compromiso y sin pagar nada ahora.", region: "¿Hacia dónde quieres navegar?", month: "Mes del viaje", exactDate: "Fecha exacta (si ya la sabes)", port: "Puerto de embarque preferido", portPh: "Ej.: Miami, Nueva York…", nights: "¿Cuántas noches?", adults: "Adultos", kids: "Niños (edades)", kidsPh: "Ej.: 7, 12 — déjalo vacío si no hay", cabin: "Tipo de cabina", budget: "Presupuesto por persona", name: "Tu nombre *", email: "Tu correo *", phone: "WhatsApp (opcional)", notes: "¿Algo más que debamos saber?", notesPh: "Naviera preferida, ocasión especial, accesibilidad…", submit: "Pedir cotización del crucero", sending: "Enviando…", fine: "Al enviar, recibes un protocolo y la cotización verificada por correo. Precio final solo tras verificar disponibilidad; cierre con Michel's Travel.", doneTitle: "¡Pedido recibido!", doneA: "Tu protocolo es", doneB: "Nuestro equipo buscará las mejores opciones de crucero para tu perfil y enviará la cotización con precios verificados y fecha de validez a", doneC: "Ningún precio se promete antes de esa verificación — y no pagas nada ahora.", error: "No pudimos enviarlo ahora. Inténtalo de nuevo en unos instantes o háblanos por WhatsApp (862) 350-1161.", regions: { caribe: "Caribe", mediterraneo: "Mediterráneo", "europa-norte": "Europa del Norte", "america-do-sul": "América del Sur", alaska: "Alaska", outra: "Otra / aún no lo sé" }, cabins: { interna: "Interior", externa: "Exterior (ventana)", varanda: "Balcón", suite: "Suite", qualquer: "Cualquiera" }, budgets: { "ate-1000": "Hasta US$ 1.000 / persona", "1000-2000": "US$ 1.000–2.000 / persona", "2000-3500": "US$ 2.000–3.500 / persona", "3500-mais": "Más de US$ 3.500 / persona", aberto: "Abierto a sugerencias" } },
 } as const;
 type Lang = keyof typeof L;
+
+
+// Ticket DMV (presidente 27/dez/2026): número grande, posição, painel
+// "agora chamando", temporizador de segundos, cotação no mesmo ticket.
+const TK = {
+  pt: { your: "Seu ticket", now: "Agora chamando", wait: "Aguardando na fila", pos: "Sua posição", called: "Você foi chamado! Atendimento em andamento", timer: "Tempo de atendimento", quoted: "Cotação pronta", per: "por pessoa", total: "total", valid: "Validade", emailSent: "Cotação também enviada por e-mail.", emailPending: "E-mail a confirmar — sua cotação está aqui no ticket.", expired: "Ticket encerrado. Fale com a gente no WhatsApp (862) 350-1161.", keep: "Guarde esta tela aberta: ela atualiza sozinha a cada 5 segundos." },
+  en: { your: "Your ticket", now: "Now calling", wait: "Waiting in line", pos: "Your position", called: "You have been called! Service in progress", timer: "Service time", quoted: "Quote ready", per: "per person", total: "total", valid: "Valid until", emailSent: "Quote also sent by email.", emailPending: "Email to be confirmed — your quote is here on the ticket.", expired: "Ticket closed. Reach us on WhatsApp (862) 350-1161.", keep: "Keep this screen open: it updates itself every 5 seconds." },
+  es: { your: "Tu ticket", now: "Llamando ahora", wait: "Esperando en la fila", pos: "Tu posición", called: "¡Te llamaron! Atención en curso", timer: "Tiempo de atención", quoted: "Cotización lista", per: "por persona", total: "total", valid: "Validez", emailSent: "Cotización también enviada por correo.", emailPending: "Correo por confirmar — tu cotización está aquí en el ticket.", expired: "Ticket cerrado. Háblanos por WhatsApp (862) 350-1161.", keep: "Mantén esta pantalla abierta: se actualiza sola cada 5 segundos." },
+} as const;
+
+type TicketState = { protocol: string; status: string; position: number | null; nowCalling: string | null; calledAt: string | null; quotedAt: string | null; quote: any; emailStatus: string | null };
+
+function CruiseTicket({ protocol, token, lang }: { protocol: string; token: string; lang: Lang }) {
+  const k = TK[lang];
+  const [ticket, setTicket] = useState<TicketState | null>(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const r = await fetch(`/api/cruise-ticket/${encodeURIComponent(protocol)}?token=${encodeURIComponent(token)}`);
+        if (r.ok && alive) setTicket(await r.json());
+      } catch {}
+    };
+    load();
+    const poll = setInterval(load, 5000);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => { alive = false; clearInterval(poll); clearInterval(tick); };
+  }, [protocol, token]);
+  const status = ticket?.status ?? "queued";
+  const called = status === "called" || status === "in_service";
+  const elapsed = ticket?.calledAt ? Math.max(0, Math.floor(((ticket.quotedAt ? new Date(ticket.quotedAt).getTime() : now) - new Date(ticket.calledAt).getTime()) / 1000)) : 0;
+  const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const ss = String(elapsed % 60).padStart(2, "0");
+  return (
+    <div className="mt-6 text-left" aria-live="polite">
+      <div className={`rounded-[5px] border-2 p-5 ${called ? "border-emerald-600 bg-emerald-50" : "border-slate-950 bg-slate-50"}`}>
+        <p className="text-xs font-black uppercase tracking-widest text-slate-700">{k.your}</p>
+        <p className="text-4xl sm:text-5xl font-display font-black tracking-tight text-slate-950 break-all">{protocol}</p>
+        <p className="mt-3 text-lg font-bold text-slate-900">
+          {k.now}: <span className="font-black">{ticket?.nowCalling ?? "—"}</span>
+        </p>
+        {status === "queued" && <p className="text-slate-800">{k.wait}{ticket?.position ? ` · ${k.pos}: ${ticket.position}` : ""}</p>}
+        {called && <p className="text-emerald-800 font-black">{k.called}</p>}
+        {(called || status === "quoted") && ticket?.calledAt && (
+          <p className="mt-2 text-3xl font-black tabular-nums text-slate-950">{k.timer}: {mm}:{ss}</p>
+        )}
+        {status === "expired" && <p className="text-slate-800 font-semibold">{k.expired}</p>}
+        <p className="mt-2 text-xs text-slate-600">{k.keep}</p>
+      </div>
+      {status === "quoted" && ticket?.quote?.tiers && (
+        <div className="mt-4 rounded-[5px] border border-slate-300 bg-white p-5">
+          <h4 className="text-xl font-display font-black text-slate-950 mb-3">{k.quoted}</h4>
+          <ul className="space-y-3">
+            {ticket.quote.tiers.map((tier: any, i: number) => (
+              <li key={i} className="border-b border-slate-200 pb-3 last:border-0">
+                <p className="font-black text-slate-950">{tier.name} — US$ {Number(tier.pricePerPerson).toFixed(2)} {k.per} · US$ {Number(tier.total).toFixed(2)} {k.total}</p>
+                {tier.details && <p className="text-slate-700">{tier.details}</p>}
+              </li>
+            ))}
+          </ul>
+          {ticket.quote.validUntil && <p className="mt-2 text-slate-700">{k.valid}: {ticket.quote.validUntil}</p>}
+          {ticket.quote.notes && <p className="text-slate-700">{ticket.quote.notes}</p>}
+          <p className="mt-2 font-semibold text-slate-800">{ticket.emailStatus === "sent" ? k.emailSent : k.emailPending}</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const REGIONS = ["caribe", "mediterraneo", "europa-norte", "america-do-sul", "alaska", "outra"] as const;
 
@@ -120,6 +189,7 @@ export default function CruiseSearchForm() {
   });
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [protocol, setProtocol] = useState<string>("");
+  const [ticketToken, setTicketToken] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -154,6 +224,7 @@ export default function CruiseSearchForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.protocol) throw new Error(data?.error || "Falha ao enviar");
       setProtocol(data.protocol);
+      setTicketToken(data.ticketToken ?? "");
       setStatus("done");
     } catch {
       setStatus("error");
@@ -174,6 +245,7 @@ export default function CruiseSearchForm() {
           <p className="text-slate-700 leading-relaxed max-w-xl mx-auto">
             {t.doneA} <strong>{protocol}</strong>. {t.doneB} <strong>{form.email}</strong>. {t.doneC}
           </p>
+          {ticketToken && <CruiseTicket protocol={protocol} token={ticketToken} lang={lang} />}
         </CardContent>
       </Card>
     );
