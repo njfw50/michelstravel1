@@ -17,7 +17,7 @@ export const errorSchemas = {
   }),
 };
 
-const flightOfferSchema = z.object({
+export const flightOfferSchema = z.object({
           id: z.string(),
           provider: z.enum(["duffel","nuitee"]).optional(),
           providerOfferId: z.string().optional(),
