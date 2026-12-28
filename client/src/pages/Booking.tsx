@@ -1165,9 +1165,17 @@ export default function Booking() {
     while (attempts < maxAttempts) {
       try {
         const res = await fetch(`/api/flights/${flightId}`);
-        const data = await res.json();
-        if (data.error) {
-          throw new Error(data.error);
+        const data = await res.json().catch(() => null);
+        // Trava 28/dez: oferta indisponivel volta {code:"offer_unavailable"}
+        // sem campo error; sem esta validacao o objeto de erro virava "voo"
+        // e o render quebrava em parseISO(undefined) -> tela Algo deu errado.
+        const isValidOffer = res.ok && data && !data.error && !data.code
+          && typeof data.id === "string" && data.id.length > 0
+          && typeof data.departureTime === "string" && !Number.isNaN(Date.parse(data.departureTime))
+          && typeof data.arrivalTime === "string" && !Number.isNaN(Date.parse(data.arrivalTime))
+          && typeof data.price === "number" && typeof data.currency === "string";
+        if (!isValidOffer) {
+          throw new Error("offer_unavailable");
         }
         setFlight(data);
         setFlightLoading(false);
@@ -1214,8 +1222,12 @@ export default function Booking() {
               const altRes = await fetch(`/api/flights/search?${qs.toString()}`);
               const altData = await altRes.json();
               const altOffers = Array.isArray(altData) ? altData : (Array.isArray(altData?.offers) ? altData.offers : []);
-              if (altOffers.length > 0) {
-                const best = altOffers[0];
+              const validAlt = altOffers.filter((o: any) => o && typeof o.id === "string"
+                && typeof o.departureTime === "string" && !Number.isNaN(Date.parse(o.departureTime))
+                && typeof o.arrivalTime === "string" && !Number.isNaN(Date.parse(o.arrivalTime))
+                && typeof o.price === "number" && typeof o.currency === "string");
+              if (validAlt.length > 0) {
+                const best = validAlt[0];
                 setFlight(best);
                 setFlightLoading(false);
                 setFlightError(null);
