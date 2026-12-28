@@ -1,8 +1,8 @@
 import { useRoute, useLocation } from "wouter";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { useCreateBooking } from "@/hooks/use-bookings";
+import { saveBookingProof } from "@/lib/booking-proof";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { CheckCircle2, Plane, Clock, ArrowRight, Shield, Luggage, User, ChevronDown, ChevronUp, RefreshCw, X as XIcon, Briefcase, ScanLine, CreditCard, Lock, ArrowLeft, AlertTriangle, Loader2, HeartHandshake, MessageCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { openLoginDialog } from "@/lib/auth-utils";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { format, parseISO } from "date-fns";
@@ -26,6 +27,9 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import BaggageSelector from "@/components/BaggageSelector";
 import PaymentForm from "@/components/PaymentForm";
+import { JourneyProgress } from "@/components/JourneyProgress";
+import { JourneyHeader } from "@/components/JourneyHeader";
+import { LocalizedDateInput } from "@/components/LocalizedDateInput";
 import SeniorNameCoachDialog, {
   type SeniorNameCoachMode,
   type SeniorNameCoachReason,
@@ -43,81 +47,12 @@ import { Switch } from "@/components/ui/switch";
 import { Headphones } from "lucide-react";
 import { SeniorIntegrityManager } from "@/lib/senior-integrity";
 import { cn } from "@/lib/utils";
+import { createBookingSchema, type BookingFormValues } from "@/lib/booking-schema";
+import {
+  getDocumentTypeOptions,
+  resolveDocumentTypeForCountry,
+} from "@shared/documentTypes";
 
-const passengerSchema = z.object({
-  title: z.enum(["mr", "mrs", "ms", "miss", "dr"]).default("mr"),
-  givenName: z.string().min(1, "Required").max(20),
-  familyName: z.string().min(1, "Required").max(20),
-  bornOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD"),
-  gender: z.enum(["m", "f"], { required_error: "Required" }),
-  email: z.string().email("E-mail inválido"),
-  phoneNumber: z.string().min(7, "Mínimo de 7 dígitos").max(20),
-  documentType: z.enum(["passport", "national_id", "drivers_license", "travel_document", "other"]).default("passport"),
-  documentNumber: z.string().optional(),
-  documentExpiryDate: z.string().optional(),
-  documentIssuingCountry: z.string().optional(),
-  nationality: z.string().optional(),
-  type: z.enum(["adult", "child", "infant_without_seat"]).default("adult"),
-  loyaltyProgram: z.string().optional(),
-  loyaltyNumber: z.string().optional(),
-});
-
-function createBookingSchema(isDocRequired: boolean, t: any) {
-  const baseSchema = z.object({
-    passengers: z.array(passengerSchema).min(1),
-    contactEmail: z.string().email(t("booking.invalid_email")),
-    contactPhone: z.string().min(7, t("booking.min_digits", { count: 7 })).max(20),
-    audioGuideConfirmed: z.boolean().refine(v => v === true, {
-      message: t("booking.audio_guide_confirm")
-    }),
-    termsAccepted: z.boolean().refine(v => v === true, {
-      message: t("booking.terms_accept")
-    }),
-  });
-
-  if (!isDocRequired) return baseSchema;
-
-  return baseSchema.superRefine((data, ctx) => {
-    data.passengers.forEach((pax, i) => {
-      if (!pax.documentNumber || pax.documentNumber.trim() === "") {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("booking.doc_number_required") || "Document number is required",
-          path: ["passengers", i, "documentNumber"],
-        });
-      }
-      if (!pax.documentExpiryDate || pax.documentExpiryDate.trim() === "") {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("booking.doc_expiry_required") || "Document expiry date is required",
-          path: ["passengers", i, "documentExpiryDate"],
-        });
-      }
-      if (!pax.documentIssuingCountry || pax.documentIssuingCountry.trim() === "") {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("booking.issuing_country_required") || "Issuing country is required",
-          path: ["passengers", i, "documentIssuingCountry"],
-        });
-      }
-      if (!pax.nationality || pax.nationality.trim() === "") {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("booking.nationality_required") || "Nationality is required",
-          path: ["passengers", i, "nationality"],
-        });
-      }
-    });
-  });
-}
-
-type BookingFormValues = {
-  passengers: z.infer<typeof passengerSchema>[];
-  contactEmail: string;
-  contactPhone: string;
-  audioGuideConfirmed?: boolean;
-  termsAccepted: boolean;
-};
 
 const formatDuration = (duration: string) => {
   const hoursMatch = duration.match(/(\d+)H/);
@@ -225,7 +160,36 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
     givenName: t("booking.given_name"),
     familyName: t("booking.family_name"),
   };
-  const declaredDocType = getValues(`passengers.${index}.documentType`);
+  /* Pacote de documentos acompanha o país emissor (defeito 18/dez/2026:
+   * emissor United States com opções RG/CPF). Selects controlados pelo
+   * formulário: trocar o emissor muda as opções na hora e, se o tipo
+   * atual não existe no novo pacote, volta p/ passaporte sem apagar
+   * número/validade já digitados. */
+  const watchedDocType = useWatch({ control, name: `passengers.${index}.documentType` });
+  const watchedIssuingCountry = useWatch({ control, name: `passengers.${index}.documentIssuingCountry` });
+  const watchedNationality = useWatch({ control, name: `passengers.${index}.nationality` });
+  const watchedBornOn = useWatch({ control, name: `passengers.${index}.bornOn` });
+  const watchedDocExpiry = useWatch({ control, name: `passengers.${index}.documentExpiryDate` });
+  const declaredDocType = watchedDocType || getValues(`passengers.${index}.documentType`);
+  const documentTypeOptions = getDocumentTypeOptions(watchedIssuingCountry);
+  const handleIssuingCountryChange = (val: string) => {
+    setValue(`passengers.${index}.documentIssuingCountry`, val, {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
+    const resolvedType = resolveDocumentTypeForCountry(
+      getValues(`passengers.${index}.documentType`),
+      val,
+    );
+    if (resolvedType !== getValues(`passengers.${index}.documentType`)) {
+      setValue(`passengers.${index}.documentType`, resolvedType, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+    }
+  };
 
   const getPassengerNameValues = () => {
     const givenName = String(getValues(`passengers.${index}.givenName`) || "").trim();
@@ -342,11 +306,14 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
     if (data.passportExpiryDate) applyScannedValue(`passengers.${index}.documentExpiryDate`, data.passportExpiryDate);
     if (data.nationality) applyScannedValue(`passengers.${index}.nationality`, data.nationality);
     if (data.passportIssuingCountry) applyScannedValue(`passengers.${index}.documentIssuingCountry`, data.passportIssuingCountry);
-    if (data.documentType) {
-      applyScannedValue(`passengers.${index}.documentType`, data.documentType);
-    } else {
-      applyScannedValue(`passengers.${index}.documentType`, "passport");
-    }
+    /* Tipo escaneado também respeita o pacote do país emissor. */
+    applyScannedValue(
+      `passengers.${index}.documentType`,
+      resolveDocumentTypeForCountry(
+        data.documentType || "passport",
+        data.passportIssuingCountry || getValues(`passengers.${index}.documentIssuingCountry`),
+      ),
+    );
   };
 
   return (
@@ -377,7 +344,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
       </button>
 
       {expanded && (
-        <div className="px-5 pb-7 space-y-6 border-t border-white/5 pt-6">
+        <div className="px-4 sm:px-5 pb-6 sm:pb-7 space-y-5 sm:space-y-6 border-t border-white/5 pt-5 sm:pt-6">
 
 
 
@@ -404,9 +371,9 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
             </div>
           )}
 
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-5">
-            <div className="space-y-2 col-span-1">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.passenger_title")} *</Label>
+          <div className="grid grid-cols-6 md:grid-cols-5 gap-x-3 gap-y-4 md:gap-5">
+            <div className="space-y-1.5 col-span-2 md:col-span-1 min-w-0">
+              <Label className="block whitespace-nowrap text-slate-400 text-[11px] font-black uppercase tracking-wide ml-1">{t("booking.passenger_title")} *</Label>
               <Select
                 defaultValue="mr"
                 onValueChange={(val) => {
@@ -414,7 +381,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                   register(`passengers.${index}.title`).onChange(event);
                 }}
               >
-                <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-title-${index}`}>
+                <SelectTrigger className="h-[52px] min-h-[52px] w-full min-w-0 bg-slate-950/40 border-white/10 text-white text-base rounded-xl px-3.5 focus:border-blue-500/50" data-testid={`select-title-${index}`}>
                   <SelectValue placeholder={t("booking.passenger_title")} />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-white/10 text-white">
@@ -426,56 +393,56 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2 col-span-1 md:col-span-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.given_name")} *</Label>
+            <div className="space-y-1.5 col-span-4 md:col-span-2 min-w-0">
+              <Label className="block whitespace-nowrap text-slate-400 text-[11px] font-black uppercase tracking-wide ml-1">{t("booking.given_name")} *</Label>
               <Input
                 {...givenNameField}
                 onBlur={(event) => {
                   givenNameField.onBlur(event);
                   maybeOpenNameCoach("givenName", event.target.value);
                 }}
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
+                className="h-[52px] min-h-[52px] w-full min-w-0 bg-slate-950/40 border-white/10 text-white text-base placeholder:text-slate-500 focus:border-blue-500/50 rounded-xl px-3.5 transition-all"
                 placeholder="ex.: João"
                 data-testid={`input-given-name-${index}`}
               />
               {paxErrors?.givenName && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.givenName.message}</p>}
             </div>
-            <div className="space-y-2 col-span-1 md:col-span-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.family_name")} *</Label>
+            <div className="space-y-1.5 col-span-6 md:col-span-2 min-w-0">
+              <Label className="block whitespace-nowrap text-slate-400 text-[11px] font-black uppercase tracking-wide ml-1">{t("booking.family_name")} *</Label>
               <Input
                 {...familyNameField}
                 onBlur={(event) => {
                   familyNameField.onBlur(event);
                   maybeOpenNameCoach("familyName", event.target.value);
                 }}
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all"
-                placeholder="ex.: Silva"
+                className="h-[52px] min-h-[52px] w-full min-w-0 bg-slate-950/40 border-white/10 text-white text-base placeholder:text-slate-500 focus:border-blue-500/50 rounded-xl px-3.5 transition-all"
+                placeholder="ex.: Silva de Souza"
                 data-testid={`input-family-name-${index}`}
               />
               {paxErrors?.familyName && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.familyName.message}</p>}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.date_of_birth")} *</Label>
-              <Input
-                {...register(`passengers.${index}.bornOn`)}
-                type="date"
-                className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all [color-scheme:dark]"
+          <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-5">
+            <div className="space-y-1.5 min-w-0">
+              <Label className="block whitespace-nowrap text-slate-400 text-[11px] font-black uppercase tracking-wide ml-1">{t("booking.date_of_birth")} *</Label>
+              <LocalizedDateInput
+                value={watchedBornOn || ""}
+                onChange={(v) => setValue(`passengers.${index}.bornOn`, v, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
+                className="h-[52px] min-h-[52px] w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/40 px-3 text-[15px] text-white placeholder:text-slate-500 focus:border-blue-500/50"
                 data-testid={`input-dob-${index}`}
               />
               {paxErrors?.bornOn && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.bornOn.message}</p>}
             </div>
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.gender")} *</Label>
+            <div className="space-y-1.5 min-w-0">
+              <Label className="block whitespace-nowrap text-slate-400 text-[11px] font-black uppercase tracking-wide ml-1">{t("booking.gender")} *</Label>
               <Select
                 onValueChange={(val) => {
                   const event = { target: { name: `passengers.${index}.gender`, value: val } };
                   register(`passengers.${index}.gender`).onChange(event);
                 }}
               >
-                <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-gender-${index}`}>
+                <SelectTrigger className="h-[52px] min-h-[52px] w-full min-w-0 bg-slate-950/40 border-white/10 text-white text-base rounded-xl px-3.5 focus:border-blue-500/50" data-testid={`select-gender-${index}`}>
                   <SelectValue placeholder={t("booking.select_gender")} />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-white/10 text-white">
@@ -489,7 +456,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.email")} *</Label>
+              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.email")}{index === 0 ? " *" : ""}</Label>
               <Input
                 {...register(`passengers.${index}.email`)}
                 type="email"
@@ -500,7 +467,7 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
               {paxErrors?.email && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.email.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.phone")} *</Label>
+              <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.phone")}{index === 0 ? " *" : ""}</Label>
               <Input
                 {...register(`passengers.${index}.phoneNumber`)}
                 type="tel"
@@ -532,27 +499,71 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                 onDismiss={() => setBalloonDismissed(true)}
               />
             )}
+            {/* País emissor primeiro: o pacote de tipos abaixo acompanha
+                o emissor (RG/CPF só Brasil; State ID/REAL ID nos EUA...). */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.issuing_country")} {isDocRequired ? "*" : ""}</Label>
+                <Select
+                  value={watchedIssuingCountry || undefined}
+                  onValueChange={handleIssuingCountryChange}
+                >
+                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-issuing-country-${index}`}>
+                    <SelectValue placeholder={t("booking.select_country")} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
+                    {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {paxErrors?.documentIssuingCountry && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.documentIssuingCountry.message}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.nationality")} {isDocRequired ? "*" : ""}</Label>
+                <Select
+                  value={watchedNationality || undefined}
+                  onValueChange={(val) => {
+                    setValue(`passengers.${index}.nationality`, val, {
+                      shouldDirty: true,
+                      shouldTouch: true,
+                      shouldValidate: true,
+                    });
+                  }}
+                >
+                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-nationality-${index}`}>
+                    <SelectValue placeholder={t("booking.select_country")} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
+                    {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {paxErrors?.nationality && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.nationality.message}</p>}
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_type")} {isDocRequired ? "*" : ""}</Label>
                 <Select
-                  defaultValue="passport"
+                  value={declaredDocType || "passport"}
                   onValueChange={(val) => {
-                    const event = { target: { name: `passengers.${index}.documentType`, value: val } };
-                    register(`passengers.${index}.documentType`).onChange(event);
+                    setValue(`passengers.${index}.documentType`, val, {
+                      shouldDirty: true,
+                      shouldTouch: true,
+                      shouldValidate: true,
+                    });
                   }}
                 >
                   <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-doc-type-${index}`}>
                     <SelectValue placeholder={t("booking.select_doc_type")} />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-white/10 text-white">
-                    <SelectItem value="passport">{t("booking.doc_passport")}</SelectItem>
-                    <SelectItem value="national_id">{t("booking.doc_national_id")}</SelectItem>
-                    <SelectItem value="drivers_license">{t("booking.doc_drivers_license")}</SelectItem>
-                    <SelectItem value="travel_document">{t("booking.doc_travel_doc")}</SelectItem>
-                    <SelectItem value="other">{t("booking.doc_other")}</SelectItem>
+                    {documentTypeOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.labelOverride || t(option.labelKey)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {paxErrors?.documentType && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.documentType.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_number")} {isDocRequired ? "*" : ""}</Label>
@@ -562,47 +573,19 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
                   placeholder="AB1234567"
                   data-testid={`input-doc-number-${index}`}
                 />
+                {paxErrors?.documentNumber && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.documentNumber.message}</p>}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.doc_expiry")} {isDocRequired ? "*" : ""}</Label>
-                <Input
-                  {...register(`passengers.${index}.documentExpiryDate`)}
-                  type="date"
-                  className="h-12 bg-slate-950/40 border-white/10 text-white placeholder:text-slate-700 focus:border-blue-500/50 rounded-xl px-4 transition-all [color-scheme:dark]"
+                <LocalizedDateInput
+                  value={watchedDocExpiry || ""}
+                  onChange={(v) => setValue(`passengers.${index}.documentExpiryDate`, v, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
+                  className="h-12 w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 text-white placeholder:text-slate-500 focus:border-blue-500/50"
                   data-testid={`input-doc-expiry-${index}`}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.nationality")}</Label>
-                <Select onValueChange={(val) => {
-                  const event = { target: { name: `passengers.${index}.nationality`, value: val } };
-                  register(`passengers.${index}.nationality`).onChange(event);
-                }}>
-                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-nationality-${index}`}>
-                    <SelectValue placeholder={t("booking.select_country")} />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
-                    {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label className="text-slate-400 text-[10px] font-black uppercase tracking-wider ml-1">{t("booking.issuing_country")}</Label>
-                <Select onValueChange={(val) => {
-                  const event = { target: { name: `passengers.${index}.documentIssuingCountry`, value: val } };
-                  register(`passengers.${index}.documentIssuingCountry`).onChange(event);
-                }}>
-                  <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl focus:border-blue-500/50" data-testid={`select-issuing-country-${index}`}>
-                    <SelectValue placeholder={t("booking.select_country")} />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
-                    {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                {paxErrors?.documentExpiryDate && <p className="text-[10px] font-bold text-red-400 mt-1 uppercase tracking-wide ml-1">{paxErrors.documentExpiryDate.message}</p>}
               </div>
             </div>
           </div>
@@ -661,9 +644,10 @@ function PassengerForm({ index, control, register, errors, passengerType, isDocR
   );
 }
 
-function BookingProcessingOverlay({ step, error, onRetry, onCancel, t }: {
+function BookingProcessingOverlay({ step, error, actionUrl, onRetry, onCancel, t }: {
   step: "validating" | "creating" | "preparing" | "done" | "error";
   error?: string;
+  actionUrl?: string | null;
   onRetry: () => void;
   onCancel: () => void;
   t: (k: string) => string;
@@ -703,10 +687,16 @@ function BookingProcessingOverlay({ step, error, onRetry, onCancel, t }: {
                 <Button variant="outline" onClick={onCancel} className="flex-1 h-14 rounded-2xl border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold" data-testid="button-processing-cancel">
                   {t("booking.processing_cancel") || "Voltar"}
                 </Button>
-                <Button onClick={onRetry} className="flex-1 h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold" data-testid="button-processing-retry">
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  {t("booking.processing_retry") || "Tentar Novamente"}
-                </Button>
+                {actionUrl ? (
+                  <Button onClick={() => { window.location.href = actionUrl; }} className="flex-1 h-14 rounded-[5px] bg-amber-400 hover:bg-amber-300 text-[#04122e] font-bold" data-testid="button-complete-registration">
+                    {t("profile.complete_now") || "Completar agora"}
+                  </Button>
+                ) : (
+                  <Button onClick={onRetry} className="flex-1 h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold" data-testid="button-processing-retry">
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    {t("booking.processing_retry") || "Tentar Novamente"}
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -911,7 +901,7 @@ export default function Booking() {
   const [match, params] = useRoute("/book/:id");
   const [_, setLocation] = useLocation();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { t, language } = useI18n();
   const {
     speak,
@@ -936,10 +926,12 @@ export default function Booking() {
     referenceCode: string;
     amount: number;
     currency: string;
+    provider?: string; publishableKey?: string; prebookId?: string; transactionId?: string;
   } | null>(null);
 
   const [processingStep, setProcessingStep] = useState<"validating" | "creating" | "preparing" | "done" | "error" | null>(null);
   const [processingError, setProcessingError] = useState<string | null>(null);
+  const [processingActionUrl, setProcessingActionUrl] = useState<string | null>(null);
   const lastSubmitDataRef = useRef<BookingFormValues | null>(null);
 
   const isDocRequired = flight?.passengerIdentityDocumentsRequired ?? false;
@@ -1054,6 +1046,8 @@ export default function Booking() {
       passengers: buildDefaultPassengers(),
       contactEmail: user?.email || "",
       contactPhone: "",
+      residenceCountry: "",
+      residenceState: "",
       audioGuideConfirmed: true,
       termsAccepted: false,
     },
@@ -1063,6 +1057,67 @@ export default function Booking() {
     control: form.control,
     name: "passengers",
   });
+
+  // Portão de entrada no passo 4 (defeito presidente 21/dez/2026
+  // 09:16): busca sem login está certa, mas escolher o voo e cair
+  // em "detalhes para contato" sem pedir entrada/cadastro desconecta
+  // a jornada. Anônimo é chamado a entrar/cadastrar AQUI, no mesmo
+  // passo, com o voo escolhido preservado (o diálogo abre sobre esta
+  // página; ao entrar, volta pra cá). Logado não é interrompido e o
+  // contato vem do perfil/memória. Servidor segue barrando a compra
+  // sem login completo (purchaseGate) — isto é a chamada na jornada.
+  const [registrationMissing, setRegistrationMissing] = useState<string[]>([]);
+  const authGateOpenedRef = useRef(false);
+  const profilePrefillRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (authLoading || user || paymentStep) return;
+    if (authGateOpenedRef.current) return;
+    authGateOpenedRef.current = true;
+    openLoginDialog(undefined, { initialStep: "email-signin", senior: isEasyMode });
+  }, [authLoading, user, paymentStep, isEasyMode]);
+
+  useEffect(() => {
+    if (!user) { setRegistrationMissing([]); return; }
+    const userKey = String((user as any).id || user.email || "");
+    if (!userKey || profilePrefillRef.current === userKey) return;
+    profilePrefillRef.current = userKey;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/profile/full", { credentials: "include" });
+        if (!res.ok) return;
+        const profile = await res.json();
+        if (cancelled) return;
+        setRegistrationMissing(Array.isArray(profile.registrationMissing) ? profile.registrationMissing : []);
+        const account = profile.account || {};
+        const fillIfEmpty = (field: any, value: unknown) => {
+          if (typeof value === "string" && value.trim() && !String(form.getValues(field) || "").trim()) {
+            form.setValue(field, value.trim(), { shouldValidate: false });
+          }
+        };
+        fillIfEmpty("contactEmail", account.email || user.email);
+        fillIfEmpty("contactPhone", account.phone);
+        fillIfEmpty("passengers.0.givenName", account.firstName);
+        fillIfEmpty("passengers.0.familyName", account.lastName);
+        fillIfEmpty("passengers.0.email", account.email || user.email);
+        fillIfEmpty("passengers.0.phoneNumber", account.phone);
+        // Residência do cadastro pré-preenche o checkout (país
+        // primeiro; estado só entra se o país for US).
+        const address = profile.address || {};
+        if (typeof address.country === "string" && address.country.trim()
+            && !String(form.getValues("residenceCountry" as any) || "").trim()) {
+          form.setValue("residenceCountry" as any, address.country.trim().toUpperCase(), { shouldValidate: false });
+        }
+        if (typeof address.stateProvince === "string" && address.stateProvince.trim()
+            && !String(form.getValues("residenceState" as any) || "").trim()) {
+          form.setValue("residenceState" as any, address.stateProvince.trim().toUpperCase(), { shouldValidate: false });
+        }
+      } catch { /* perfil indisponível: formulário segue manual */ }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   // Rodada 9: o listener de prefill da Mia foi removido — a reserva
   // não é mais preenchida pelo chatbot. Os dados do passageiro são
@@ -1193,8 +1248,10 @@ export default function Booking() {
 
     setProcessingStep("validating");
     setProcessingError(null);
+    setProcessingActionUrl(null);
 
     try {
+      if ((flight as any).provider === "nuitee") throw new Error("nuitee-verify-no-prebook");
       const refreshRes = await fetch(`/api/flights/${flight.id}/refresh`);
       const refreshData = await refreshRes.json();
       
@@ -1242,6 +1299,9 @@ export default function Booking() {
     const bookingData = {
       contactEmail: data.contactEmail,
       contactPhone: data.contactPhone,
+      residenceCountry: (data as any).residenceCountry?.toUpperCase(),
+      residenceState: (data as any).residenceCountry?.toUpperCase() === "US"
+        ? (data as any).residenceState?.toUpperCase() : undefined,
       totalPrice: grandTotal.toString(),
       currency: flight.currency,
       flightData: {
@@ -1254,6 +1314,14 @@ export default function Booking() {
         arrivalTime: flight.arrivalTime,
         cabinClass: flight.cabinClass,
         slices: flight.slices,
+        passengers: flight.passengers,
+        conditions: flight.conditions,
+        /* Base/taxas da oferta: sem isso o bilhete impresso não
+           itemiza o total pago (defeito 21/dez/2026). */
+        baseAmount: (flight as any).baseAmount ?? undefined,
+        taxAmount: (flight as any).taxAmount ?? undefined,
+        price: flight.price,
+        currency: flight.currency,
         logoUrl: flight.logoUrl,
         baggageSelections: baggageSelections.filter(b => b.quantity > 0).length > 0
           ? baggageSelections.filter(b => b.quantity > 0) : undefined,
@@ -1261,9 +1329,27 @@ export default function Booking() {
       passengerDetails,
     };
 
+    if ((flight as any).provider === "nuitee") {
+      try {
+        const r = await fetch("/api/nuitee/flights/prebook", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+          body: JSON.stringify({ offerId: (flight as any).providerOfferId || flight.id.replace(/^nuitee:/, ""), contact: { email: data.contactEmail, phone: data.contactPhone }, passengers: passengerDetails, flightData: bookingData.flightData, totalPrice: grandTotal, residenceCountry: bookingData.residenceCountry, residenceState: bookingData.residenceState }) });
+        const j = await r.json();
+        if (!r.ok || !j.clientSecret) throw new Error(j.error || "Pagamento indisponível no momento.");
+        saveBookingProof({ bookingId: j.bookingId, referenceCode: j.referenceCode, contactEmail: data.contactEmail });
+        try { sessionStorage.setItem("mt-nuitee-booking", JSON.stringify({ bookingId: j.bookingId, prebookId: j.prebookId, transactionId: j.transactionId })); } catch {}
+        setPaymentData({ clientSecret: j.clientSecret, bookingId: j.bookingId, referenceCode: j.referenceCode, amount: grandTotal, currency: flight.currency, provider: "nuitee", publishableKey: j.publishableKey, prebookId: j.prebookId, transactionId: j.transactionId });
+        setProcessingStep(null); setPaymentStep(true); window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e:any) { setProcessingStep("error"); setProcessingError(e?.message || "Pagamento indisponível no momento."); }
+      return;
+    }
     createBooking.mutate(bookingData as any, {
       onSuccess: (response: any) => {
         if (response.clientSecret) {
+          saveBookingProof({
+            bookingId: response.booking?.id,
+            referenceCode: response.booking?.referenceCode,
+            contactEmail: response.booking?.contactEmail,
+          });
           setProcessingStep("preparing");
           setTimeout(() => {
             setPaymentData({
@@ -1283,7 +1369,15 @@ export default function Booking() {
         }
       },
       onError: (error: any) => {
-        const serverMessage = error?.message || t("booking.failed_desc") || "An error occurred while creating your booking.";
+        // Erro do servidor vem "403: {json}" — mostrar a mensagem limpa
+        // e, no cadastro incompleto, botão direto ao campo que falta.
+        let serverMessage = error?.message || t("booking.failed_desc") || "An error occurred while creating your booking.";
+        setProcessingActionUrl(null);
+        try {
+          const parsed = JSON.parse(String(serverMessage).replace(/^\d+:\s*/, ""));
+          if (parsed?.error) serverMessage = parsed.error;
+          if (parsed?.completeProfileUrl) setProcessingActionUrl(parsed.completeProfileUrl);
+        } catch { /* mensagem simples segue como está */ }
         setProcessingStep("error");
         setProcessingError(serverMessage);
       },
@@ -1291,6 +1385,10 @@ export default function Booking() {
   }, [flight, grandTotal, baggageSelections, createBooking, t, toast, integrityManager, isEasyMode, language, openAssistant, speak]);
 
   const onSubmit = async (data: BookingFormValues) => {
+    if (!user) {
+      openLoginDialog(undefined, { initialStep: "email-signin", senior: isEasyMode });
+      return;
+    }
     await executeBooking(data);
   };
 
@@ -1342,11 +1440,12 @@ export default function Booking() {
   const fareBrand = flight?.passengers?.[0]?.fareBrandName;
 
   return (
-    <div className="min-h-screen bg-slate-950 selection:bg-blue-500/30">
+    <div className="mt-journey min-h-screen selection:bg-amber-400/30">
       {processingStep && (
         <BookingProcessingOverlay
           step={processingStep}
           error={processingError || undefined}
+          actionUrl={processingActionUrl}
           onRetry={handleProcessingRetry}
           onCancel={handleProcessingCancel}
           t={t}
@@ -1427,7 +1526,7 @@ export default function Booking() {
                 </Button>
                 {/* Rodada 9: o botão da Mia saiu — a ajuda antes do
                     pagamento é o WhatsApp pré-preenchido acima. */}
-                <Button variant="ghost" onClick={() => setLocation("/senior")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
+                <Button variant="ghost" onClick={() => setLocation("/easy")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
                   {easyModeCopy.back}
                 </Button>
               </div>
@@ -1437,6 +1536,7 @@ export default function Booking() {
       )}
       
       <div className="container mx-auto max-w-6xl px-4 py-8">
+        <div className="mb-6"><JourneyHeader step={paymentStep ? 5 : 4} senior={isEasyMode} /></div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             {paymentStep && paymentData ? (
@@ -1471,6 +1571,12 @@ export default function Booking() {
                   referenceCode={paymentData.referenceCode}
                   amount={paymentData.amount}
                   currency={paymentData.currency}
+                  breakdown={{ fare: flight?.price || paymentData.amount, baggage: baggageExtras }}
+                  publishableKey={paymentData.publishableKey}
+                  onPaymentConfirmed={paymentData.provider === "nuitee" ? async () => {
+                    const r = await fetch("/api/nuitee/flights/book", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ bookingId: paymentData.bookingId }) });
+                    if (!r.ok) { const j = await r.json().catch(()=>({})); throw new Error(j.error || "Pagamento confirmado; emissão pendente. Não pague de novo."); }
+                  } : undefined}
                   onSuccess={() => {
                     setLocation(`/checkout/success?bookingId=${paymentData.bookingId}`);
                   }}
@@ -1481,6 +1587,45 @@ export default function Booking() {
               </div>
             ) : (
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 relative z-10">
+                {!authLoading && !user && (
+                  <div className="rounded-[5px] border border-amber-400/30 bg-amber-400/10 p-5 md:p-6" data-testid="card-auth-gate-step4">
+                    <p className={(isEasyMode ? "text-lg " : "text-sm ") + "font-bold leading-relaxed text-amber-100"}>
+                      <span className="font-black">MIA · </span>{t("booking.auth_gate_mia")}
+                    </p>
+                    <h2 className={(isEasyMode ? "text-2xl " : "text-xl ") + "mt-3 font-black tracking-tight text-white"}>
+                      {t("booking.auth_gate_title")}
+                    </h2>
+                    <p className={(isEasyMode ? "text-base " : "text-sm ") + "mt-1 font-medium leading-relaxed text-slate-300"}>
+                      {t("booking.auth_gate_desc")}
+                    </p>
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Button type="button" data-testid="button-auth-gate-signin"
+                        onClick={() => openLoginDialog(undefined, { initialStep: "email-signin", senior: isEasyMode })}
+                        className={(isEasyMode ? "h-16 text-base " : "h-14 text-xs ") + "w-full rounded-[5px] bg-amber-400 font-black uppercase tracking-[0.15em] text-[#0a1f4d] hover:bg-amber-300"}>
+                        {t("login.sign_in")}
+                      </Button>
+                      <Button type="button" data-testid="button-auth-gate-register"
+                        onClick={() => openLoginDialog(undefined, { initialStep: "email-register", senior: isEasyMode })}
+                        className={(isEasyMode ? "h-16 text-base " : "h-14 text-xs ") + "w-full rounded-[5px] border border-white/25 bg-white/5 font-black uppercase tracking-[0.15em] text-white hover:bg-white/10"}>
+                        {t("login.create_account")}
+                      </Button>
+                    </div>
+                    <p className="mt-3 text-xs font-bold text-slate-400">{t("booking.auth_gate_flight_kept")}</p>
+                  </div>
+                )}
+                {!authLoading && user && registrationMissing.length > 0 && (
+                  <div className="rounded-[5px] border border-amber-400/30 bg-amber-400/10 p-5 md:p-6" data-testid="card-complete-registration-step4">
+                    <p className={(isEasyMode ? "text-lg " : "text-sm ") + "font-bold leading-relaxed text-amber-100"}>
+                      <span className="font-black">MIA · </span>{t("booking.complete_registration_mia")}
+                    </p>
+                    <Button type="button" data-testid="button-complete-registration-step4"
+                      onClick={() => setLocation(`/profile?tab=personal&focus=${encodeURIComponent(registrationMissing[0])}&return=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
+                      className={(isEasyMode ? "h-16 text-base " : "h-14 text-xs ") + "mt-4 w-full rounded-[5px] bg-amber-400 font-black uppercase tracking-[0.15em] text-[#0a1f4d] hover:bg-amber-300 sm:w-auto sm:px-8"}>
+                      {t("booking.complete_registration_button")}
+                    </Button>
+                    <p className="mt-3 text-xs font-bold text-slate-400">{t("booking.auth_gate_flight_kept")}</p>
+                  </div>
+                )}
                 <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-slate-900/60 p-6 md:p-8 backdrop-blur-xl shadow-2xl">
                   <div className="absolute -left-10 -top-10 h-32 w-32 rounded-full bg-blue-500/5 blur-3xl" />
                   
@@ -1539,6 +1684,40 @@ export default function Booking() {
                         <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{form.formState.errors.contactPhone.message}</p>
                       )}
                     </div>
+                    {/* País de residência primeiro (27/dez/2026): estado
+                        americano só aparece p/ quem mora nos EUA. */}
+                    <div className="space-y-2">
+                      <Label className="text-slate-400 text-[11px] font-black uppercase tracking-wider ml-1">{t("booking.residence_country") || "País de residência"} *</Label>
+                      <Select
+                        value={form.watch("residenceCountry" as any) || ""}
+                        onValueChange={(v) => form.setValue("residenceCountry" as any, v, { shouldValidate: true })}
+                      >
+                        <SelectTrigger className="h-12 bg-slate-950/40 border-white/10 text-white rounded-xl px-4" data-testid="select-residence-country">
+                          <SelectValue placeholder={t("booking.residence_country") || "País de residência"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {(form.formState.errors as any).residenceCountry && (
+                        <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{(form.formState.errors as any).residenceCountry.message}</p>
+                      )}
+                    </div>
+                    {form.watch("residenceCountry" as any) === "US" && (
+                    <div className="space-y-2">
+                      <Label className="text-slate-400 text-[11px] font-black uppercase tracking-wider ml-1">{t("booking.residence_state") || "Estado de residência (EUA)"} *</Label>
+                      <Input
+                        {...form.register("residenceState" as any)}
+                        maxLength={2}
+                        className="h-12 bg-slate-950/40 border-white/10 text-white uppercase placeholder:text-slate-600 focus:border-blue-500/50 rounded-xl px-4 transition-all"
+                        placeholder="NJ"
+                        data-testid="input-residence-state"
+                      />
+                      {(form.formState.errors as any).residenceState && (
+                        <p className="text-[10px] font-bold text-red-400/90 uppercase tracking-wide ml-1">{(form.formState.errors as any).residenceState.message}</p>
+                      )}
+                    </div>
+                    )}
                   </div>
                 </div>
 
@@ -1814,22 +1993,12 @@ export default function Booking() {
                         </div>
                       )}
                       
-                      <div className="space-y-3 py-2">
-                        <div className="flex justify-between text-xs font-bold">
-                          <span className="text-slate-500 uppercase tracking-widest">{t("booking.base_fare")}</span>
-                          <span className="text-slate-200">{new Intl.NumberFormat('en-US', { style: 'currency', currency: flight.currency }).format(flight.price * 0.9)}</span>
+                      {baggageExtras > 0 && (
+                        <div className="flex justify-between text-xs font-bold py-2">
+                          <span className="text-[#ffb293] uppercase tracking-widest">{t("booking.extra_baggage")}</span>
+                          <span className="text-white">{new Intl.NumberFormat('en-US', { style: 'currency', currency: flight.currency }).format(baggageExtras)}</span>
                         </div>
-                        <div className="flex justify-between text-xs font-bold">
-                          <span className="text-slate-500 uppercase tracking-widest">{t("booking.taxes")}</span>
-                          <span className="text-slate-200">{new Intl.NumberFormat('en-US', { style: 'currency', currency: flight.currency }).format(flight.price * 0.1)}</span>
-                        </div>
-                        {baggageExtras > 0 && (
-                          <div className="flex justify-between text-xs font-bold">
-                            <span className="text-[#ffb293] uppercase tracking-widest">{t("booking.extra_baggage")}</span>
-                            <span className="text-white">{new Intl.NumberFormat('en-US', { style: 'currency', currency: flight.currency }).format(baggageExtras)}</span>
-                          </div>
-                        )}
-                      </div>
+                      )}
                       
                       <div className="pt-4 border-t border-white/10">
                         <div className="flex justify-between items-center">

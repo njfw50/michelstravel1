@@ -118,7 +118,7 @@ export default function IronboundNewark() {
         name: "Michels Travel",
         url: "https://www.michelstravel.com",
         telephone: AGENCY_PHONE_TEL,
-        email: "contact@michelstravel.agency",
+        email: "contato@michelstravel.com",
         availableLanguage: ["Portuguese", "English", "Spanish"],
       },
     },

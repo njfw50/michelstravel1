@@ -4,7 +4,7 @@ import {
   flightSearches, bookings, siteSettings, blogPosts, users,
   liveSessions, liveSessionBlocks, liveSessionMessages,
   internalThreads, internalMessages, voiceEscalations, featuredDeals,
-  seniorAlerts, customers, transactions, bookingLogs, knowledgeBase,
+  seniorAlerts, customers, transactions, bookingLogs, knowledgeBase, cruiseRequests,
   type FlightSearch, type InsertFlightSearch,
   type Booking, type InsertBooking,
   type SiteSetting, type InsertSiteSetting,
@@ -21,6 +21,7 @@ import {
   type Transaction, type InsertTransaction,
   type BookingLog, type InsertBookingLog,
   type KnowledgeBaseEntry, type InsertKnowledgeBaseEntry,
+  type CruiseRequest, type InsertCruiseRequest,
 } from "@shared/schema";
 
 // Import Auth Storage
@@ -37,7 +38,7 @@ export interface IStorage extends IAuthStorage {
   // Bookings
   createBooking(booking: StorageInsertBooking): Promise<Booking>;
   updateBooking(id: string, updates: Partial<StorageInsertBooking>): Promise<Booking | undefined>;
-  getBookings(userId?: string): Promise<Booking[]>;
+  getBookings(userId: string): Promise<Booking[]>;
   getBooking(id: string): Promise<Booking | undefined>;
   getBookingByReference(referenceCode: string): Promise<Booking | undefined>;
   getBookingByReferenceAndEmail(referenceCode: string, email: string): Promise<Booking | undefined>;
@@ -120,6 +121,13 @@ export interface IStorage extends IAuthStorage {
   createBookingLog(log: InsertBookingLog): Promise<BookingLog>;
   getBookingLogs(bookingId: string): Promise<BookingLog[]>;
 
+  // Cruise Requests (fila assistida de cruzeiros)
+  createCruiseRequest(request: InsertCruiseRequest): Promise<CruiseRequest>;
+  listCruiseRequests(status?: string): Promise<CruiseRequest[]>;
+  getCruiseRequestByProtocol(protocol: string): Promise<CruiseRequest | null>;
+  updateCruiseRequest(protocol: string, patch: Partial<InsertCruiseRequest>): Promise<CruiseRequest | null>;
+  cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null }>;
+
   // Knowledge Base
   getKnowledgeBaseEntries(category?: string, language?: string): Promise<KnowledgeBaseEntry[]>;
   createKnowledgeBaseEntry(entry: InsertKnowledgeBaseEntry): Promise<KnowledgeBaseEntry>;
@@ -158,11 +166,10 @@ export class DatabaseStorage implements IStorage {
     return b;
   }
 
-  async getBookings(userId?: string): Promise<Booking[]> {
-    if (userId) {
-      return await db.select().from(bookings).where(eq(bookings.userId, userId)).orderBy(desc(bookings.createdAt));
-    }
-    return await db.select().from(bookings).orderBy(desc(bookings.createdAt));
+  // Sem userId NÃO lista tudo (fail-closed): a lista completa é só
+  // /api/admin/bookings, atrás de requireAdmin.
+  async getBookings(userId: string): Promise<Booking[]> {
+    return await db.select().from(bookings).where(eq(bookings.userId, userId)).orderBy(desc(bookings.createdAt));
   }
 
   async getBooking(id: string): Promise<Booking | undefined> {
@@ -176,8 +183,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookingByReferenceAndEmail(referenceCode: string, email: string): Promise<Booking | undefined> {
+    // Caixa-insensível dos dois lados: o e-mail gravado pode ter
+    // maiúsculas e a consulta do cliente não pode falhar por isso.
     const [booking] = await db.select().from(bookings).where(
-      and(eq(bookings.referenceCode, referenceCode), eq(bookings.contactEmail, email))
+      and(
+        sql`upper(${bookings.referenceCode}) = ${referenceCode.trim().toUpperCase()}`,
+        sql`lower(${bookings.contactEmail}) = ${email.trim().toLowerCase()}`
+      )
     );
     return booking;
   }
@@ -231,7 +243,19 @@ export class DatabaseStorage implements IStorage {
 
   // --- Profile ---
   async updateUserProfile(userId: string, profile: { firstName?: string; lastName?: string; phone?: string }) {
-    const [user] = await db.update(users).set({ ...profile, updatedAt: new Date() } as any).where(eq(users.id, userId)).returning();
+    // users não tem firstName/lastName: compõe displayName preservando
+    // a parte não enviada (antes o nome editado era descartado).
+    const updates: Record<string, unknown> = { updatedAt: new Date() };
+    if (typeof profile.phone === "string") updates.phone = profile.phone;
+    if (profile.firstName !== undefined || profile.lastName !== undefined) {
+      const [current] = await db.select().from(users).where(eq(users.id, userId));
+      const parts = (current?.displayName || "").trim().split(/\s+/).filter(Boolean);
+      const firstName = profile.firstName !== undefined ? profile.firstName.trim() : parts[0] || "";
+      const lastName =
+        profile.lastName !== undefined ? profile.lastName.trim() : parts.slice(1).join(" ");
+      updates.displayName = [firstName, lastName].filter(Boolean).join(" ") || null;
+    }
+    const [user] = await db.update(users).set(updates as any).where(eq(users.id, userId)).returning();
     return user;
   }
 
@@ -464,6 +488,99 @@ export class DatabaseStorage implements IStorage {
   async updateVoiceEscalation(id: string, updates: Partial<InsertVoiceEscalation>): Promise<VoiceEscalation | undefined> {
     const [updated] = await db.update(voiceEscalations).set(updates).where(eq(voiceEscalations.id, id)).returning();
     return updated;
+  }
+
+  // --- Cruise Requests ---
+  // Regressão 18/dez/2026 (teste real do presidente): o deploy OCI só
+  // leva dist/, então migrations/add_cruise_requests.sql nunca entrou na
+  // imagem e a tabela não existia em produção — todo envio do formulário
+  // de cruzeiros quebrava com 500. Garantia idempotente no servidor:
+  // a tabela nasce antes do primeiro uso, sem depender do arquivo.
+  private cruiseTableReady: Promise<void> | null = null;
+  private ensureCruiseRequestsTable(): Promise<void> {
+    if (!this.cruiseTableReady) {
+      this.cruiseTableReady = (async () => {
+        await db.execute(sql`
+          CREATE TABLE IF NOT EXISTS cruise_requests (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            protocol TEXT NOT NULL UNIQUE,
+            status TEXT NOT NULL DEFAULT 'queued',
+            region TEXT NOT NULL,
+            departure_port TEXT,
+            month TEXT,
+            exact_date TEXT,
+            nights TEXT,
+            adults INTEGER NOT NULL DEFAULT 2,
+            children_ages JSONB,
+            cabin TEXT,
+            budget TEXT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT,
+            notes TEXT,
+            language TEXT DEFAULT 'pt',
+            source TEXT DEFAULT 'site-cruzeiros',
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
+          )`);
+        // Ticket DMV (27/dez/2026): colunas idempotentes + estados novos.
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS ticket_token TEXT`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS called_at TIMESTAMP`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMP`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS quote JSONB`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD COLUMN IF NOT EXISTS email_status TEXT`);
+        await db.execute(sql`DO $$ DECLARE c record; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='cruise_requests'::regclass AND contype='c' LOOP EXECUTE 'ALTER TABLE cruise_requests DROP CONSTRAINT ' || quote_ident(c.conname); END LOOP; END $$`);
+        await db.execute(sql`ALTER TABLE cruise_requests ADD CONSTRAINT cruise_requests_status_check CHECK (status IN ('queued','called','in_service','quoted','expired','searching','closed'))`);
+        await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_cruise_requests_status ON cruise_requests(status)`);
+        await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_cruise_requests_created_at ON cruise_requests(created_at DESC)`);
+      })().catch((err) => {
+        this.cruiseTableReady = null;
+        throw err;
+      });
+    }
+    return this.cruiseTableReady;
+  }
+
+  async createCruiseRequest(request: InsertCruiseRequest): Promise<CruiseRequest> {
+    await this.ensureCruiseRequestsTable();
+    const [created] = await db.insert(cruiseRequests).values(request).returning();
+    return created;
+  }
+
+  async listCruiseRequests(status?: string): Promise<CruiseRequest[]> {
+    await this.ensureCruiseRequestsTable();
+    if (status) {
+      return await db.select().from(cruiseRequests)
+        .where(eq(cruiseRequests.status, status))
+        .orderBy(desc(cruiseRequests.createdAt));
+    }
+    return await db.select().from(cruiseRequests).orderBy(desc(cruiseRequests.createdAt));
+  }
+
+  async getCruiseRequestByProtocol(protocol: string): Promise<CruiseRequest | null> {
+    await this.ensureCruiseRequestsTable();
+    const rows = await db.select().from(cruiseRequests).where(eq(cruiseRequests.protocol, protocol)).limit(1);
+    return rows[0] ?? null;
+  }
+
+  async updateCruiseRequest(protocol: string, patch: Partial<InsertCruiseRequest>): Promise<CruiseRequest | null> {
+    await this.ensureCruiseRequestsTable();
+    const rows = await db.update(cruiseRequests).set({ ...patch, updatedAt: new Date() } as any)
+      .where(eq(cruiseRequests.protocol, protocol)).returning();
+    return rows[0] ?? null;
+  }
+
+  async cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null }> {
+    await this.ensureCruiseRequestsTable();
+    const me = await this.getCruiseRequestByProtocol(protocol);
+    let position: number | null = null;
+    if (me && me.status === 'queued' && me.createdAt) {
+      const r: any = await db.execute(sql`SELECT COUNT(*)::int AS n FROM cruise_requests WHERE status='queued' AND created_at <= ${me.createdAt}`);
+      position = Number(r.rows?.[0]?.n ?? r[0]?.n ?? 1);
+    }
+    const calling: any = await db.execute(sql`SELECT protocol FROM cruise_requests WHERE status IN ('called','in_service') ORDER BY called_at DESC NULLS LAST LIMIT 1`);
+    const nowCalling = calling.rows?.[0]?.protocol ?? calling[0]?.protocol ?? null;
+    return { position, nowCalling };
   }
 
   // --- Featured Deals (Zapier) ---

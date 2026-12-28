@@ -1,8 +1,9 @@
 /* ────────────────────────────────────────────────────────────────────
    HumanPresenceBlock — presença humana (Fase 2, H1).
-   Quem cuida, canal, caminho p/ o presidente. Sem número inventado:
-   tempo de resposta é "a confirmar" até o presidente aprovar um
-   número real. Sem selo, sem contador, sem "24/7".
+   Quem cuida, canal, caminho p/ o presidente. Sem promessa
+   inventada: respondemos no horário de atendimento e a MIA responde
+   na hora no site (texto do Marcos, auditoria 12/dez/2026 — saiu o
+   "Tempo de resposta: a confirmar"). Sem selo, sem "24/7".
    ──────────────────────────────────────────────────────────────────── */
 import { MessageCircle, User } from "lucide-react";
 import { useI18n } from "@/lib/i18n";

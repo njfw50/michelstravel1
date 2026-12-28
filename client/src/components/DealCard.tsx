@@ -111,10 +111,44 @@ export function DealCard({ deal }: DealCardProps) {
 
   /* Fase 0 (A13): duração em dias, no idioma do card; sem dias e
      sem texto guardado, a linha some (nunca "Varia"). */
+  // Duração ISO da API ("PT10H55M") nunca crua pro cliente: 10h55
+  // (vigia 18/dez 14h). Formato desconhecido some (fail-closed).
+  const fmtDuration = (raw?: string) => {
+    if (!raw) return null;
+    const m = raw.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
+    if (!m) return /^\d+h(\d{2})?$/.test(raw) ? raw : null;
+    const h = Number(m[1] || 0), min = Number(m[2] || 0);
+    return min ? `${h}h${String(min).padStart(2, "0")}` : `${h}h`;
+  };
+  const fmtDealDate = (raw?: string) => {
+    if (!raw) return raw;
+    const d = new Date(`${raw.slice(0, 10)}T12:00:00`);
+    return Number.isNaN(d.getTime()) ? raw : new Intl.DateTimeFormat(
+      language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR",
+      { day: "numeric", month: "short", year: "numeric" }).format(d);
+  };
   const durationLabel =
     deal.duration_days != null
       ? t("home.deals.days", { count: deal.duration_days })
-      : deal.duration || null;
+      : fmtDuration(deal.duration);
+
+  /* P0 Home (11/dez): a oferta mostra DE ONDE sai — sem origem, o
+     "a partir de" não dá para avaliar. Sem origem na fonte, a linha
+     some (fail-closed, nunca inventar). */
+  const originLabel = deal.origin_city
+    ? deal.origin && deal.origin !== deal.origin_city
+      ? `${deal.origin_city} (${deal.origin})`
+      : deal.origin_city
+    : deal.origin || null;
+  const destinationLabel = deal.destination_city
+    ? deal.destination && deal.destination !== deal.destination_city
+      ? `${deal.destination_city} (${deal.destination})`
+      : deal.destination_city
+    : deal.destination || null;
+  /* P0 Home (11/dez): a fonte de busca (Duffel) não é companhia
+     aérea — nunca exibir como operadora do voo. */
+  const airlineLabel =
+    deal.airline && !/duffel/i.test(deal.airline) ? deal.airline : null;
 
   const verifiedDate = deal.createdAt
     ? new Intl.DateTimeFormat(language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR", {
@@ -201,10 +235,18 @@ export function DealCard({ deal }: DealCardProps) {
             </div>
 
             <div className="space-y-2 border-t border-[#101E42]/10 pt-3">
+              {originLabel && destinationLabel && (
+                <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
+                  <span>
+                    {t("home.deals.departing_from")} {originLabel} → {destinationLabel}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
                 <span>
-                  {t("search.departure")}: {deal.departure_date}
+                  {t("search.departure")}: {fmtDealDate(deal.departure_date)}
                 </span>
               </div>
               {/* Rodada 10: com data de volta, o card mostra a volta —
@@ -215,7 +257,7 @@ export function DealCard({ deal }: DealCardProps) {
                 <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
                   <Calendar className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
                   <span>
-                    {t("search.return")}: {deal.return_date}
+                    {t("search.return")}: {fmtDealDate(deal.return_date)}
                   </span>
                 </div>
               )}
@@ -226,23 +268,16 @@ export function DealCard({ deal }: DealCardProps) {
                   {durationLabel && <span className="text-[#6B7594]">· {durationLabel}</span>}
                 </div>
               )}
-              {deal.airline && (
+              {airlineLabel && (
                 <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-tight text-[#3D4A6B]">
                   <Plane className="h-3.5 w-3.5 shrink-0 text-[#3D4EAB]" />
-                  <span>{deal.airline}</span>
+                  <span>{airlineLabel}</span>
                 </div>
               )}
               {verifiedDate && (
                 <p className="mt-provenance pt-1">
                   <BadgeCheck className="h-3.5 w-3.5 text-[#128C4A]" />
-                  {deal.priceSource && verifiedDate
-                    ? t(
-                        deal.priceSource === "duffel"
-                          ? "fase2.price.source_duffel"
-                          : "fase2.price.source_taap",
-                        { date: verifiedDate },
-                      )
-                    : t("home.deals.verified_on", { date: verifiedDate })}
+{t("home.deals.verified_on", { date: verifiedDate })}
                 </p>
               )}
               {/* Fase 2 — porquê do preço, só quando a fonte traz o dado (M21). */}

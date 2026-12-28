@@ -3,6 +3,8 @@ import { runMigrations } from 'stripe-replit-sync';
 import { registerRoutes } from "./routes";
 import { registerVoiceEscalationRoutes } from "./routes/voice_escalation";
 import { registerSeniorCareRoutes } from "./routes/senior_care";
+import { registerConnectorRoutes } from "./services/connector";
+import { registerApiFallback } from "./apiFallback";
 import { serveStatic } from "./static";
 import { getStripeSync } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
@@ -162,6 +164,18 @@ async function initStripe() {
     const webhookBaseUrl = normalizedAppUrl.replace(/\/$/, "");
     const targetWebhookUrl = `${webhookBaseUrl}/api/stripe/webhook`;
     const webhookResult = await stripeSync.findOrCreateManagedWebhook(targetWebhookUrl);
+
+    // Endpoint NOSSO com secret conhecido (modo ativo): o gerenciado do
+    // sync pode ser de outro modo/conta e o manual do Dashboard tem
+    // secret que o servidor nunca conheceu — foi isso que deixou o
+    // webhook de teste sem cumprir. Idempotente, secret nunca logado.
+    try {
+      const { ensureStripeWebhookEndpoint } = await import("./services/stripeWebhook");
+      const ensured = await ensureStripeWebhookEndpoint(targetWebhookUrl);
+      console.log(`[STRIPE WEBHOOK] Endpoint ${ensured.livemode ? "LIVE" : "TESTE"} ${ensured.created ? "criado" : "reusado"}: ${ensured.endpointId}`);
+    } catch (ensureErr: any) {
+      console.error('[STRIPE WEBHOOK] Falha garantindo endpoint próprio:', ensureErr?.message);
+    }
     
     if (webhookResult && typeof webhookResult.url === 'string') {
         console.log(`Webhook configured: ${webhookResult.url}`);
@@ -280,6 +294,26 @@ app.post(
   }
 );
 
+// Webhook Nuitee (presidente 21/dez/2026 21:48): raw body p/ assinatura
+// SHA-512 oficial; token do dashboard no header authorization. Fail-closed
+// sem NUITEE_WEBHOOK_SECRET / NUITEE_WEBHOOK_SIGNING_SECRET no cofre.
+// Endpoint p/ cadastrar: POST /api/webhooks/nuitee (Developer tools → Webhooks).
+app.post(
+  '/api/webhooks/nuitee',
+  express.raw({ type: 'application/json' }),
+  async (req, res) => {
+    if (!Buffer.isBuffer(req.body)) return res.status(500).json({ error: 'Webhook processing error' });
+    try {
+      const { processNuiteeWebhook } = await import('./nuiteeWebhookHandlers');
+      const out = await processNuiteeWebhook(req.body as Buffer, req.headers as Record<string, string | string[] | undefined>);
+      return res.status(out.http).json(out.body);
+    } catch (error: any) {
+      console.error('[NUITEE WEBHOOK] Error:', error.message);
+      return res.status(400).json({ error: 'Webhook processing error' });
+    }
+  }
+);
+
 app.use(express.json({ limit: "8mb" }));
 app.use(express.urlencoded({ extended: false, limit: "8mb" }));
 
@@ -345,6 +379,8 @@ app.use((req, res, next) => {
     registerRoutes(app);
     registerVoiceEscalationRoutes(app);
     registerSeniorCareRoutes(app);
+    registerConnectorRoutes(app);
+    registerApiFallback(app);
   } catch (err) {
     console.error("Route registration failed:", err);
   }

@@ -58,6 +58,7 @@ export function CheckInDialog({
     mutationFn: async (updatedPassengers: any[]) => {
       const res = await fetch(`/api/bookings/${booking.id}/check-in`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           passengers: updatedPassengers.map(p => ({

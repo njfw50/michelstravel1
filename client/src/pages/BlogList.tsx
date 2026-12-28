@@ -13,16 +13,17 @@
    real, não há parágrafo.
    ──────────────────────────────────────────────────────────────────── */
 import { useBlogPosts } from "@/hooks/use-blog";
+import { registryEntries, withinHistoryWindow } from "@/lib/blog-registry";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { ptBR, enUS, es as esLocale } from "date-fns/locale";
 import {
   Loader2,
   ArrowRight,
   BookOpen,
   Clock,
-  Globe2,
   MapPin,
   Navigation2,
   ArrowUpRight,
@@ -40,12 +41,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { blogCoverFor } from "@shared/blogCover";
 
 function estimateReadTime(content: string | null | undefined): number {
   if (!content) return 3;
   const words = content.replace(/<[^>]*>/g, "").split(/\s+/).length;
   return Math.max(2, Math.ceil(words / 200));
 }
+
+/* Capas na origem (item 5, 22/dez/2026): fonte única
+   shared/blogCover — a mesma do seed e do SEO. Sem correção
+   local divergente da capa gravada. */
+const blogCover = blogCoverFor;
 
 const HIGHLIGHT_DESTINATIONS = [
   { city: "Orlando", country: "us", label: "Orlando", accent: "from-blue-500 to-cyan-400" },
@@ -95,7 +102,16 @@ const WEATHER_CONDITIONS: Record<string, { pt: string; es: string }> = {
 };
 
 export default function BlogList() {
-  const { data: posts, isLoading } = useBlogPosts();
+  const { data: queriedPosts } = useBlogPosts();
+  /* Blog-histórico nunca depende só da query/API (27/dez/2026: preview
+     serviu /blog com 0 posts mesmo com o registro versionado no
+     bundle). O registro local entra de forma síncrona na página; a
+     query só acrescenta artigos da API quando ela responde. */
+  const localPosts = registryEntries()
+    .filter((p) => withinHistoryWindow(p.createdAt))
+    .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+  const posts = queriedPosts && queriedPosts.length > 0 ? queriedPosts : localPosts;
+  const isLoading = false;
   const { t, language } = useI18n();
   /* Mia neutra (ordem do dono, 29/nov/2026): o card de guia
      personalizado agora abre o WhatsApp da equipe, não a Mia. */
@@ -166,9 +182,26 @@ export default function BlogList() {
             f.destinationCity?.toLowerCase().includes(dest.id.replace("-", " ")) ||
             f.destinationCity?.toLowerCase().includes(dest.display.toLowerCase()),
         );
-        if (flight && newData[dest.id]) {
+        // Fail-closed (vigia 21/dez/2026 08:03): preço sem base
+        // datada fresca (verificado há no máximo 36h + data de
+        // partida) nunca entra — Lisboa apareceu US$235,15 sem
+        // data. Sem base, a cidade fica sem tarifa e o Pulso some.
+        const verifiedMs = flight?.verifiedAt ? new Date(flight.verifiedAt).getTime() : NaN;
+        const fareAgeMs = Date.now() - verifiedMs;
+        const fareDated =
+          flight &&
+          flight.price != null &&
+          Number.isFinite(verifiedMs) &&
+          fareAgeMs >= 0 &&
+          fareAgeMs < 36 * 60 * 60 * 1000 &&
+          !!flight.departureDate;
+        if (fareDated && newData[dest.id]) {
           newData[dest.id].price = flight.price;
           newData[dest.id].currency = flight.currency;
+          newData[dest.id].origin = flight.origin;
+          newData[dest.id].destination = flight.destination;
+          newData[dest.id].departureDate = flight.departureDate;
+          newData[dest.id].verifiedAt = flight.verifiedAt;
         }
       });
 
@@ -250,7 +283,7 @@ export default function BlogList() {
     ) || [];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FBF7EF] text-[#101E42] selection:bg-[#FA5F52]/20">
+    <div className="mt-journey min-h-screen overflow-x-hidden selection:bg-[#FA5F52]/20">
       <SEO
         title={t("blog.seo_title") || "Guia de Viagens de Elite"}
         description={t("blog.seo_desc") || "Explore o mundo com consultoria de especialistas. Dicas exclusivas, destinos secretos e roteiros premium."}
@@ -379,6 +412,15 @@ export default function BlogList() {
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#E58B48]">
                 {t("blog.best_fare") || "Melhor Tarifa"}
               </p>
+              {/* Base datada visível junto do preço (vigia 21/dez/2026
+                  08:03): rota, partida cotada e data da verificação. */}
+              <p className="text-[11px] font-semibold text-[#6B7594]">
+                {t("blog.fare_basis", {
+                  route: `${activeDest?.origin ?? ""} → ${activeDest?.destination ?? ""}`,
+                  departure: format(new Date(`${activeDest?.departureDate}T12:00:00`), "dd MMM yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR }),
+                  verified: format(new Date(activeDest?.verifiedAt), "dd MMM yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR }),
+                })}
+              </p>
             </div>
           </div>
           )}
@@ -449,26 +491,22 @@ export default function BlogList() {
 
                         <div className="mt-auto flex items-center justify-between border-t border-[#101E42]/10 pt-4">
                           <div className="flex gap-2">
-                            {place.website && (
-                              <a
-                                href={place.website}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBF7EF] text-[#3D4A6B] transition-all hover:bg-[#0B1B3A] hover:text-white"
-                              >
-                                <Globe2 className="h-4 w-4" />
-                              </a>
-                            )}
+                            {/* Ordem presidencial 2026-12-12: sem link externo
+                                de preço/venda — site do lugar removido; preço e
+                                compra só dentro da Michel's Travel. */}
                             <div className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-[#FBF7EF] text-[#3D4A6B] transition-all hover:bg-[#0B1B3A] hover:text-white">
                               <Navigation2 className="h-4 w-4" />
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            className="gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#3D4EAB] hover:text-[#0B1B3A]"
-                          >
-                            {t("blog.details")} <ArrowUpRight className="h-3 w-3" />
-                          </Button>
+                          {/* Converge para pacote interno da agência (ordem 2026-12-12) */}
+                          <Link href="/pacotes">
+                            <Button
+                              variant="ghost"
+                              className="gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#3D4EAB] hover:text-[#0B1B3A]"
+                            >
+                              {t("blog.details")} <ArrowUpRight className="h-3 w-3" />
+                            </Button>
+                          </Link>
                         </div>
                       </div>
                     </Card>
@@ -481,13 +519,15 @@ export default function BlogList() {
       </section>
       ) : null}
 
-      {/* The Magazine - Blog Section */}
-      <section className="border-y border-[#101E42]/10 bg-white py-24">
+      {/* The Magazine - Blog Section — sem posts, a seção some
+          honestamente (nada de aba vazia); com posts, royal único. */}
+      {!isLoading && (!posts || posts.length === 0) ? null : (
+      <section className="border-y border-white/10 py-24">
         <div className="container mx-auto px-4">
           <div className="mb-16 flex items-center justify-between">
             <div>
-              <h2 className="font-display text-4xl font-extrabold tracking-tight">{t("blog.chronicles_title")}</h2>
-              <p className="mt-2 font-medium text-[#3D4A6B]">{t("blog.chronicles_subtitle")}</p>
+              <h2 className="font-display text-4xl font-extrabold tracking-tight text-white">{t("blog.chronicles_title")}</h2>
+              <p className="mt-2 font-medium text-slate-300">{t("blog.chronicles_subtitle")}</p>
             </div>
             {/* O botão rola até a busca do blog e foca o campo — antes
                 levava para /search (busca de voos), rótulo errado. */}
@@ -497,7 +537,7 @@ export default function BlogList() {
                 el?.scrollIntoView({ behavior: "smooth", block: "center" });
                 (el as HTMLInputElement | null)?.focus({ preventScroll: true });
               }}
-              className="hidden h-12 gap-2 rounded-2xl border border-[#101E42]/10 bg-[#FBF7EF] px-6 font-extrabold uppercase tracking-widest text-[#101E42] hover:bg-[#F5EDDD] md:flex"
+              className="hidden h-12 gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 font-extrabold uppercase tracking-widest text-white hover:bg-white/10 md:flex"
             >
               <Filter className="h-4 w-4" /> {t("blog.advanced_filters")}
             </Button>
@@ -517,38 +557,44 @@ export default function BlogList() {
               ) : (
                 featuredPost && (
                 <Link href={`/blog/${featuredPost.slug}`}>
+                  {/* Destaque 27/dez/2026 ("esse destaque ta meio feio"):
+                      as capas são arte promocional quadrada/retrato COM
+                      texto embutido — forçar em banner 21/9 object-cover
+                      cortava headline e preço, e o título HTML caía sobre
+                      a foto sem scrim, duplicando a mensagem. Agora:
+                      arte INTEIRA (object-contain, sem corte) de um lado,
+                      painel sólido com título/resumo do outro. */}
                   <motion.div
-                    whileHover={{ y: -10 }}
-                    className="group relative aspect-[16/9] cursor-pointer overflow-hidden rounded-[32px] border border-[#101E42]/10 md:aspect-[21/9]"
+                    whileHover={{ y: -6 }}
+                    className="group grid cursor-pointer overflow-hidden rounded-[32px] border border-white/10 bg-[#0B1B3A] md:grid-cols-2"
                   >
-                    <div className="absolute inset-0 z-0">
-                      <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#060D24] via-[#060D24]/40 to-transparent" />
-                      {featuredPost.coverImage ? (
+                    <div className="flex items-center justify-center bg-[#060D24]">
+                      {blogCover(featuredPost) ? (
                         <img
-                          src={featuredPost.coverImage}
+                          src={blogCover(featuredPost)!}
                           alt={featuredPost.title}
-                          className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                          className="aspect-square max-h-[520px] w-full object-contain"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#0B1B3A]">
+                        <div className="flex aspect-square w-full items-center justify-center">
                           <BookOpen className="h-20 w-20 text-white/20" />
                         </div>
                       )}
                     </div>
 
-                    <div className="absolute inset-0 z-20 flex flex-col justify-end p-8 md:p-14">
-                      <div className="mb-6 flex items-center gap-4">
-                        <Badge className="rounded-full border-0 bg-[#FA5F52] px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-xl">
+                    <div className="flex flex-col justify-center p-8 md:p-12">
+                      <div className="mb-6 flex flex-wrap items-center gap-4">
+                        <Badge className="rounded-full border-0 bg-[#FA5F52] px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white">
                           {t("blog.exclusive_article")}
                         </Badge>
-                        <span className="flex items-center gap-2 text-xs font-medium text-white/60">
+                        <span className="flex items-center gap-2 text-xs font-semibold text-slate-300">
                           <Clock className="h-3 w-3" /> {t("blog.immersion_time", { count: estimateReadTime(featuredPost.content) })}
                         </span>
                       </div>
-                      <h3 className="font-display mb-4 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-[#E8B65D] md:text-5xl">
+                      <h3 className="font-display mb-4 text-3xl font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-[#E8B65D] md:text-4xl">
                         {featuredPost.title}
                       </h3>
-                      <p className="mb-8 line-clamp-2 max-w-2xl text-lg font-medium text-slate-300 md:text-xl">
+                      <p className="line-clamp-3 text-base font-medium leading-relaxed text-slate-200 md:text-lg">
                         {featuredPost.excerpt}
                       </p>
                     </div>
@@ -583,36 +629,40 @@ export default function BlogList() {
             {remainingPosts.map((post) => (
               <Link key={post.slug} href={`/blog/${post.slug}`}>
                 <motion.div whileHover={{ y: -8 }} className="group flex h-full cursor-pointer flex-col">
-                  <div className="relative mb-6 h-64 overflow-hidden rounded-[32px] border border-[#101E42]/10">
-                    {post.coverImage ? (
+                  {/* Cards: mesmo padrão do destaque — arte inteira sem
+                      corte (object-contain sobre painel sólido), título
+                      abaixo da imagem, nunca sobre o texto embutido. */}
+                  <div className="relative mb-6 flex aspect-square items-center justify-center overflow-hidden rounded-[32px] border border-white/10 bg-[#060D24]">
+                    {blogCover(post) ? (
                       <img
-                        src={post.coverImage}
+                        src={blogCover(post)!}
                         alt={post.title}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#F5EDDD]">
-                        <BookOpen className="h-10 w-10 text-[#6B7594]" />
+                      <div className="flex h-full w-full items-center justify-center bg-[#0B1B3A]">
+                        <BookOpen className="h-10 w-10 text-slate-300" />
                       </div>
                     )}
                   </div>
                   <div className="mb-3 flex items-center gap-3">
-                    <span className="text-[11px] font-extrabold uppercase text-[#E58B48]">
-                      {format(new Date(post.createdAt || new Date()), "dd MMM yyyy")}
+                    <span className="text-[11px] font-extrabold uppercase text-[#E8B65D]">
+                      {format(new Date(post.createdAt || new Date()), "dd MMM yyyy", { locale: language === "en" ? enUS : language === "es" ? esLocale : ptBR })}
                     </span>
                     <div className="h-1 w-1 rounded-full bg-[#6B7594]" />
-                    <span className="text-[11px] font-bold uppercase text-[#6B7594]">{estimateReadTime(post.content)} min</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-300">{estimateReadTime(post.content)} min</span>
                   </div>
-                  <h4 className="mb-2 line-clamp-2 text-xl font-extrabold text-[#101E42] transition-colors group-hover:text-[#3D4EAB]">
+                  <h4 className="mb-2 line-clamp-2 text-xl font-extrabold text-white transition-colors group-hover:text-[#E8B65D]">
                     {post.title}
                   </h4>
-                  <p className="line-clamp-2 text-sm font-medium text-[#3D4A6B]">{post.excerpt}</p>
+                  <p className="line-clamp-2 text-sm font-medium text-slate-300">{post.excerpt}</p>
                 </motion.div>
               </Link>
             ))}
           </div>
         </div>
       </section>
+      )}
 
       {/* CTA Section */}
       <section className="container relative mx-auto overflow-hidden px-4 py-24 text-center md:py-32">
@@ -620,7 +670,7 @@ export default function BlogList() {
 
         <div className="mx-auto max-w-3xl">
           <h2 className="font-display mb-8 text-4xl font-extrabold tracking-tight md:text-6xl">{t("blog.high_conversion_headline")}</h2>
-          <p className="mb-12 text-lg font-medium text-[#3D4A6B] md:text-xl">{t("blog.next_adventure_desc")}</p>
+          <p className="mb-12 text-lg font-medium text-slate-300 md:text-xl">{t("blog.next_adventure_desc")}</p>
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link href="/search">
               <Button className="mt-cta-coral h-16 w-full rounded-[24px] px-10 text-lg font-extrabold uppercase tracking-widest transition-all sm:w-auto">

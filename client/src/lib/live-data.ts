@@ -27,6 +27,41 @@ export interface WeatherData {
   city?: string;
 }
 
+/** Condição do clima vem em inglês da fonte; cliente PT/ES nunca lê
+ * inglês cru (vigia 18/dez 16h: home mostrava "Light rain shower").
+ * Condição desconhecida some (fail-closed), não vaza em inglês. */
+const WEATHER_CONDITIONS: Record<string, { pt: string; es: string }> = {
+  Sunny: { pt: "Ensolarado", es: "Soleado" },
+  Clear: { pt: "Céu limpo", es: "Despejado" },
+  "Partly cloudy": { pt: "Parcialmente nublado", es: "Parcialmente nublado" },
+  Cloudy: { pt: "Nublado", es: "Nublado" },
+  Overcast: { pt: "Encoberto", es: "Cubierto" },
+  Mist: { pt: "Névoa", es: "Niebla" },
+  Fog: { pt: "Nevoeiro", es: "Niebla" },
+  "Patchy rain nearby": { pt: "Chuva fraca próxima", es: "Lluvia débil cercana" },
+  "Patchy rain possible": { pt: "Possível chuva fraca", es: "Posible lluvia débil" },
+  "Light rain": { pt: "Chuva fraca", es: "Lluvia débil" },
+  "Light rain shower": { pt: "Pancada fraca", es: "Chubasco débil" },
+  "Moderate rain": { pt: "Chuva moderada", es: "Lluvia moderada" },
+  "Heavy rain": { pt: "Chuva forte", es: "Lluvia fuerte" },
+  "Thundery outbreaks possible": { pt: "Possíveis trovoadas", es: "Posibles tormentas" },
+  "Patchy light snow": { pt: "Neve fraca esparsa", es: "Nieve débil dispersa" },
+  "Light snow": { pt: "Neve fraca", es: "Nieve débil" },
+  "Moderate snow": { pt: "Neve moderada", es: "Nieve moderada" },
+  "Heavy snow": { pt: "Neve forte", es: "Nieve fuerte" },
+  "Patchy light drizzle": { pt: "Garoa fraca esparsa", es: "Llovizna débil dispersa" },
+  "Light drizzle": { pt: "Garoa fraca", es: "Llovizna débil" },
+  "Freezing fog": { pt: "Nevoeiro congelante", es: "Niebla helada" },
+  Blizzard: { pt: "Nevasca", es: "Ventisca" },
+  Thunderstorm: { pt: "Tempestade", es: "Tormenta" },
+};
+export function weatherConditionLabel(condition: string | undefined, language: string): string {
+  if (!condition) return "";
+  if (language === "en") return condition;
+  const hit = WEATHER_CONDITIONS[condition.trim()];
+  return hit ? hit[language === "es" ? "es" : "pt"] : "";
+}
+
 /** Taxa USD→BRL (Frankfurter, via proxy do backend). Cache 1h. */
 export function useUsdBrlRate() {
   return useQuery<CurrencyData>({

@@ -8,6 +8,22 @@ import es from "../locales/es.json";
 type Language = "pt" | "en" | "es";
 const translations: Record<Language, any> = { pt, en, es };
 
+// Traduções do painel encapsuladas (20/dez/2026): fora do bundle
+// público, carregadas só quando o caminho direto do painel abre.
+let adminTranslationsLoaded = false;
+export async function loadAdminTranslations(): Promise<void> {
+  if (adminTranslationsLoaded) return;
+  const [adminPt, adminEn, adminEs] = await Promise.all([
+    import("../locales/admin-pt.json"),
+    import("../locales/admin-en.json"),
+    import("../locales/admin-es.json"),
+  ]);
+  translations.pt.admin = adminPt.default;
+  translations.en.admin = adminEn.default;
+  translations.es.admin = adminEs.default;
+  adminTranslationsLoaded = true;
+}
+
 // Simplified to avoid recursion overflows in production builds
 type TranslationKeys = string;
 

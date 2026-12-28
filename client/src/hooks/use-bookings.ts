@@ -13,16 +13,22 @@ export function useBookings() {
   });
 }
 
-export function useBooking(id: number) {
+export function useBooking(
+  id: string,
+  proof?: { referenceCode: string; contactEmail: string } | null,
+) {
   return useQuery({
-    queryKey: [api.bookings.get.path, id],
+    queryKey: [api.bookings.get.path, id, proof?.referenceCode ?? ""],
     queryFn: async () => {
-      const url = buildUrl(api.bookings.get.path, { id });
+      const base = buildUrl(api.bookings.get.path, { id });
+      const url = proof
+        ? `${base}?reference=${encodeURIComponent(proof.referenceCode)}&email=${encodeURIComponent(proof.contactEmail)}`
+        : base;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch booking");
       return api.bookings.get.responses[200].parse(await res.json());
     },
-    enabled: !!id && !isNaN(id),
+    enabled: !!id,
   });
 }
 

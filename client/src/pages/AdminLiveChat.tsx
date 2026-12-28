@@ -1692,6 +1692,7 @@ export default function AdminLiveChat() {
         credentials: "include",
       });
       if (res.ok) {
+        localStorage.setItem("mt-admin", "1");
         qc.invalidateQueries({ queryKey: ["/api/admin/check"] });
       } else if (res.status === 429) {
         setLoginError("Muitas tentativas. Aguarde 15 minutos.");

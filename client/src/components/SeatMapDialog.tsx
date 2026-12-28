@@ -37,7 +37,10 @@ export function SeatMapDialog({
   const { data: seatData, isLoading, isError } = useQuery({
     queryKey: ["/api/bookings", bookingId, "seat-map"],
     queryFn: async () => {
-      const res = await fetch(`/api/bookings/${bookingId}/seat-map`);
+      const res = await fetch(
+        `/api/bookings/${bookingId}/seat-map?reference=${encodeURIComponent(referenceCode)}&email=${encodeURIComponent(contactEmail)}`,
+        { credentials: "include" },
+      );
       if (!res.ok) throw new Error("Failed to fetch seat map");
       return res.json();
     },
@@ -48,6 +51,7 @@ export function SeatMapDialog({
     mutationFn: async (services: any[]) => {
       const res = await fetch(`/api/bookings/${bookingId}/services`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           services,
