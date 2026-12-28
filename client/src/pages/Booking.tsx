@@ -669,7 +669,7 @@ function BookingProcessingOverlay({ step, error, actionUrl, onRetry, onCancel, t
           animate={{ opacity: 1, scale: 1 }}
           className="w-full max-w-md"
         >
-          <div className="relative overflow-hidden rounded-[40px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
+          <div className="relative overflow-hidden rounded-[5px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
             <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-red-500/10 blur-[80px]" />
             <div className="relative flex flex-col items-center text-center space-y-6">
               <div className="h-20 w-20 rounded-[28px] bg-red-500/10 flex items-center justify-center border border-red-500/20">
@@ -712,7 +712,7 @@ function BookingProcessingOverlay({ step, error, actionUrl, onRetry, onCancel, t
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md"
       >
-        <div className="relative overflow-hidden rounded-[40px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
+        <div className="relative overflow-hidden rounded-[5px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
            <div className="absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-blue-500/10 blur-[80px]" />
            <div className="relative flex flex-col items-center text-center space-y-6">
             <motion.div
@@ -835,7 +835,7 @@ function FlightLoadError({ error, onRetry, onBack, t }: {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md relative z-10"
       >
-        <div className="relative overflow-hidden rounded-[40px] border border-white/10 bg-slate-900 p-10 shadow-2xl text-center space-y-8">
+        <div className="relative overflow-hidden rounded-[5px] border border-white/10 bg-slate-900 p-10 shadow-2xl text-center space-y-8">
            <div className="h-24 w-24 rounded-[32px] bg-red-500/10 flex items-center justify-center border border-red-500/20 mx-auto">
              <AlertTriangle className="h-12 w-12 text-red-500" />
            </div>
@@ -1213,8 +1213,9 @@ export default function Booking() {
 
               const altRes = await fetch(`/api/flights/search?${qs.toString()}`);
               const altData = await altRes.json();
-              if (Array.isArray(altData) && altData.length > 0) {
-                const best = altData[0];
+              const altOffers = Array.isArray(altData) ? altData : (Array.isArray(altData?.offers) ? altData.offers : []);
+              if (altOffers.length > 0) {
+                const best = altOffers[0];
                 setFlight(best);
                 setFlightLoading(false);
                 setFlightError(null);
@@ -1228,7 +1229,7 @@ export default function Booking() {
             }
           }
 
-          setFlightError(err.message || t("booking.flight_unavailable_desc"));
+          setFlightError(t("booking.flight_unavailable_desc") || "Este voo pode não estar mais disponível. Busque novamente para ver preços atualizados.");
           setFlightLoading(false);
         }
       }
@@ -1417,7 +1418,7 @@ export default function Booking() {
       <FlightLoadError
         error={flightError}
         onRetry={() => params?.id && fetchFlight(params.id)}
-        onBack={() => setLocation("/")}
+        onBack={() => { const qs = searchParams.toString(); setLocation(qs ? `/search?${qs}` : "/search"); }}
         t={t}
       />
     );
@@ -1426,9 +1427,9 @@ export default function Booking() {
   if (!flight && !params?.id) {
     return (
       <FlightLoadError
-        error={t("booking.flight_unavailable_desc") || "No flight selected."}
-        onRetry={() => {}}
-        onBack={() => setLocation("/")}
+        error={t("booking.flight_unavailable_desc") || "Este voo pode não estar mais disponível. Busque novamente para ver preços atualizados."}
+        onRetry={() => { const qs = searchParams.toString(); setLocation(qs ? `/search?${qs}` : "/search"); }}
+        onBack={() => { const qs = searchParams.toString(); setLocation(qs ? `/search?${qs}` : "/search"); }}
         t={t}
       />
     );
@@ -1526,7 +1527,7 @@ export default function Booking() {
                 </Button>
                 {/* Rodada 9: o botão da Mia saiu — a ajuda antes do
                     pagamento é o WhatsApp pré-preenchido acima. */}
-                <Button variant="ghost" onClick={() => setLocation("/senior")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
+                <Button variant="ghost" onClick={() => setLocation("/easy")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
                   {easyModeCopy.back}
                 </Button>
               </div>

@@ -126,7 +126,7 @@ export interface IStorage extends IAuthStorage {
   listCruiseRequests(status?: string): Promise<CruiseRequest[]>;
   getCruiseRequestByProtocol(protocol: string): Promise<CruiseRequest | null>;
   updateCruiseRequest(protocol: string, patch: Partial<InsertCruiseRequest>): Promise<CruiseRequest | null>;
-  cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null }>;
+  cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null; recentCalled: string[]; nextInQueue: string[]; queueLength: number }>;
 
   // Knowledge Base
   getKnowledgeBaseEntries(category?: string, language?: string): Promise<KnowledgeBaseEntry[]>;
@@ -570,7 +570,7 @@ export class DatabaseStorage implements IStorage {
     return rows[0] ?? null;
   }
 
-  async cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null }> {
+  async cruiseTicketContext(protocol: string): Promise<{ position: number | null; nowCalling: string | null; recentCalled: string[]; nextInQueue: string[]; queueLength: number }> {
     await this.ensureCruiseRequestsTable();
     const me = await this.getCruiseRequestByProtocol(protocol);
     let position: number | null = null;
@@ -578,9 +578,16 @@ export class DatabaseStorage implements IStorage {
       const r: any = await db.execute(sql`SELECT COUNT(*)::int AS n FROM cruise_requests WHERE status='queued' AND created_at <= ${me.createdAt}`);
       position = Number(r.rows?.[0]?.n ?? r[0]?.n ?? 1);
     }
+    const rowsOf = (r: any) => (r.rows ?? r ?? []) as any[];
     const calling: any = await db.execute(sql`SELECT protocol FROM cruise_requests WHERE status IN ('called','in_service') ORDER BY called_at DESC NULLS LAST LIMIT 1`);
-    const nowCalling = calling.rows?.[0]?.protocol ?? calling[0]?.protocol ?? null;
-    return { position, nowCalling };
+    const nowCalling = rowsOf(calling)[0]?.protocol ?? null;
+    const recent: any = await db.execute(sql`SELECT protocol FROM cruise_requests WHERE status IN ('called','in_service','quoted') AND called_at IS NOT NULL ORDER BY called_at DESC LIMIT 5`);
+    const next: any = await db.execute(sql`SELECT protocol FROM cruise_requests WHERE status='queued' ORDER BY created_at ASC LIMIT 5`);
+    const qlen: any = await db.execute(sql`SELECT COUNT(*)::int AS n FROM cruise_requests WHERE status='queued'`);
+    return { position, nowCalling,
+      recentCalled: rowsOf(recent).map((x) => x.protocol),
+      nextInQueue: rowsOf(next).map((x) => x.protocol),
+      queueLength: Number(rowsOf(qlen)[0]?.n ?? 0) };
   }
 
   // --- Featured Deals (Zapier) ---
