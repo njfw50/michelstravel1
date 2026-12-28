@@ -722,7 +722,7 @@ export default function SearchResults() {
                 error instanceof Error &&
                 error.message.length <= 160 &&
                 !error.message.trimStart().startsWith("[") &&
-                !/provider_error|failed to|invalid search|unexpected|json|syntax|network|fetch/i.test(error.message)
+                !/provider_error|provider unavailable|failed to|invalid search|unexpected|json|syntax|network|fetch/i.test(error.message)
                   ? error.message
                   : term.emptyDetail
               }
