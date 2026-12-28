@@ -47,11 +47,44 @@ export async function normalizeNuiteeFlights(data: any, q: { origin: string; des
 }
 
 export function normalizeNuiteeHotels(data: any) {
+  // Shape real LiteAPI (homologação 28/dez/2026): data[]={hotelId,roomTypes:[{offerId,
+  // offerRetailRate:{amount,currency},rates:[{name,boardName,retailRate:{total:[{amount,
+  // currency}],taxesAndFees:[{amount,currency,included,description}]},cancellationPolicies:
+  // {refundableTag}}]}]} + hotels[] (includeHotelData) com nome/foto/endereço.
+  const hotelInfo = new Map<string, any>();
+  for (const h of arr(data?.hotels)) { const id = str(h.id ?? h.hotelId); if (id) hotelInfo.set(id, h); }
   return extractList(data).map((h: any) => {
-    const rates = arr(h.rates ?? h.rooms?.flatMap((r: any) => arr(r.rates)) ?? []);
-    const cheapest = rates.map((r: any) => ({ rateId: str(r.offerId ?? r.rateId ?? r.id), total: { amount: String(num(r.price?.total ?? r.totalPrice ?? r.price) ?? ""), currency: str(r.price?.currency ?? r.currency) ?? "USD" }, boardType: str(r.boardType), paymentType: "prepaid", freeCancellation: Boolean(r.freeCancellation ?? r.cancellation?.free) })).filter((r: any) => r.rateId && Number(r.total.amount) > 0).sort((a: any, b: any) => Number(a.total.amount) - Number(b.total.amount))[0] ?? null;
-    return { searchResultId: str(h.hotelId ?? h.id) ?? "", accommodationId: str(h.hotelId ?? h.id), name: str(h.name ?? h.hotelName) ?? "Hotel", stars: num(h.stars ?? h.starRating), reviewScore: num(h.reviewScore ?? h.rating), reviewCount: num(h.reviewCount), photo: str(h.photo ?? h.mainPhoto ?? h.images?.[0]), photos: arr(h.photos ?? h.images).filter((x: any) => typeof x === "string"), address: str(h.address), amenities: arr(h.amenities).filter((x: any) => typeof x === "string"), checkInTime: str(h.checkInTime), checkOutTime: str(h.checkOutTime), cheapestRate: cheapest, provider: "nuitee" };
-  }).filter((h: any) => h.searchResultId);
+    const info = hotelInfo.get(str(h.hotelId ?? h.id) ?? "") ?? {};
+    const offers = arr(h.roomTypes).map((rt: any) => {
+      const rate = arr(rt.rates)[0] ?? {};
+      const totalArr = arr(rate.retailRate?.total);
+      const amount = num(rt.offerRetailRate?.amount ?? totalArr[0]?.amount);
+      const currency = str(rt.offerRetailRate?.currency ?? totalArr[0]?.currency) ?? "USD";
+      const taxes = arr(rate.retailRate?.taxesAndFees);
+      const excluded = taxes.filter((t: any) => t.included === false);
+      const resortFees = excluded.filter((t: any) => /resort|destination|facility/i.test(String(t.description ?? t.name ?? "")));
+      const sum = (xs: any[]) => Math.round(xs.reduce((a: number, t: any) => a + (num(t.amount) ?? 0), 0) * 100) / 100;
+      return { rateId: str(rt.offerId ?? rate.offerId), total: { amount: amount != null ? String(amount) : "", currency },
+        boardType: str(rate.boardName ?? rate.boardType), roomName: str(rate.name),
+        paymentType: "prepaid", freeCancellation: rate.cancellationPolicies?.refundableTag === "RFN",
+        taxesAndFeesExcluded: excluded.length ? { amount: String(sum(excluded)), currency } : null,
+        resortFee: resortFees.length ? { amount: String(sum(resortFees)), currency } : null };
+    }).filter((r: any) => r.rateId && Number(r.total.amount) > 0)
+      .sort((a: any, b: any) => Number(a.total.amount) - Number(b.total.amount));
+    // Legado (fixture antiga): rates direto no hotel.
+    const legacy = arr(h.rates).map((r: any) => ({ rateId: str(r.offerId ?? r.rateId ?? r.id), total: { amount: String(num(r.price?.total ?? r.totalPrice ?? r.price) ?? ""), currency: str(r.price?.currency ?? r.currency) ?? "USD" }, boardType: str(r.boardType), roomName: null, paymentType: "prepaid", freeCancellation: Boolean(r.freeCancellation ?? r.cancellation?.free), taxesAndFeesExcluded: null, resortFee: null }))
+      .filter((r: any) => r.rateId && Number(r.total.amount) > 0);
+    const cheapest = offers[0] ?? legacy.sort((a: any, b: any) => Number(a.total.amount) - Number(b.total.amount))[0] ?? null;
+    const name = str(info.name ?? h.name ?? h.hotelName);
+    return { searchResultId: str(h.hotelId ?? h.id) ?? "", accommodationId: str(h.hotelId ?? h.id),
+      name: name ?? "Hotel", stars: num(info.stars ?? info.starRating ?? h.stars ?? h.starRating),
+      reviewScore: num(info.reviewScore ?? info.rating ?? h.reviewScore ?? h.rating), reviewCount: num(info.reviewCount ?? h.reviewCount),
+      photo: str(info.main_photo ?? info.mainPhoto ?? info.photo ?? h.photo ?? h.mainPhoto ?? arr(info.hotelImages)[0]?.url ?? h.images?.[0]),
+      photos: arr(info.hotelImages).map((x: any) => str(x?.url)).filter(Boolean),
+      address: str(info.address ?? h.address), amenities: arr(info.hotelFacilities ?? h.amenities).filter((x: any) => typeof x === "string"),
+      checkInTime: str(info.checkinCheckoutTimes?.checkin ?? h.checkInTime), checkOutTime: str(info.checkinCheckoutTimes?.checkout ?? h.checkOutTime),
+      cheapestRate: cheapest, provider: "nuitee" };
+  }).filter((h: any) => h.searchResultId && h.cheapestRate);
 }
 
 export async function normalizeNuiteeExperiences(data: any) {
