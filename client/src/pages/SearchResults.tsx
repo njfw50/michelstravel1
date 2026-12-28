@@ -719,7 +719,10 @@ export default function SearchResults() {
                 /* Never dump a raw provider/validation payload at the
                    client: short plain messages pass, anything long or
                    JSON-shaped becomes the honest generic line. */
-                error instanceof Error && error.message.length <= 160 && !error.message.trimStart().startsWith("[")
+                error instanceof Error &&
+                error.message.length <= 160 &&
+                !error.message.trimStart().startsWith("[") &&
+                !/provider_error|failed to|invalid search|unexpected|json|syntax|network|fetch/i.test(error.message)
                   ? error.message
                   : term.emptyDetail
               }

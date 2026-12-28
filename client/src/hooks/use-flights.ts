@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
+import { api, buildUrl, flightOfferSchema } from "@shared/routes";
 import type { FlightSearchParams } from "@shared/schema";
 import { selectHomogeneousFreshDeals } from "@/lib/packages";
 
@@ -89,29 +89,31 @@ export function useFlightSearch(params: FlightSearchQuery) {
 
       const res = await fetch(url, { credentials: "include" });
 
-      const payload = await res.json();
+      // Deploy/container frio pode devolver HTML (503) em vez de JSON:
+      // nunca deixar o SyntaxError cru virar a tela do cliente.
+      const payload = await res.json().catch(() => null);
 
       // P0 typed envelope: { status: "ok" | "no_offers" | "invalid_query" | "provider_error", offers, ... }.
       // provider_error / invalid_query arrive as HTTP 502/503/400 WITH a JSON body — parse before checking res.ok.
       // A legacy bare array is still accepted during rollout.
-      if (!res.ok || payload?.status === "provider_error" || payload?.status === "invalid_query") {
+      if (!payload || !res.ok || payload?.status === "provider_error" || payload?.status === "invalid_query") {
         const message =
-          payload?.message ||
-          (res.status === 400 ? "Invalid search parameters" : "Failed to search flights");
+          (typeof payload?.message === "string" && payload.message) || "provider_error";
         throw new Error(message);
       }
 
-      // Validate with the Zod contract and return its offers — this restores
-      // the typed FlightOffer[] the hook returned before P0. A legacy bare
-      // array is still accepted: it is validated as an "ok" envelope.
-      const data = Array.isArray(payload)
-        ? api.flights.search.responses[200].parse({
-            status: "ok",
-            offers: payload,
-            offerRequestId: null,
-            liveMode: false,
-          }).offers
-        : api.flights.search.responses[200].parse(payload).offers;
+      // Validação oferta a oferta (28/dez/2026): uma oferta malformada de
+      // um fornecedor não derruba a busca inteira — ela é descartada e as
+      // válidas aparecem. Se nenhuma sobrar, a tela mostra o estado vazio
+      // honesto. Envelope sem lista de ofertas = erro honesto, sem tela crua.
+      const rawOffers = Array.isArray(payload) ? payload : payload.offers;
+      if (!Array.isArray(rawOffers)) {
+        throw new Error("provider_error");
+      }
+      const data = rawOffers.flatMap((offer) => {
+        const parsed = flightOfferSchema.safeParse(offer);
+        return parsed.success ? [parsed.data] : [];
+      });
 
       const elapsed = Date.now() - startTime;
       if (elapsed < MIN_SEARCH_TIME) {
