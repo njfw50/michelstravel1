@@ -13,10 +13,14 @@
  * Deploy target for now is the *.workers.dev URL.
  */
 import { Container, getContainer } from "@cloudflare/containers";
+import { handleBlogFeed } from "./blog-feed";
+export { BlogFeed } from "./blog-feed";
 
 export interface Env {
   /** Durable Object binding for the container (one shared instance). */
   MICHELS_TRAVEL_CONTAINER: DurableObjectNamespace<MichelsTravelContainer>;
+  /** Alimentador do blog (28/dez/2026): binding so no preview por ora. */
+  BLOG_FEED?: DurableObjectNamespace<import("./blog-feed").BlogFeed>;
   // Plain vars from wrangler.jsonc — literal types match what
   // `wrangler types` generates in worker-configuration.d.ts.
   NODE_ENV: "production";
@@ -159,6 +163,10 @@ export class MichelsTravelContainerV2 extends MichelsTravelContainer {}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    // Alimentador do blog: /api/blog-feed* responde no Worker/DO,
+    // sem acordar o container; todo o resto segue igual (tradicao).
+    const feed = await handleBlogFeed(request, env);
+    if (feed) return feed;
     // One shared container instance serves the whole app (single Express
     // server, in-memory notification loop). `stub.fetch` forwards the
     // request as-is, including WebSocket upgrades (voice assistant).

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { useI18n } from "@/lib/i18n";
-import { registryEntries, withinHistoryWindow, type BlogEntry } from "@/lib/blog-registry";
+import { feedEntries, registryEntries, withinHistoryWindow, type BlogEntry } from "@/lib/blog-registry";
 
 type BlogPost = BlogEntry;
 
@@ -55,9 +55,13 @@ export function useBlogPosts() {
         apiPosts = [];
       }
 
+      // Alimentador (sem deploy) vence no mesmo slug; registro é o
+      // fallback que nunca deixa o blog vazio se o alimentador cair.
+      const feed = await feedEntries();
       const bySlug = new Map<string, BlogPost>();
       for (const p of apiPosts) bySlug.set(p.slug, p);
-      for (const p of local) bySlug.set(p.slug, p); // registro vence no mesmo slug
+      for (const p of local) bySlug.set(p.slug, p);
+      for (const p of feed) bySlug.set(p.slug, p);
 
       let result = Array.from(bySlug.values()).filter((p) =>
         withinHistoryWindow(p.createdAt ? new Date(p.createdAt) : null),
@@ -80,6 +84,8 @@ export function useBlogPost(slug: string) {
   return useQuery({
     queryKey: [api.blog.get.path, slug, lang, "registry-v1"],
     queryFn: async () => {
+      const fed = (await feedEntries()).find((p) => p.slug === slug);
+      if (fed) return fed;
       const local = registryEntries().find((p) => p.slug === slug);
       if (local) return local;
       const url = buildUrl(api.blog.get.path, { slug }) + `?lang=${lang}`;

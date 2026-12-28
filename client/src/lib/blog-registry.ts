@@ -57,35 +57,61 @@ function bodyParagraphs(body: RegistryPost["body"]): string[] {
   return [];
 }
 
+/* Normaliza um post do registro OU do alimentador (mesmo formato).
+   Post inválido retorna null sozinho — nunca derruba os vizinhos. */
+export function normalizeRegistryPost(p: RegistryPost, i: number): BlogEntry | null {
+  try {
+    if (!p?.slug || !p?.title || !/^\d{4}-\d{2}-\d{2}$/.test(p.date || "")) return null;
+    if (p.date < BLOG_HISTORY_START) return null;
+    const createdAt = new Date(`${p.date}T12:00:00`);
+    if (Number.isNaN(createdAt.getTime())) return null;
+    return {
+      id: -1000 - i,
+      title: p.title,
+      slug: p.slug,
+      content: bodyParagraphs(p.body).map((para) => `<p>${escapeHtml(para)}</p>`).join("\n"),
+      excerpt: p.excerpt || null,
+      coverImage: p.image || null,
+      language: "pt",
+      isPublished: true,
+      createdAt,
+      category: p.category || "artigo",
+      sourceUrl: p.sourceUrl,
+      sourceLabel: p.sourceLabel,
+      priceVerifiedAt: p.priceVerifiedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function registryEntries(): BlogEntry[] {
   const posts = ((registry as { posts: RegistryPost[] }).posts || []) as RegistryPost[];
-  const entries: BlogEntry[] = [];
-  posts.forEach((p, i) => {
-    try {
-      if (!p?.slug || !p?.title || !/^\d{4}-\d{2}-\d{2}$/.test(p.date || "")) return;
-      if (p.date < BLOG_HISTORY_START) return;
-      const createdAt = new Date(`${p.date}T12:00:00`);
-      if (Number.isNaN(createdAt.getTime())) return;
-      entries.push({
-        id: -1000 - i,
-        title: p.title,
-        slug: p.slug,
-        content: bodyParagraphs(p.body).map((para) => `<p>${escapeHtml(para)}</p>`).join("\n"),
-        excerpt: p.excerpt || null,
-        coverImage: p.image || null,
-        language: "pt",
-        isPublished: true,
-        createdAt,
-        category: p.category || "artigo",
-        sourceUrl: p.sourceUrl,
-        sourceLabel: p.sourceLabel,
-        priceVerifiedAt: p.priceVerifiedAt,
-      });
-    } catch {
-      /* post quebrado não derruba a listagem */
-    }
-  });
-  return entries;
+  return posts
+    .map((p, i) => normalizeRegistryPost(p, i))
+    .filter((e): e is BlogEntry => !!e);
+}
+
+/* Alimentador do blog (28/dez/2026): posts alimentados sem deploy,
+   lidos de /api/blog-feed (cache curto). Foto alimentada é servida
+   pelo próprio alimentador. Falha/vazio = [] e o registro segura. */
+export async function feedEntries(): Promise<BlogEntry[]> {
+  try {
+    const res = await fetch("/api/blog-feed");
+    if (!res.ok) return [];
+    const data = await res.json();
+    const posts = Array.isArray(data?.posts) ? data.posts : [];
+    return posts
+      .map((p: any, i: number) =>
+        normalizeRegistryPost(
+          { ...p, image: p?.hasImage ? `/api/blog-feed/image/${p.slug}` : p?.image },
+          5000 + i,
+        ),
+      )
+      .filter((e: BlogEntry | null): e is BlogEntry => !!e);
+  } catch {
+    return [];
+  }
 }
 
 export function withinHistoryWindow(date: Date | null, now = new Date()): boolean {

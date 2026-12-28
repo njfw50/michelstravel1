@@ -35,6 +35,10 @@
     {
       "tag": "v2",
       "new_sqlite_classes": ["MichelsTravelContainerV2"]
+    },
+    {
+      "tag": "v3-blog-feed",
+      "new_sqlite_classes": ["BlogFeed"]
     }
   ],
   // CAUSA RAIZ 27/dez/2026: a imagem do preview estava FIXADA numa
@@ -70,6 +74,10 @@
         {
           "name": "MICHELS_TRAVEL_CONTAINER",
           "class_name": "MichelsTravelContainer"
+        },
+        {
+          "name": "BLOG_FEED",
+          "class_name": "BlogFeed"
         }
       ]
     }
