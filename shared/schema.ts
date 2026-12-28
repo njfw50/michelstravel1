@@ -211,7 +211,12 @@ export const seniorAlerts = pgTable("senior_alerts", {
 export const cruiseRequests = pgTable("cruise_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
   protocol: text("protocol").notNull().unique(), // MT-CRZ-XXXXXX
-  status: text("status").default("queued").notNull(), // queued, searching, quoted, closed
+  status: text("status").default("queued").notNull(), // queued, called, in_service, quoted, expired (legado: searching, closed)
+  ticketToken: text("ticket_token"),
+  calledAt: timestamp("called_at"),
+  quotedAt: timestamp("quoted_at"),
+  quote: jsonb("quote"),
+  emailStatus: text("email_status"), // sent, failed, pending — fail-closed honesto
   region: text("region").notNull(),
   departurePort: text("departure_port"),
   month: text("month"), // YYYY-MM

@@ -238,7 +238,8 @@ export function registerRoutes(app: Express) {
     const protocol = `MT-CRZ-${code}`;
     let record;
     try {
-      record = await storage.createCruiseRequest({ protocol, status: "queued", ...data });
+      const ticketToken = nanoid(32);
+      record = await storage.createCruiseRequest({ protocol, status: "queued", ticketToken, ...data });
     } catch (err) {
       console.error("[CRUISE-REQUEST] persist failed", err);
       return res.status(500).json({ error: "Falha ao registrar o pedido" });
@@ -259,13 +260,78 @@ export function registerRoutes(app: Express) {
     } catch (err) {
       console.warn("[CRUISE-REQUEST] email failed (pedido persistido)", err);
     }
-    return res.status(201).json({ protocol, status: "queued" });
+    const ctx = await storage.cruiseTicketContext(protocol).catch(() => ({ position: 1, nowCalling: null }));
+    return res.status(201).json({ protocol, status: "queued", ticketToken: (record as any).ticketToken, position: ctx.position, nowCalling: ctx.nowCalling });
   });
 
   app.get('/api/admin/cruise-requests', requireAdmin, async (req, res) => {
     const status = typeof req.query.status === "string" ? req.query.status : undefined;
     const items = await storage.listCruiseRequests(status);
     return res.json({ items });
+  });
+
+  // === TICKET DMV CRUZEIRO (presidente 27/dez/2026 23:09) ===
+  // Cliente acompanha por protocolo+token: posição, painel "agora
+  // chamando", temporizador desde calledAt, cotação verificada no ticket.
+  // Equipe chama e entrega cotação (só preço verificado, nunca inventado).
+  const publicTicket = async (r: any) => {
+    const ctx = await storage.cruiseTicketContext(r.protocol);
+    return { protocol: r.protocol, status: r.status, position: ctx.position, nowCalling: ctx.nowCalling,
+      createdAt: r.createdAt, calledAt: r.calledAt ?? null, quotedAt: r.quotedAt ?? null,
+      quote: r.quote ?? null, emailStatus: r.emailStatus ?? null, region: r.region };
+  };
+  app.get('/api/cruise-ticket/:protocol', async (req, res) => {
+    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    if (!r || !r.ticketToken || token !== r.ticketToken) return res.status(404).json({ error: "Ticket não encontrado" });
+    return res.json(await publicTicket(r));
+  });
+  app.post('/api/admin/cruise-requests/:protocol/call', requireAdmin, async (req, res) => {
+    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
+    if (!r) return res.status(404).json({ error: "Pedido não encontrado" });
+    const updated = await storage.updateCruiseRequest(r.protocol, { status: "called", calledAt: new Date() } as any);
+    return res.json(await publicTicket(updated));
+  });
+  app.post('/api/admin/cruise-requests/:protocol/start', requireAdmin, async (req, res) => {
+    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
+    if (!r) return res.status(404).json({ error: "Pedido não encontrado" });
+    const updated = await storage.updateCruiseRequest(r.protocol, { status: "in_service", calledAt: r.calledAt ?? new Date() } as any);
+    return res.json(await publicTicket(updated));
+  });
+  app.post('/api/admin/cruise-requests/:protocol/expire', requireAdmin, async (req, res) => {
+    const updated = await storage.updateCruiseRequest(String(req.params.protocol), { status: "expired" } as any);
+    if (!updated) return res.status(404).json({ error: "Pedido não encontrado" });
+    return res.json(await publicTicket(updated));
+  });
+  const cruiseQuoteSchema = z.object({
+    tiers: z.array(z.object({
+      name: z.string().min(1).max(80),
+      pricePerPerson: z.number().positive(),
+      total: z.number().positive(),
+      details: z.string().max(2000).default(""),
+    })).min(1).max(6),
+    validUntil: z.string().max(40).default(""),
+    notes: z.string().max(2000).default(""),
+    verifiedSource: z.string().min(1).max(80), // ex.: cbagenttools/TAAP — preço verificado no dia
+  });
+  app.post('/api/admin/cruise-requests/:protocol/quote', requireAdmin, async (req, res) => {
+    const parsed = cruiseQuoteSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Cotação inválida (tiers, preços e fonte verificada são obrigatórios)" });
+    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
+    if (!r) return res.status(404).json({ error: "Pedido não encontrado" });
+    const quote = { ...parsed.data, quotedAt: new Date().toISOString() };
+    let emailStatus = "pending";
+    try {
+      const lines = parsed.data.tiers.map((t) => `- ${t.name}: US$ ${t.pricePerPerson.toFixed(2)} por pessoa (total US$ ${t.total.toFixed(2)})${t.details ? ` — ${t.details}` : ""}`).join("\n");
+      const sent = await sendPlainEmail({
+        to: r.email,
+        subject: `Michel's Travel — sua cotação de cruzeiro (${r.protocol})`,
+        text: `Olá, ${r.name}! Sua cotação de cruzeiro (${r.protocol}), preços verificados:\n${lines}\n${parsed.data.validUntil ? `Validade: ${parsed.data.validUntil}.\n` : ""}${parsed.data.notes}\nFechamento e pagamento com a Michel's Travel: WhatsApp (862) 350-1161.`,
+      });
+      emailStatus = sent ? "sent" : "failed";
+    } catch { emailStatus = "failed"; }
+    const updated = await storage.updateCruiseRequest(r.protocol, { status: "quoted", quotedAt: new Date(), quote, emailStatus } as any);
+    return res.json(await publicTicket(updated));
   });
 
   // === FLIGHT ROUTES ===
