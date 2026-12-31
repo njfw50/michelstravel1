@@ -211,12 +211,7 @@ export const seniorAlerts = pgTable("senior_alerts", {
 export const cruiseRequests = pgTable("cruise_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
   protocol: text("protocol").notNull().unique(), // MT-CRZ-XXXXXX
-  status: text("status").default("queued").notNull(), // queued, called, in_service, quoted, expired (legado: searching, closed)
-  ticketToken: text("ticket_token"),
-  calledAt: timestamp("called_at"),
-  quotedAt: timestamp("quoted_at"),
-  quote: jsonb("quote"),
-  emailStatus: text("email_status"), // sent, failed, pending — fail-closed honesto
+  status: text("status").default("queued").notNull(), // queued, searching, quoted, closed
   region: text("region").notNull(),
   departurePort: text("departure_port"),
   month: text("month"), // YYYY-MM
@@ -420,6 +415,10 @@ export interface FlightSearchParams {
   adults?: string;
   children?: string;
   infants?: string;
+  /* Idades na data da viagem, uma por criança (2–11) / bebê (0–1):
+     contagem sem idade não passa na busca (fail-closed). */
+  childAges?: number[];
+  infantAges?: number[];
   cabinClass?: string;
   tripType?: string;
   nonStop?: boolean;
@@ -474,8 +473,10 @@ export interface FlightPassengerInfo {
 
 export interface FlightOffer {
   id: string;
-  provider?: "duffel" | "nuitee";
-  providerOfferId?: string;
+  /* White-label: cliente nunca vê fornecedor. checkoutMode diz como
+     paga/emite; offerRef é a referência opaca da oferta escolhida. */
+  checkoutMode?: "direct";
+  offerRef?: string;
   airline: string;
   flightNumber: string;
   departureTime: string;

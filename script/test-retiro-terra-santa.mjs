@@ -38,7 +38,7 @@ const lisboaNights = Math.round((Date.parse(lisboa.dates.end) - Date.parse(lisbo
 check("Lisboa 5-12/jan = 7 noites calculadas (campo fixo dizia 6)", lisboaNights === 7);
 check("sem estrela/nota sem hotel nomeado", read("client/src/components/PackageCard.tsx").includes("hasNamedHotel(pkg)"));
 check("hotel do Retiro sem estrela/nota no JSON", retiro?.hotel?.stars === 0 && retiro?.hotel?.rating === 0);
-check("coluna /pacotes unica e larga", read("client/src/pages/Packages.tsx").includes("lg:max-w-[980px]"));
+check("pacotes em breve sem preco (ordem 30/dez)", read("client/src/pages/Packages.tsx").includes("comingSoon.packagesTitle") && !read("client/src/pages/Packages.tsx").includes("PackageCard"));
 check("FAQ sem credenciais TAAP", !read("server/services/miaKnowledge.ts").includes("credenciais"));
 check("Retiro sem manifesto = preco a reconfirmar", retiro?.manifest === null);
 

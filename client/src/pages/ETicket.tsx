@@ -162,7 +162,7 @@ export default function ETicket() {
 
   const fd = booking.flightData || {};
   const slices = Array.isArray(fd.slices) ? fd.slices : [];
-  const pnr = booking.duffelBookingReference || null;
+  const pnr = (booking as any).bookingReference || booking.duffelBookingReference || null;
   const ticketNumbers = realTicketNumbers(booking.ticketNumber);
   const passengerNames = (Array.isArray(booking.passengerDetails) ? booking.passengerDetails : [])
     .map((p: any) => `${p.givenName || ""} ${p.familyName || ""}`.trim())

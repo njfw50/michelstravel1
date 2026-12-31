@@ -12,6 +12,19 @@ export function isMissingAssetPath(pathOnly: string): boolean {
   return pathOnly === "/assets" || pathOnly.startsWith("/assets/") || FILE_EXT.test(pathOnly);
 }
 
+export const SPA_ROUTE_SET = new Set([
+    "/", "/voos", "/easy", "/senior", "/senior-assistance", "/mia", "/search", "/about",
+    "/agencia-de-viagens-ironbound-newark",
+    "/passagens-para-o-brasil-saindo-de-newark", "/blog", "/pacotes",
+    "/hoteis", "/experiencias", "/universal", "/cruzeiros", "/destinos", "/seguranca",
+    "/my-trips", "/help", "/terms", "/privacy", "/termos",
+    "/privacidade", "/messages", "/profile", "/travel-guide",
+    "/insurance", "/toolbox", "/visa-support", "/vip-services",
+    "/assistance", "/checkout/success", "/checkout/cancel",
+    "/admin", "/admin/live-chat", "/admin-app",
+    "/apps/michels-travel", "/apps/michels-travel-senior",
+  ]);
+
 export function serveStatic(app: Express) {
   const distPath = path.resolve(__dirname, "public");
   if (!fs.existsSync(distPath)) {
@@ -41,18 +54,7 @@ export function serveStatic(app: Express) {
   // Rota inexistente: 404 real (auditoria 15/dez/2026), servindo o
   // mesmo HTML para a SPA mostrar a página NotFound. Só caminhos fora
   // das rotas registradas em client/src/App.tsx (+ /apps/* do SEO).
-  const SPA_ROUTES = new Set([
-    "/", "/easy", "/senior", "/senior-assistance", "/mia", "/search", "/about",
-    "/agencia-de-viagens-ironbound-newark",
-    "/passagens-para-o-brasil-saindo-de-newark", "/blog", "/pacotes",
-    "/hoteis", "/experiencias", "/universal", "/cruzeiros", "/destinos", "/seguranca",
-    "/my-trips", "/help", "/terms", "/privacy", "/termos",
-    "/privacidade", "/messages", "/profile", "/travel-guide",
-    "/insurance", "/toolbox", "/visa-support", "/vip-services",
-    "/assistance", "/checkout/success", "/checkout/cancel",
-    "/admin", "/admin/live-chat", "/admin-app",
-    "/apps/michels-travel", "/apps/michels-travel-senior",
-  ]);
+  const SPA_ROUTES = SPA_ROUTE_SET;
   const SPA_PREFIXES = ["/book/", "/blog/", "/eticket/", "/recibo/", "/live/"];
   app.use("/{*path}", (req, res) => {
     const rawPath = (req.originalUrl || req.path).split("?")[0];

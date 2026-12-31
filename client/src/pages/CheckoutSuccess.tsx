@@ -15,6 +15,7 @@ import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import {
   CheckCircle,
@@ -39,6 +40,8 @@ import {
   Globe,
   Shield,
   Receipt,
+  Loader2,
+  ShieldCheck,
 } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import {
@@ -280,6 +283,33 @@ function realTicketNumbers(raw: unknown): string[] {
     .filter((x) => /^\d{10,}$/.test(x.replace(/[\s-]/g, "")));
 }
 
+/* Tela final em modo teste (Marcos #1, 30/dez/2026): simulação concluída,
+   sem localizador, sem QR, sem "confirmado", sem bilhete emitido, sem
+   código MT, sem imprimir/recibo/e-ticket. Substitui a confirmação toda. */
+function SimulationCompleteScreen({ t, onHome }: { t: (k: string) => string; onHome: () => void }) {
+  return (
+    <div className="mt-journey min-h-screen flex items-center justify-center p-4" data-testid="screen-simulation-complete">
+      <Card className="w-full max-w-xl bg-[#0a1f4d] border-amber-400/50 shadow-2xl rounded-[5px]">
+        <CardContent className="pt-10 pb-10 px-6 sm:px-10 flex flex-col items-center text-center space-y-5">
+          <img src="/logo-3d-2027.png" alt="Michel's Travel" className="h-20 w-20 object-contain" />
+          {/* Banner completo já vem fixo no topo (App, telas de voo). */}
+          <ShieldCheck className="h-10 w-10 text-amber-400" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-white" data-testid="text-simulation-complete">
+            {t("site.test_mode_simulation_title")}
+          </h1>
+          <p className="text-[#dbe7ff] text-base leading-relaxed" data-testid="text-simulation-body">
+            {t("site.test_mode_simulation_body")}
+          </p>
+          <Button onClick={onHome} className="rounded-[5px] px-8 py-6 text-base font-bold" data-testid="button-simulation-home">
+            <Home className="mr-2 h-5 w-5" />
+            {t("confirm.back_home") || "Back to Home"}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function CheckoutSuccess() {
   const [_, setLocation] = useLocation();
   const { t, language } = useI18n();
@@ -312,6 +342,13 @@ export default function CheckoutSuccess() {
     : undefined;
 
   const { data: booking, isLoading, error, refetch } = useBooking(bookingId, proof);
+  const { data: testModeData, isLoading: testModeLoading } = useQuery<{ testMode: boolean }>({
+    queryKey: ["/api/test-mode"],
+  });
+  /* Modo da reserva manda (voo de teste continua simulação mesmo se o
+     site virar produção depois); sem flag na reserva, vale o modo atual. */
+  const bookingTestFlag = (booking?.flightData as any)?.testMode ?? (booking?.flightData as any)?._testMode;
+  const isTestBooking = typeof bookingTestFlag === "boolean" ? bookingTestFlag : !!testModeData?.testMode;
   const emailSentRef = useRef(false);
   const verifiedRef = useRef(false);
 
@@ -322,6 +359,9 @@ export default function CheckoutSuccess() {
 
   useEffect(() => {
     if (booking && bookingId && !verifiedRef.current) {
+      /* Simulação não verifica pagamento nem envia e-mail de confirmação. */
+      const flag = (booking.flightData as any)?.testMode ?? (booking.flightData as any)?._testMode;
+      if (flag === true || (typeof flag !== "boolean" && (testModeLoading || testModeData?.testMode))) return;
       verifiedRef.current = true;
 
       if (booking.status === 'confirmed') {
@@ -378,11 +418,48 @@ export default function CheckoutSuccess() {
               }
             });
         };
-        verify();
+        // Retorno do redirect (3DS) ou aba fechada após pagar: reserva
+        // direta pendente dispara o book (dono conferido no servidor,
+        // idempotente) ANTES do verify — verify sozinho nunca emite o
+        // direto. Book ok: relê a reserva e pede o e-mail; book falhou
+        // ou não é direta: segue o verify normal.
+        const recoverDirectThenVerify = async () => {
+          const isDirectPending =
+            (booking as any).checkoutMode === "direct" &&
+            booking.bookingType === "flight" &&
+            booking.status === "pending";
+          if (isDirectPending) {
+            try {
+              const r = await fetch("/api/flights/direct/book", {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ bookingId }),
+              });
+              if (cancelled) return;
+              if (r.ok) {
+                refetch();
+                if (!emailSentRef.current) {
+                  emailSentRef.current = true;
+                  fetch(`/api/bookings/${bookingId}/send-confirmation`, {
+                    method: "POST",
+                    credentials: "include",
+                    headers: proofBody ? { "Content-Type": "application/json" } : undefined,
+                    body: proofBody ? JSON.stringify(proofBody) : undefined,
+                  }).catch(() => {});
+                }
+                return;
+              }
+            } catch { /* cai no verify abaixo */ }
+            if (cancelled) return;
+          }
+          verify();
+        };
+        recoverDirectThenVerify();
         return () => { cancelled = true; };
       }
     }
-  }, [booking, bookingId, refetch]);
+  }, [booking, bookingId, refetch, testModeData?.testMode, testModeLoading]);
 
   const handleCopyRef = () => {
     if (booking?.referenceCode) {
@@ -417,6 +494,20 @@ export default function CheckoutSuccess() {
             </Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (booking && isTestBooking) {
+    return <SimulationCompleteScreen t={t} onHome={() => setLocation("/")} />;
+  }
+
+  /* Em teste (ou modo ainda carregando) nunca mostrar passos de emissão. */
+  if ((testModeData?.testMode || testModeLoading) &&
+      (isLoading || !booking || (typeof bookingTestFlag !== "boolean" && testModeLoading))) {
+    return (
+      <div className="mt-journey min-h-screen flex items-center justify-center p-4" data-testid="loading-checkout">
+        <Loader2 className="h-10 w-10 animate-spin text-amber-400" />
       </div>
     );
   }
@@ -473,7 +564,7 @@ export default function CheckoutSuccess() {
     : booking.status === "completed" ? L.status_completed
     : booking.status === "cancelled" || booking.status === "canceled" ? L.status_cancelled
     : booking.status === "refunded" ? L.status_refunded : L.status_pending;
-  const pnr = booking.duffelBookingReference || null;
+  const pnr = (booking as any).bookingReference || booking.duffelBookingReference || null;
   const ticketNumbers = realTicketNumbers(booking.ticketNumber);
   const baggages: any[] = flight?.passengers?.[0]?.baggages || slices[0]?.baggages || [];
   const checkedQty = baggages.filter((b) => b.type === "checked").reduce((n, b) => n + (b.quantity || 0), 0);
@@ -619,8 +710,8 @@ export default function CheckoutSuccess() {
                   (presidente 21/dez/2026 09:09), nunca texto fixo. */}
               <p className="text-base font-semibold text-gray-900" data-testid="text-mia-confirm-status">
                 {t(
-                  miaBookingTextKey("confirm.mia_intro", miaBookingState(booking), booking.duffelBookingReference),
-                  booking.duffelBookingReference ? { locator: booking.duffelBookingReference } : undefined,
+                  miaBookingTextKey("confirm.mia_intro", miaBookingState(booking), pnr),
+                  pnr ? { locator: pnr } : undefined,
                 )}
               </p>
               {miaEmail === "idle" && (

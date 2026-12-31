@@ -7,7 +7,7 @@
 // Textos finais: Marcos. Design final: Léo. Formulário funcional não espera os dois.
 // Mobile primeiro, border-radius 5px, cartões de opção (padrão flashcard/Sênior).
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,166 +22,6 @@ const L = {
   es: { title: "Buscar mi crucero", intro: "Cuéntanos qué buscas. Buscamos personalmente en las navieras y devolvemos la cotización con precios verificados — sin compromiso y sin pagar nada ahora.", region: "¿Hacia dónde quieres navegar?", month: "Mes del viaje", exactDate: "Fecha exacta (si ya la sabes)", port: "Puerto de embarque preferido", portPh: "Ej.: Miami, Nueva York…", nights: "¿Cuántas noches?", adults: "Adultos", kids: "Niños (edades)", kidsPh: "Ej.: 7, 12 — déjalo vacío si no hay", cabin: "Tipo de cabina", budget: "Presupuesto por persona", name: "Tu nombre *", email: "Tu correo *", phone: "WhatsApp (opcional)", notes: "¿Algo más que debamos saber?", notesPh: "Naviera preferida, ocasión especial, accesibilidad…", submit: "Pedir cotización del crucero", sending: "Enviando…", fine: "Al enviar, recibes un protocolo y la cotización verificada por correo. Precio final solo tras verificar disponibilidad; cierre con Michel's Travel.", doneTitle: "¡Pedido recibido!", doneA: "Tu protocolo es", doneB: "Nuestro equipo buscará las mejores opciones de crucero para tu perfil y enviará la cotización con precios verificados y fecha de validez a", doneC: "Ningún precio se promete antes de esa verificación — y no pagas nada ahora.", error: "No pudimos enviarlo ahora. Inténtalo de nuevo en unos instantes o háblanos por WhatsApp (862) 350-1161.", regions: { caribe: "Caribe", mediterraneo: "Mediterráneo", "europa-norte": "Europa del Norte", "america-do-sul": "América del Sur", alaska: "Alaska", outra: "Otra / aún no lo sé" }, cabins: { interna: "Interior", externa: "Exterior (ventana)", varanda: "Balcón", suite: "Suite", qualquer: "Cualquiera" }, budgets: { "ate-1000": "Hasta US$ 1.000 / persona", "1000-2000": "US$ 1.000–2.000 / persona", "2000-3500": "US$ 2.000–3.500 / persona", "3500-mais": "Más de US$ 3.500 / persona", aberto: "Abierto a sugerencias" } },
 } as const;
 type Lang = keyof typeof L;
-
-
-// Ticket DMV (presidente 27/dez/2026): número grande, posição, painel
-// "agora chamando", temporizador de segundos, cotação no mesmo ticket.
-const TK = {
-  pt: { your: "Seu ticket", now: "AGORA CHAMANDO", wait: "Aguardando na fila", pos: "Sua posição", called: "VOCÊ FOI CHAMADO!", inService: "Atendimento em andamento", timer: "Tempo de atendimento", waitingFor: "Tempo de espera", quoted: "Cotação pronta", per: "por pessoa", total: "total", valid: "Validade", emailSent: "Cotação também enviada por e-mail.", emailPending: "E-mail a confirmar — sua cotação está aqui no ticket.", expired: "Ticket encerrado. Fale com a gente no WhatsApp (862) 350-1161.", keep: "Painel ao vivo — atualiza sozinho, sem recarregar a página.", recent: "Últimos chamados", next: "Próximos na fila", soundOn: "Ativar som de chamada", soundOff: "Som de chamada ligado", nobody: "—", ahead: "na sua frente", live: "AO VIVO" },
-  en: { your: "Your ticket", now: "NOW CALLING", wait: "Waiting in line", pos: "Your position", called: "YOU HAVE BEEN CALLED!", inService: "Service in progress", timer: "Service time", waitingFor: "Wait time", quoted: "Quote ready", per: "per person", total: "total", valid: "Valid until", emailSent: "Quote also sent by email.", emailPending: "Email to be confirmed — your quote is here on the ticket.", expired: "Ticket closed. Reach us on WhatsApp (862) 350-1161.", keep: "Live board — updates itself, no page refresh needed.", recent: "Recently called", next: "Next in line", soundOn: "Enable call sound", soundOff: "Call sound on", nobody: "—", ahead: "ahead of you", live: "LIVE" },
-  es: { your: "Tu ticket", now: "LLAMANDO AHORA", wait: "Esperando en la fila", pos: "Tu posición", called: "¡TE LLAMARON!", inService: "Atención en curso", timer: "Tiempo de atención", waitingFor: "Tiempo de espera", quoted: "Cotización lista", per: "por persona", total: "total", valid: "Validez", emailSent: "Cotización también enviada por correo.", emailPending: "Correo por confirmar — tu cotización está aquí en el ticket.", expired: "Ticket cerrado. Háblanos por WhatsApp (862) 350-1161.", keep: "Panel en vivo — se actualiza solo, sin recargar la página.", recent: "Últimos llamados", next: "Próximos en la fila", soundOn: "Activar sonido de llamada", soundOff: "Sonido de llamada activo", nobody: "—", ahead: "delante de ti", live: "EN VIVO" },
-} as const;
-
-type TicketState = { protocol: string; status: string; position: number | null; nowCalling: string | null; recentCalled?: string[]; nextInQueue?: string[]; queueLength?: number; createdAt?: string | null; calledAt: string | null; quotedAt: string | null; quote: any; emailStatus: string | null };
-
-function ding() {
-  try {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    [880, 1174.66].forEach((f, i) => {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.type = "sine"; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.22);
-      g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + i * 0.22 + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.22 + 0.6);
-      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + i * 0.22); o.stop(ctx.currentTime + i * 0.22 + 0.65);
-    });
-  } catch {}
-}
-
-function CruiseTicket({ protocol, token, lang }: { protocol: string; token: string; lang: Lang }) {
-  const k = TK[lang];
-  const [ticket, setTicket] = useState<TicketState | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const [sound, setSound] = useState(false);
-  const [flash, setFlash] = useState(0);
-  const prev = useRef<{ status: string; nowCalling: string | null }>({ status: "queued", nowCalling: null });
-  const soundRef = useRef(false);
-  useEffect(() => { soundRef.current = sound; }, [sound]);
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const r = await fetch(`/api/cruise-ticket/${encodeURIComponent(protocol)}?token=${encodeURIComponent(token)}`, { cache: "no-store" });
-        if (!r.ok || !alive) return;
-        const data: TicketState = await r.json();
-        const p = prev.current;
-        const justCalled = (data.status === "called" || data.status === "in_service") && p.status === "queued";
-        const boardChanged = data.nowCalling !== p.nowCalling && !!data.nowCalling;
-        if (justCalled || boardChanged) {
-          setFlash((f) => f + 1);
-          if (justCalled) { try { navigator.vibrate?.([300, 120, 300, 120, 500]); } catch {} }
-          if (soundRef.current) ding();
-        }
-        prev.current = { status: data.status, nowCalling: data.nowCalling };
-        setTicket(data);
-      } catch {}
-    };
-    load();
-    const poll = setInterval(load, 2500);
-    const tick = setInterval(() => setNow(Date.now()), 250);
-    return () => { alive = false; clearInterval(poll); clearInterval(tick); };
-  }, [protocol, token]);
-  const status = ticket?.status ?? "queued";
-  const called = status === "called" || status === "in_service";
-  const mine = called || status === "quoted";
-  const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
-  const elapsed = ticket?.calledAt ? Math.max(0, Math.floor(((ticket.quotedAt ? new Date(ticket.quotedAt).getTime() : now) - new Date(ticket.calledAt).getTime()) / 1000)) : 0;
-  const waited = ticket?.createdAt ? Math.max(0, Math.floor(((ticket.calledAt ? new Date(ticket.calledAt).getTime() : now) - new Date(ticket.createdAt).getTime()) / 1000)) : 0;
-  const recent = (ticket?.recentCalled ?? []).filter((x) => x !== ticket?.nowCalling).slice(0, 4);
-  const next = (ticket?.nextInQueue ?? []).slice(0, 5);
-  return (
-    <div className="mt-6 text-left" aria-live="polite">
-      <style>{`
-        @keyframes dmvFlash{0%,100%{background:#0b1e3a}50%{background:#b45309}}
-        @keyframes dmvPop{0%{transform:scale(1)}30%{transform:scale(1.08)}100%{transform:scale(1)}}
-        @keyframes dmvSlide{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-        @keyframes dmvPulse{0%,100%{opacity:1}50%{opacity:.25}}
-        .dmv-flash{animation:dmvFlash .55s ease-in-out 6}
-        .dmv-pop{animation:dmvPop .6s ease-in-out 3}
-        .dmv-slide{animation:dmvSlide .55s ease-out both}
-        .dmv-live{animation:dmvPulse 1.2s ease-in-out infinite}
-        @media (prefers-reduced-motion: reduce){.dmv-flash,.dmv-pop,.dmv-slide,.dmv-live{animation:none}}
-      `}</style>
-      <div key={flash} className={`grid md:grid-cols-2 overflow-hidden rounded-[5px] border-4 ${mine ? "border-emerald-500" : "border-slate-950"}`}>
-        {/* PAINEL DMV */}
-        <section className={`p-5 sm:p-7 text-white ${flash ? "dmv-flash" : ""}`} style={{ background: "#0b1e3a" }} aria-label={k.now}>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-amber-300">{k.now}</p>
-            <span className="flex items-center gap-2 text-xs font-black tracking-widest text-emerald-300"><span className="dmv-live inline-block h-3 w-3 rounded-full bg-emerald-400" />{k.live}</span>
-          </div>
-          <p key={ticket?.nowCalling ?? "none"} className="dmv-pop mt-3 break-all font-display text-5xl sm:text-6xl lg:text-7xl font-black leading-none tracking-tight text-white">
-            {ticket?.nowCalling ?? k.nobody}
-          </p>
-          {recent.length > 0 && (
-            <div className="mt-6">
-              <p className="text-xs font-black uppercase tracking-widest text-slate-300">{k.recent}</p>
-              <ul className="mt-2 space-y-1">
-                {recent.map((x) => <li key={x} className="font-mono text-lg sm:text-xl font-bold text-slate-200">{x}</li>)}
-              </ul>
-            </div>
-          )}
-          {next.length > 0 && (
-            <div className="mt-5 border-t border-white/25 pt-4">
-              <p className="text-xs font-black uppercase tracking-widest text-slate-300">{k.next}</p>
-              <ol className="mt-2 space-y-1">
-                {next.map((x, i) => (
-                  <li key={x} className={`font-mono text-lg sm:text-xl font-bold ${x === protocol ? "text-amber-300" : "text-slate-200"}`}>{i + 1}. {x}{x === protocol ? " ←" : ""}</li>
-                ))}
-              </ol>
-            </div>
-          )}
-        </section>
-        {/* SEU TICKET */}
-        <section className={`p-5 sm:p-7 ${mine ? "bg-emerald-50" : "bg-amber-50"}`} aria-label={k.your}>
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-slate-700">{k.your}</p>
-          <p className="mt-2 break-all font-display text-5xl sm:text-6xl font-black leading-none tracking-tight text-slate-950">{protocol}</p>
-          {status === "queued" && (
-            <>
-              <p className="mt-4 text-xl font-black text-slate-900">{k.wait}</p>
-              {ticket?.position != null && <p className="mt-1 text-lg font-bold text-slate-800">{k.pos}: <span className="text-3xl font-black">{ticket.position}</span>{ticket.position > 1 ? ` · ${ticket.position - 1} ${k.ahead}` : ""}</p>}
-              <p className="mt-3 font-mono text-3xl font-black tabular-nums text-slate-950">{k.waitingFor}: {fmt(waited)}</p>
-            </>
-          )}
-          {called && (
-            <>
-              <p className="dmv-pop mt-4 text-2xl sm:text-3xl font-black text-emerald-800">{k.called}</p>
-              <p className="text-lg font-bold text-emerald-900">{k.inService}</p>
-              <p className="mt-3 font-mono text-5xl font-black tabular-nums text-slate-950">{fmt(elapsed)}</p>
-              <p className="text-sm font-bold uppercase tracking-widest text-slate-700">{k.timer}</p>
-            </>
-          )}
-          {status === "quoted" && ticket?.calledAt && (
-            <p className="mt-4 font-mono text-3xl font-black tabular-nums text-slate-950">{k.timer}: {fmt(elapsed)}</p>
-          )}
-          {status === "expired" && <p className="mt-4 font-semibold text-slate-800">{k.expired}</p>}
-          <button type="button" onClick={() => { setSound(true); ding(); }} aria-pressed={sound}
-            className="mt-5 min-h-12 rounded-[5px] bg-slate-950 px-5 py-3 text-sm font-black uppercase tracking-widest text-white hover:bg-slate-800">
-            {sound ? `🔔 ${k.soundOff}` : `🔕 ${k.soundOn}`}
-          </button>
-          <p className="mt-3 text-xs font-semibold text-slate-600">{k.keep}</p>
-        </section>
-      </div>
-      {status === "quoted" && ticket?.quote?.tiers && (
-        <div className="dmv-slide mt-4 rounded-[5px] border-2 border-emerald-600 bg-white p-5 sm:p-7">
-          <h4 className="mb-3 font-display text-2xl font-black text-slate-950">{k.quoted}</h4>
-          <ul className="space-y-3">
-            {ticket.quote.tiers.map((tier: any, i: number) => (
-              <li key={i} className="dmv-slide border-b border-slate-200 pb-3 last:border-0" style={{ animationDelay: `${i * 120}ms` }}>
-                <p className="text-lg font-black text-slate-950">{tier.name} — US$ {Number(tier.pricePerPerson).toFixed(2)} {k.per} · US$ {Number(tier.total).toFixed(2)} {k.total}</p>
-                {tier.details && <p className="text-slate-700">{tier.details}</p>}
-              </li>
-            ))}
-          </ul>
-          {ticket.quote.validUntil && <p className="mt-2 text-slate-700">{k.valid}: {ticket.quote.validUntil}</p>}
-          {ticket.quote.notes && <p className="text-slate-700">{ticket.quote.notes}</p>}
-          <p className="mt-2 font-semibold text-slate-800">{ticket.emailStatus === "sent" ? k.emailSent : k.emailPending}</p>
-        </div>
-      )}
-    </div>
-  );
-}
 
 const REGIONS = ["caribe", "mediterraneo", "europa-norte", "america-do-sul", "alaska", "outra"] as const;
 
@@ -280,7 +120,6 @@ export default function CruiseSearchForm() {
   });
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [protocol, setProtocol] = useState<string>("");
-  const [ticketToken, setTicketToken] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -315,7 +154,6 @@ export default function CruiseSearchForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.protocol) throw new Error(data?.error || "Falha ao enviar");
       setProtocol(data.protocol);
-      setTicketToken(data.ticketToken ?? "");
       setStatus("done");
     } catch {
       setStatus("error");
@@ -328,7 +166,7 @@ export default function CruiseSearchForm() {
   if (status === "done") {
     return (
       <Card className="bg-white text-slate-900 rounded-[5px]">
-        <CardContent className="pt-8 pb-8 text-center px-3 sm:px-6">
+        <CardContent className="pt-8 pb-8 text-center">
           <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-emerald-600" />
           <h3 className="text-2xl font-display font-black tracking-tight mb-2">
             {t.doneTitle}
@@ -336,7 +174,6 @@ export default function CruiseSearchForm() {
           <p className="text-slate-700 leading-relaxed max-w-xl mx-auto">
             {t.doneA} <strong>{protocol}</strong>. {t.doneB} <strong>{form.email}</strong>. {t.doneC}
           </p>
-          {ticketToken && <CruiseTicket protocol={protocol} token={ticketToken} lang={lang} />}
         </CardContent>
       </Card>
     );

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Plane, Clock, ArrowRight, TrendingDown, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
+import { displayAirlineName } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface BoardFlight {
@@ -186,7 +187,7 @@ export function FlightBoard() {
                     </div>
                     <div>
                       <div className="text-sm font-bold text-gray-900 font-mono" data-testid={`text-flight-number-${i}`}>{flight.flightNumber}</div>
-                      <div className="text-[11px] text-gray-400 truncate max-w-[120px]">{flight.airline}</div>
+                      <div className="text-[11px] text-gray-400 truncate max-w-[120px]">{displayAirlineName(flight.airline)}</div>
                     </div>
                   </div>
 

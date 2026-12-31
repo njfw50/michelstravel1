@@ -5,7 +5,7 @@ import { format, parseISO } from "date-fns";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, displayAirlineName } from "@/lib/utils";
 import FlightBaggageHighlights from "@/components/FlightBaggageHighlights";
 
 interface FlightCardProps {
@@ -152,7 +152,7 @@ export function FlightCard({ flight, simplified = false }: FlightCardProps) {
                 )}
               </div>
               <div>
-                <h3 className="text-lg md:text-2xl font-black text-white tracking-tight leading-none mb-1.5 md:mb-3">{flight.airline}{/duffel/i.test(flight.airline || "") && (
+                <h3 className="text-lg md:text-2xl font-black text-white tracking-tight leading-none mb-1.5 md:mb-3">{displayAirlineName(flight.airline)}{/duffel/i.test(flight.airline || "") && (
                     <span className="ml-2 align-middle text-[8px] md:text-[10px] font-black uppercase tracking-widest text-amber-300 border border-amber-300/40 rounded-full px-2 py-0.5">{language === "en" ? "Test offer" : language === "es" ? "Oferta de prueba" : "Oferta de teste"}</span>
                   )}</h3>
                 <div className="flex items-center gap-2 md:gap-3">

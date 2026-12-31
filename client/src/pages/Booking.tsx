@@ -46,7 +46,7 @@ import { useVoiceGuide } from "@/hooks/use-voice-guide";
 import { Switch } from "@/components/ui/switch";
 import { Headphones } from "lucide-react";
 import { SeniorIntegrityManager } from "@/lib/senior-integrity";
-import { cn } from "@/lib/utils";
+import { cn, displayAirlineName } from "@/lib/utils";
 import { createBookingSchema, type BookingFormValues } from "@/lib/booking-schema";
 import {
   getDocumentTypeOptions,
@@ -669,7 +669,7 @@ function BookingProcessingOverlay({ step, error, actionUrl, onRetry, onCancel, t
           animate={{ opacity: 1, scale: 1 }}
           className="w-full max-w-md"
         >
-          <div className="relative overflow-hidden rounded-[5px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
+          <div className="relative overflow-hidden rounded-[40px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
             <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-red-500/10 blur-[80px]" />
             <div className="relative flex flex-col items-center text-center space-y-6">
               <div className="h-20 w-20 rounded-[28px] bg-red-500/10 flex items-center justify-center border border-red-500/20">
@@ -712,7 +712,7 @@ function BookingProcessingOverlay({ step, error, actionUrl, onRetry, onCancel, t
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md"
       >
-        <div className="relative overflow-hidden rounded-[5px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
+        <div className="relative overflow-hidden rounded-[40px] border border-white/10 bg-slate-900 p-8 shadow-2xl">
            <div className="absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-blue-500/10 blur-[80px]" />
            <div className="relative flex flex-col items-center text-center space-y-6">
             <motion.div
@@ -835,7 +835,7 @@ function FlightLoadError({ error, onRetry, onBack, t }: {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md relative z-10"
       >
-        <div className="relative overflow-hidden rounded-[5px] border border-white/10 bg-slate-900 p-10 shadow-2xl text-center space-y-8">
+        <div className="relative overflow-hidden rounded-[40px] border border-white/10 bg-slate-900 p-10 shadow-2xl text-center space-y-8">
            <div className="h-24 w-24 rounded-[32px] bg-red-500/10 flex items-center justify-center border border-red-500/20 mx-auto">
              <AlertTriangle className="h-12 w-12 text-red-500" />
            </div>
@@ -926,7 +926,7 @@ export default function Booking() {
     referenceCode: string;
     amount: number;
     currency: string;
-    provider?: string; publishableKey?: string; prebookId?: string; transactionId?: string;
+    checkoutMode?: "direct"; publishableKey?: string;
   } | null>(null);
 
   const [processingStep, setProcessingStep] = useState<"validating" | "creating" | "preparing" | "done" | "error" | null>(null);
@@ -1159,82 +1159,21 @@ export default function Booking() {
   const fetchFlight = useCallback(async (flightId: string) => {
     setFlightLoading(true);
     setFlightError(null);
-    let attempts = 0;
-    const maxAttempts = 3;
-
-    while (attempts < maxAttempts) {
-      try {
-        const res = await fetch(`/api/flights/${flightId}`);
-        const data = await res.json();
-        if (data.error) {
-          throw new Error(data.error);
-        }
-        setFlight(data);
-        setFlightLoading(false);
-        
-        validateFlightPrice(flightId, data);
-        return;
-      } catch (err: any) {
-        attempts++;
-        if (attempts < maxAttempts) {
-          await new Promise((r) => setTimeout(r, 1000 * attempts));
-        } else {
-          const origin = searchParams.get("origin");
-          const destination = searchParams.get("destination");
-          const date = searchParams.get("date");
-          const tripType = searchParams.get("tripType") || "one-way";
-          const returnDate = searchParams.get("returnDate");
-          const adults = searchParams.get("adults") || "1";
-          const children = searchParams.get("children") || "0";
-          const infants = searchParams.get("infants") || "0";
-          const cabinClass = searchParams.get("cabinClass") || "economy";
-
-          if (origin && destination && date) {
-            try {
-              const qs = new URLSearchParams({
-                origin,
-                destination,
-                date,
-                tripType,
-                adults,
-                children,
-                infants,
-                passengers: (
-                  (parseInt(adults, 10) || 0) +
-                  (parseInt(children, 10) || 0) +
-                  (parseInt(infants, 10) || 0) ||
-                  1
-                ).toString(),
-                cabinClass,
-              });
-              if (tripType === "round-trip" && returnDate) {
-                qs.set("returnDate", returnDate);
-              }
-
-              const altRes = await fetch(`/api/flights/search?${qs.toString()}`);
-              const altData = await altRes.json();
-              const altOffers = Array.isArray(altData) ? altData : (Array.isArray(altData?.offers) ? altData.offers : []);
-              if (altOffers.length > 0) {
-                const best = altOffers[0];
-                setFlight(best);
-                setFlightLoading(false);
-                setFlightError(null);
-                if (best.id && best.id !== params?.id) {
-                  setLocation(`/book/${best.id}?${qs.toString()}`);
-                }
-                return;
-              }
-            } catch (searchErr) {
-              console.warn("Fallback search failed:", searchErr);
-            }
-          }
-
-          setFlightError(t("booking.flight_unavailable_desc") || "Este voo pode não estar mais disponível. Busque novamente para ver preços atualizados.");
-          setFlightLoading(false);
-        }
-      }
+    // Oferta escolhida é a oferta exibida: sem busca de substituta.
+    // Expirou/falhou = erro honesto e nova busca pelo cliente.
+    try {
+      const res = await fetch(`/api/flights/${encodeURIComponent(flightId)}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.error) throw new Error(t("booking.flight_unavailable_desc"));
+      if (data.id !== flightId) throw new Error(t("booking.flight_unavailable_desc"));
+      setFlight(data);
+      setFlightLoading(false);
+      if (data.checkoutMode !== "direct") validateFlightPrice(flightId, data);
+    } catch (err: any) {
+      setFlightLoading(false);
+      setFlightError(err.message || t("booking.flight_unavailable_desc"));
     }
-  }, [t, searchParams, params?.id, setLocation, validateFlightPrice]);
+  }, [t, validateFlightPrice]);
 
   useEffect(() => {
     if (params?.id) {
@@ -1252,7 +1191,9 @@ export default function Booking() {
     setProcessingActionUrl(null);
 
     try {
-      if ((flight as any).provider === "nuitee") throw new Error("nuitee-verify-no-prebook");
+      // Checkout direto: preço é reconferido no prebook (servidor);
+      // refresh genérico não substitui oferta nem preço aqui.
+      if (flight.checkoutMode === "direct") throw new Error("direct-prebook-reconfirms-price");
       const refreshRes = await fetch(`/api/flights/${flight.id}/refresh`);
       const refreshData = await refreshRes.json();
       
@@ -1330,17 +1271,37 @@ export default function Booking() {
       passengerDetails,
     };
 
-    if ((flight as any).provider === "nuitee") {
+    if (flight.checkoutMode === "direct") {
       try {
-        const r = await fetch("/api/nuitee/flights/prebook", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-          body: JSON.stringify({ offerId: (flight as any).providerOfferId || flight.id.replace(/^nuitee:/, ""), contact: { email: data.contactEmail, phone: data.contactPhone }, passengers: passengerDetails, flightData: bookingData.flightData, totalPrice: grandTotal, residenceCountry: bookingData.residenceCountry, residenceState: bookingData.residenceState }) });
-        const j = await r.json();
-        if (!r.ok || !j.clientSecret) throw new Error(j.error || "Pagamento indisponível no momento.");
+        // Idempotência determinística: mesmo pedido (oferta+contato+
+        // passageiros) reusa a chave no retry; dado mudado = chave nova.
+        const idemSeed = JSON.stringify([flight.offerRef || flight.id, data.contactEmail.toLowerCase(),
+          passengerDetails.map((p: any) => [p.type, p.bornOn, p.givenName, p.familyName])]);
+        let idempotencyKey = "";
+        try {
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(idemSeed));
+          idempotencyKey = [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
+        } catch { idempotencyKey = `mt-${Date.now()}-${Math.random().toString(36).slice(2, 18)}`; }
+        const r = await fetch("/api/flights/direct/prebook", { method: "POST",
+          headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey }, credentials: "include",
+          // Sem totalPrice/flightData do cliente: servidor usa snapshot
+          // da oferta escolhida e preço reconferido.
+          body: JSON.stringify({ offerId: flight.offerRef || flight.id.replace(/^offer:/, ""), contact: { email: data.contactEmail, phone: data.contactPhone }, passengers: passengerDetails, residenceCountry: bookingData.residenceCountry, residenceState: bookingData.residenceState }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.code === "price_changed" && typeof j.updatedTotal === "number") {
+          setFlight({ ...flight, price: j.updatedTotal });
+          setProcessingStep("error");
+          setProcessingError(t("booking.price_updated_desc"));
+          return;
+        }
+        if (!r.ok || !j.clientSecret || j.checkoutMode !== "direct" || typeof j.amount !== "number")
+          throw new Error(t("booking.payment_unavailable"));
         saveBookingProof({ bookingId: j.bookingId, referenceCode: j.referenceCode, contactEmail: data.contactEmail });
-        try { sessionStorage.setItem("mt-nuitee-booking", JSON.stringify({ bookingId: j.bookingId, prebookId: j.prebookId, transactionId: j.transactionId })); } catch {}
-        setPaymentData({ clientSecret: j.clientSecret, bookingId: j.bookingId, referenceCode: j.referenceCode, amount: grandTotal, currency: flight.currency, provider: "nuitee", publishableKey: j.publishableKey, prebookId: j.prebookId, transactionId: j.transactionId });
+        try { sessionStorage.setItem("mt-direct-booking", JSON.stringify({ bookingId: j.bookingId })); } catch {}
+        // Pagamento → emissão: checkoutMode direto liga o book pós-pagamento.
+        setPaymentData({ clientSecret: j.clientSecret, bookingId: j.bookingId, referenceCode: j.referenceCode, amount: j.amount, currency: j.currency || flight.currency, checkoutMode: "direct", publishableKey: j.publishableKey });
         setProcessingStep(null); setPaymentStep(true); window.scrollTo({ top: 0, behavior: 'smooth' });
-      } catch (e:any) { setProcessingStep("error"); setProcessingError(e?.message || "Pagamento indisponível no momento."); }
+      } catch (e:any) { setProcessingStep("error"); setProcessingError(t("booking.payment_unavailable")); }
       return;
     }
     createBooking.mutate(bookingData as any, {
@@ -1376,7 +1337,9 @@ export default function Booking() {
         setProcessingActionUrl(null);
         try {
           const parsed = JSON.parse(String(serverMessage).replace(/^\d+:\s*/, ""));
-          if (parsed?.error) serverMessage = parsed.error;
+          /* Só mensagem limpa do servidor; crua/técnica/fornecedor vira genérica localizada. */
+          if (parsed?.error && String(parsed.error).length <= 160 && !/duffel|nuitee|expedia|taap|stripe|provider|failed to|\bapi\b|\d{3}:/i.test(String(parsed.error))) serverMessage = parsed.error;
+          else if (parsed?.error) serverMessage = t("booking.failed_desc");
           if (parsed?.completeProfileUrl) setProcessingActionUrl(parsed.completeProfileUrl);
         } catch { /* mensagem simples segue como está */ }
         setProcessingStep("error");
@@ -1418,7 +1381,7 @@ export default function Booking() {
       <FlightLoadError
         error={flightError}
         onRetry={() => params?.id && fetchFlight(params.id)}
-        onBack={() => { const qs = searchParams.toString(); setLocation(qs ? `/search?${qs}` : "/search"); }}
+        onBack={() => setLocation("/")}
         t={t}
       />
     );
@@ -1427,9 +1390,9 @@ export default function Booking() {
   if (!flight && !params?.id) {
     return (
       <FlightLoadError
-        error={t("booking.flight_unavailable_desc") || "Este voo pode não estar mais disponível. Busque novamente para ver preços atualizados."}
-        onRetry={() => { const qs = searchParams.toString(); setLocation(qs ? `/search?${qs}` : "/search"); }}
-        onBack={() => { const qs = searchParams.toString(); setLocation(qs ? `/search?${qs}` : "/search"); }}
+        error={t("booking.flight_unavailable_desc") || "No flight selected."}
+        onRetry={() => {}}
+        onBack={() => setLocation("/")}
         t={t}
       />
     );
@@ -1527,7 +1490,7 @@ export default function Booking() {
                 </Button>
                 {/* Rodada 9: o botão da Mia saiu — a ajuda antes do
                     pagamento é o WhatsApp pré-preenchido acima. */}
-                <Button variant="ghost" onClick={() => setLocation("/easy")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
+                <Button variant="ghost" onClick={() => setLocation("/senior")} className="h-12 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-bold" data-testid="button-easy-mode-back-booking">
                   {easyModeCopy.back}
                 </Button>
               </div>
@@ -1567,6 +1530,7 @@ export default function Booking() {
                     </Button>
                 </div>
                 <PaymentForm
+                  flightCheckout
                   clientSecret={paymentData.clientSecret}
                   bookingId={paymentData.bookingId}
                   referenceCode={paymentData.referenceCode}
@@ -1574,9 +1538,9 @@ export default function Booking() {
                   currency={paymentData.currency}
                   breakdown={{ fare: flight?.price || paymentData.amount, baggage: baggageExtras }}
                   publishableKey={paymentData.publishableKey}
-                  onPaymentConfirmed={paymentData.provider === "nuitee" ? async () => {
-                    const r = await fetch("/api/nuitee/flights/book", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ bookingId: paymentData.bookingId }) });
-                    if (!r.ok) { const j = await r.json().catch(()=>({})); throw new Error(j.error || "Pagamento confirmado; emissão pendente. Não pague de novo."); }
+                  onPaymentConfirmed={paymentData.checkoutMode === "direct" ? async () => {
+                    const r = await fetch("/api/flights/direct/book", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ bookingId: paymentData.bookingId }) });
+                    if (!r.ok) { await r.json().catch(()=>({})); throw new Error(t("booking.paid_issue_pending")); }
                   } : undefined}
                   onSuccess={() => {
                     setLocation(`/checkout/success?bookingId=${paymentData.bookingId}`);
@@ -1948,7 +1912,7 @@ export default function Booking() {
                           )}
                         </div>
                         <div>
-                          <div className="font-bold text-white text-base" data-testid="text-airline">{flight.airline}</div>
+                          <div className="font-bold text-white text-base" data-testid="text-airline">{displayAirlineName(flight.airline)}</div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{flight.flightNumber}</span>
                             {cabinClassName && (

@@ -24,10 +24,21 @@ export function declaredResidenceFromBody(body: any): ResidenceInput {
 }
 
 /**
+ * Modo efetivo do gate jurídico: cobrança real só existe com site E
+ * provedor em produção. A precedência antiga (produção-vence-teste:
+ * providerLive forçava live) tornava o sandbox inalcançável — site
+ * virado p/ produção com provedor ainda em teste barrava a
+ * homologação como se cobrasse real. Site em teste + provedor em
+ * produção não vende (gate de modo fixo nas rotas), então aqui segue
+ * teste; provedor em teste nunca cobra real, segue teste também.
+ */
+export function effectiveSellerTestMode(siteTestMode: boolean, providerLive?: boolean): boolean {
+  return siteTestMode || providerLive === false;
+}
+
+/**
  * Devolve a resolução quando permitido; quando barrado, já responde
  * 403 e devolve null (o chamador só faz `if (!seller) return;`).
- * providerLive=true (provedor em produção) força live mesmo se o
- * site estiver em modo teste — cobrança real nunca usa tolerância.
  */
 export async function enforceSellerGate(
   req: any,
@@ -46,7 +57,7 @@ export async function enforceSellerGate(
     const settings = await storage.getSiteSettings().catch(() => null);
     testMode = settings?.testMode ?? true;
   }
-  if (opts.providerLive) testMode = false;
+  testMode = effectiveSellerTestMode(testMode, opts.providerLive);
 
   const result = resolveSellerResidence({
     profile,

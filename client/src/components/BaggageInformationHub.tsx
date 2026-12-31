@@ -96,7 +96,7 @@ const COPY: Record<
       "Usamos a versão atualizada da oferta nesta etapa. A bagagem incluída pode mudar conforme a tarifa e a companhia aérea.",
     passengerScope: "Cada extra pode valer só para alguns passageiros",
     passengerScopeDesc:
-      "Na Duffel, serviços de bagagem podem ser ligados a passageiros específicos. Por isso uma mesma mala extra pode não valer para todo mundo.",
+      "Na Michel's Travel, serviços de bagagem podem ser ligados a passageiros específicos. Por isso uma mesma mala extra pode não valer para todo mundo.",
     segmentScope: "Cada extra pode valer só para parte da viagem",
     segmentScopeDesc:
       "Também pode haver diferença entre ida e volta, ou entre trechos com conexão. Sempre mostramos em que parte da viagem a opção vale.",
@@ -144,7 +144,7 @@ const COPY: Record<
       "We use the refreshed offer details at this stage. Included baggage can change depending on the fare and airline.",
     passengerScope: "An extra may apply only to some passengers",
     passengerScopeDesc:
-      "In Duffel, baggage services can be attached to specific passengers. One extra bag option may not apply to everyone in the booking.",
+      "With Michel's Travel, baggage services can be attached to specific passengers. One extra bag option may not apply to everyone in the booking.",
     segmentScope: "An extra may apply only to part of the trip",
     segmentScopeDesc:
       "The same service can also be limited to outbound, return, or a specific connected segment. We show where it applies.",
@@ -192,7 +192,7 @@ const COPY: Record<
       "Usamos la versión actualizada de la oferta en esta etapa. El equipaje incluido puede cambiar según la tarifa y la aerolínea.",
     passengerScope: "Un extra puede aplicar solo a algunos pasajeros",
     passengerScopeDesc:
-      "En Duffel, los servicios de equipaje pueden estar asociados a pasajeros específicos. Una misma maleta extra puede no aplicar a todos.",
+      "En Michel's Travel, los servicios de equipaje pueden estar asociados a pasajeros específicos. Una misma maleta extra puede no aplicar a todos.",
     segmentScope: "Un extra puede aplicar solo a parte del viaje",
     segmentScopeDesc:
       "También puede variar entre ida y vuelta, o entre tramos con conexión. Mostramos exactamente en qué parte del viaje aplica.",

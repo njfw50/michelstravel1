@@ -3,7 +3,7 @@
    26/nov/2026: página separada, não seção na home).
    Conteúdo: SecuritySection — SÓ FATOS VERIFICÁVEIS (ordem do dono,
    16/nov/2026): agência registrada em NJ desde 2023 · Cruise Brothers
-   com credenciamento IATA · emissão via Expedia (TAAP) e direto com a
+   com credenciamento IATA · emissão pela Michel's Travel e direto com a
    companhia · código da reserva conferível no site da companhia ·
    pagamento no cartão com recibo · avaliações no Google.
    NADA de selo de governo (esse link não existe).

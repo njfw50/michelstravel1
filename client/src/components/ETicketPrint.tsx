@@ -1,4 +1,5 @@
 import React from "react";
+import { displayAirlineName } from "@/lib/utils";
 
 /* Documento de impressão/PDF próprio Michel's Travel (ordem do
    presidente 21/dez/2026 02:13 EST): o bilhete impresso NÃO é cópia
@@ -35,7 +36,7 @@ export default function ETicketPrint({
   const dateLocale = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
   const fd = booking.flightData || {};
   const slices: any[] = Array.isArray(fd.slices) ? fd.slices : [];
-  const pnr = booking.duffelBookingReference || null;
+  const pnr = (booking as any).bookingReference || booking.duffelBookingReference || null;
   const isIssued = booking.ticketStatus === "issued";
   const passengers: any[] = Array.isArray(booking.passengerDetails) ? booking.passengerDetails : [];
   const passengerNames = passengers
@@ -168,7 +169,7 @@ export default function ETicketPrint({
           <dl className="etp-dl">
             {cabinName && (<><dt>{t("confirm.cabin")}</dt><dd>{cabinName}</dd></>)}
             {fareBrand && (<><dt>{t("eticket.print_fare")}</dt><dd>{fareBrand}</dd></>)}
-            {fd.airline && (<><dt>{t("eticket.print_airline")}</dt><dd>{fd.airline}</dd></>)}
+            {fd.airline && (<><dt>{t("eticket.print_airline")}</dt><dd>{displayAirlineName(fd.airline)}</dd></>)}
           </dl>
         </div>
         <div className="etp-panel etp-checkin">

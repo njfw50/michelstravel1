@@ -91,7 +91,7 @@ async function getCommissionRate(): Promise<number> {
 
 function applyMarkupToFlight(flight: any, rate: number): any {
   const markedUpPrice = parseFloat((flight.price * (1 + rate)).toFixed(2));
-  const { baseAmount, taxAmount, ...rest } = flight;
+  const { baseAmount, taxAmount, provider, providerOfferId, ...rest } = flight; // white-label
   return { ...rest, price: markedUpPrice };
 }
 
@@ -238,8 +238,7 @@ export function registerRoutes(app: Express) {
     const protocol = `MT-CRZ-${code}`;
     let record;
     try {
-      const ticketToken = nanoid(32);
-      record = await storage.createCruiseRequest({ protocol, status: "queued", ticketToken, ...data });
+      record = await storage.createCruiseRequest({ protocol, status: "queued", ...data });
     } catch (err) {
       console.error("[CRUISE-REQUEST] persist failed", err);
       return res.status(500).json({ error: "Falha ao registrar o pedido" });
@@ -260,78 +259,13 @@ export function registerRoutes(app: Express) {
     } catch (err) {
       console.warn("[CRUISE-REQUEST] email failed (pedido persistido)", err);
     }
-    const ctx = await storage.cruiseTicketContext(protocol).catch(() => ({ position: 1, nowCalling: null, recentCalled: [], nextInQueue: [], queueLength: 1 }));
-    return res.status(201).json({ protocol, status: "queued", ticketToken: (record as any).ticketToken, position: ctx.position, nowCalling: ctx.nowCalling });
+    return res.status(201).json({ protocol, status: "queued" });
   });
 
   app.get('/api/admin/cruise-requests', requireAdmin, async (req, res) => {
     const status = typeof req.query.status === "string" ? req.query.status : undefined;
     const items = await storage.listCruiseRequests(status);
     return res.json({ items });
-  });
-
-  // === TICKET DMV CRUZEIRO (presidente 27/dez/2026 23:09) ===
-  // Cliente acompanha por protocolo+token: posição, painel "agora
-  // chamando", temporizador desde calledAt, cotação verificada no ticket.
-  // Equipe chama e entrega cotação (só preço verificado, nunca inventado).
-  const publicTicket = async (r: any) => {
-    const ctx = await storage.cruiseTicketContext(r.protocol);
-    return { protocol: r.protocol, status: r.status, position: ctx.position, nowCalling: ctx.nowCalling, recentCalled: ctx.recentCalled, nextInQueue: ctx.nextInQueue, queueLength: ctx.queueLength, serverNow: new Date().toISOString(),
-      createdAt: r.createdAt, calledAt: r.calledAt ?? null, quotedAt: r.quotedAt ?? null,
-      quote: r.quote ?? null, emailStatus: r.emailStatus ?? null, region: r.region };
-  };
-  app.get('/api/cruise-ticket/:protocol', async (req, res) => {
-    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
-    const token = typeof req.query.token === "string" ? req.query.token : "";
-    if (!r || !r.ticketToken || token !== r.ticketToken) return res.status(404).json({ error: "Ticket não encontrado" });
-    return res.json(await publicTicket(r));
-  });
-  app.post('/api/admin/cruise-requests/:protocol/call', requireAdmin, async (req, res) => {
-    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
-    if (!r) return res.status(404).json({ error: "Pedido não encontrado" });
-    const updated = await storage.updateCruiseRequest(r.protocol, { status: "called", calledAt: new Date() } as any);
-    return res.json(await publicTicket(updated));
-  });
-  app.post('/api/admin/cruise-requests/:protocol/start', requireAdmin, async (req, res) => {
-    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
-    if (!r) return res.status(404).json({ error: "Pedido não encontrado" });
-    const updated = await storage.updateCruiseRequest(r.protocol, { status: "in_service", calledAt: r.calledAt ?? new Date() } as any);
-    return res.json(await publicTicket(updated));
-  });
-  app.post('/api/admin/cruise-requests/:protocol/expire', requireAdmin, async (req, res) => {
-    const updated = await storage.updateCruiseRequest(String(req.params.protocol), { status: "expired" } as any);
-    if (!updated) return res.status(404).json({ error: "Pedido não encontrado" });
-    return res.json(await publicTicket(updated));
-  });
-  const cruiseQuoteSchema = z.object({
-    tiers: z.array(z.object({
-      name: z.string().min(1).max(80),
-      pricePerPerson: z.number().positive(),
-      total: z.number().positive(),
-      details: z.string().max(2000).default(""),
-    })).min(1).max(6),
-    validUntil: z.string().max(40).default(""),
-    notes: z.string().max(2000).default(""),
-    verifiedSource: z.string().min(1).max(80), // ex.: cbagenttools/TAAP — preço verificado no dia
-  });
-  app.post('/api/admin/cruise-requests/:protocol/quote', requireAdmin, async (req, res) => {
-    const parsed = cruiseQuoteSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: "Cotação inválida (tiers, preços e fonte verificada são obrigatórios)" });
-    const r: any = await storage.getCruiseRequestByProtocol(String(req.params.protocol));
-    if (!r) return res.status(404).json({ error: "Pedido não encontrado" });
-    const quote = { ...parsed.data, quotedAt: new Date().toISOString() };
-    let emailStatus = "pending";
-    try {
-      const lines = parsed.data.tiers.map((t) => `- ${t.name}: US$ ${t.pricePerPerson.toFixed(2)} por pessoa (total US$ ${t.total.toFixed(2)})${t.details ? ` — ${t.details}` : ""}`).join("\n");
-      const sent = await sendPlainEmail({
-        to: r.email,
-        subject: `Michel's Travel — sua cotação de cruzeiro (${r.protocol})`,
-        text: `Olá, ${r.name}! Sua cotação de cruzeiro (${r.protocol}), preços verificados:\n${lines}\n${parsed.data.validUntil ? `Validade: ${parsed.data.validUntil}.\n` : ""}${parsed.data.notes}\nFechamento e pagamento com a Michel's Travel: WhatsApp (862) 350-1161.`,
-      });
-      emailStatus = sent ? "sent" : "failed";
-    } catch { emailStatus = "failed"; }
-    const updated = await storage.updateCruiseRequest(r.protocol, { status: "quoted", quotedAt: new Date(), quote, emailStatus } as any);
-    return res.json(await publicTicket(updated));
   });
 
   // === FLIGHT ROUTES ===
@@ -378,26 +312,73 @@ export function registerRoutes(app: Express) {
       // Interruptor do presidente: Duffel desligada/sem chave não vende (fail-closed).
       const { gateForProvider } = await import('./services/providerRegistry');
       const duffelGate = await gateForProvider('duffel');
-      if (!duffelGate.canSell) {
-        // P1: Duffel desligada + Nuitee ligada = busca Nuitee, mesmo envelope.
-        const nuiteeGate = await gateForProvider('nuitee');
-        if (!nuiteeGate.canSell) {
-          return res.status(503).json({ status: "provider_error", offers: [], offerRequestId: null, liveMode: false, testMode: true, code: duffelGate.reason, retryable: false, message: "Flight provider unavailable." });
-        }
+      const nuiteeGate = await gateForProvider('nuitee');
+      // Modo teste fixo (ordem presidente 30/dez/2026): sandbox primeiro,
+      // ponta a ponta em teste; só depois produção. Site em teste NUNCA
+      // busca oferta de produção (nem mascara teste com voo real), e o
+      // modo fica fixado no snapshot busca→seleção→prebook. Sem fallback
+      // automático entre provedores: falha é erro honesto.
+      const siteTestMode = isTestMode();
+      const duffelUsable = duffelGate.canSell && (!siteTestMode || duffelGate.mode === 'test');
+      const nuiteeUsable = nuiteeGate.canSell && (!siteTestMode || nuiteeGate.mode === 'test');
+      // Nuitee é a rota principal de voos (presidente 30/dez 22:46 EST):
+      // Duffel teste não pode vencer e esconder a Nuitee. Duffel só entra
+      // se a Nuitee não estiver utilizável; falha da Nuitee é erro honesto,
+      // sem fallback silencioso para oferta de teste.
+      if (nuiteeUsable) {
         if (!process.env.NUITEE_EUR_USD_RATE) {
           return res.status(503).json({ status: "provider_error", offers: [], offerRequestId: null, liveMode: false, testMode: nuiteeGate.mode === 'test', code: "missing_fx_rate", retryable: false, message: "Flight provider unavailable." });
         }
         const q: any = req.query;
-        const { nuiteeFlightRates } = await import('./services/nuitee');
+        const { nuiteeFlightRates, buildNuiteeFlightRatesBody } = await import('./services/nuitee');
         const { normalizeNuiteeFlights } = await import('./services/nuiteeNormalize');
-        const pax = Number(q.adults || q.passengers || 1) + Number(q.children || 0) + Number(q.infants || 0);
-        const r = await nuiteeFlightRates({ origin: q.origin, destination: q.destination, departureDate: q.date, returnDate: q.returnDate, adults: Number(q.adults || q.passengers || 1), children: Number(q.children || 0), infants: Number(q.infants || 0), cabinClass: q.cabinClass, currency: "USD" });
+        // Itinerário em legs[] (schema oficial); multi-city vem em q.legs.
+        let legs: Array<{ origin: string; destination: string; date: string }> = [];
+        if (q.tripType === 'multi-city' && q.legs) { try { legs = JSON.parse(q.legs); } catch { legs = []; } }
+        else if (q.origin && q.destination && q.date) {
+          legs = [{ origin: String(q.origin).toUpperCase(), destination: String(q.destination).toUpperCase(), date: String(q.date) }];
+          if (q.returnDate) legs.push({ origin: String(q.destination).toUpperCase(), destination: String(q.origin).toUpperCase(), date: String(q.returnDate) });
+        }
+        const adults = Number(q.adults || q.passengers || 1);
+        const children = Number(q.children || 0); const infants = Number(q.infants || 0);
+        // Contagem sem idade não passa: childAges/infantAges (JSON ou
+        // lista) obrigatórias p/ criança/bebê, validadas no builder.
+        const { parseAgesParam, validSearchAges, isInternationalRoute } = await import('./services/flightCheckout');
+        const childAges = parseAgesParam(q.childAges); const infantAges = parseAgesParam(q.infantAges);
+        if (!childAges || !infantAges || !validSearchAges(childAges, infantAges, children, infants)) {
+          return res.status(400).json({ status: "invalid_query", offers: [], offerRequestId: null, liveMode: false, testMode: nuiteeGate.mode === 'test', code: "passenger_ages_required", field: "childAges", retryable: false, message: "Child and infant ages are required." });
+        }
+        const input = { legs, adults, children, infants, childAges, infantAges, cabinClass: q.cabinClass, currency: "USD" };
+        if (!buildNuiteeFlightRatesBody(input)) {
+          return res.status(400).json({ status: "invalid_query", offers: [], offerRequestId: null, liveMode: false, testMode: nuiteeGate.mode === 'test', code: "invalid_query", retryable: false, message: "Invalid flight search." });
+        }
+        const pax = adults + children + infants;
+        const r = await nuiteeFlightRates(input);
         if (r.status !== 'ok') return res.status(r.retryable ? 503 : 502).json({ status: "provider_error", offers: [], offerRequestId: null, liveMode: false, testMode: nuiteeGate.mode === 'test', code: r.code, retryable: r.retryable, message: "Flight provider unavailable." });
-        const offers = await normalizeNuiteeFlights(r.data, { origin: String(q.origin), destination: String(q.destination), passengers: pax, international: true });
-        return res.status(200).json({ status: offers.length ? "ok" : "no_offers", offers, offerRequestId: null, liveMode: nuiteeGate.mode === 'production', testMode: nuiteeGate.mode === 'test' });
+        // Escopo real da rota (país origem/destino de cada trecho):
+        // doméstico (EWR→MCO) taxa US$40 teto 4/reserva; internacional
+        // US$75/passageiro — fórmula existente em embeddedPriceUsd.
+        // O mesmo escopo vai p/ o preço da busca e p/ o snapshot
+        // (prebook reconfere com ele, nunca troca no meio).
+        const international = isInternationalRoute(legs);
+        const all = await normalizeNuiteeFlights(r.data, { origin: legs[0].origin, destination: legs[0].destination, passengers: pax, international });
+        // Snapshot da oferta exata + modo: seleção/prebook usam isto,
+        // nunca uma oferta substituta nem outro modo.
+        const { rememberDirectFlightOffers } = await import('./services/flightCheckout');
+        rememberDirectFlightOffers(all, { mode: r.mode, adults, children, infants, childAges, infantAges, international });
+        // Paginação local (servidor não pagina): página sai do conjunto já
+        // carregado/cacheado, sem nova chamada ao fornecedor por página.
+        const pageSize = Math.min(50, Math.max(1, Number(q.pageSize) || 0));
+        const page = Math.max(1, Number(q.page) || 1);
+        const offers = pageSize ? all.slice((page - 1) * pageSize, page * pageSize) : all;
+        return res.status(200).json({ status: offers.length ? "ok" : "no_offers", offers, offerRequestId: null, liveMode: r.mode === 'production', testMode: r.mode === 'test', ...(pageSize ? { pagination: { page, pageSize, totalLoaded: all.length, hasMore: page * pageSize < all.length } } : {}) });
+      }
+      if (!duffelUsable) {
+        return res.status(503).json({ status: "provider_error", offers: [], offerRequestId: null, liveMode: false, testMode: true, code: duffelGate.reason, retryable: false, message: "Flight provider unavailable." });
       }
       const { origin, destination, date, passengers, cabinClass, returnDate, adults, children, infants, tripType, legs } = req.query;
 
+      const { parseAgesParam } = await import('./services/flightCheckout');
       const searchParams: FlightSearchParams = {
         origin: origin as string,
         destination: destination as string,
@@ -407,6 +388,10 @@ export function registerRoutes(app: Express) {
         adults: adults as string,
         children: children as string,
         infants: infants as string,
+        // Idades obrigatórias p/ criança/bebê (validadas no serviço);
+        // parse inválido vira undefined e a validação recusa.
+        childAges: parseAgesParam(req.query.childAges) ?? undefined,
+        infantAges: parseAgesParam(req.query.infantAges) ?? undefined,
         cabinClass: cabinClass as string,
         tripType: tripType as string | undefined,
         nonStop: (req.query.nonStop === 'true') ? true : undefined,
@@ -495,20 +480,35 @@ export function registerRoutes(app: Express) {
   app.get('/api/flights/:id', async (req, res) => {
     try {
         await ensureTestModeLoaded();
+        // Oferta direta: devolve EXATAMENTE a escolhida (snapshot da
+        // busca). Expirou/sem snapshot = 404 honesto, nunca substituta.
+        if (String(req.params.id).startsWith('offer:')) {
+            const { getDirectFlightSnapshot } = await import('./services/flightCheckout');
+            const snap = getDirectFlightSnapshot(String(req.params.id));
+            if (!snap) return res.status(404).json({ error: "Flight offer expired. Please search again.", code: "offer_expired" });
+            return res.json(snap.offer);
+        }
         const flight = await getFlight(req.params.id);
         if (!flight) {
-            return res.status(410).json({ code: "offer_unavailable", retryable: false });
+            return res.status(404).json({ error: "Flight not found" });
         }
         const rate = await getCommissionRate();
         res.json(applyMarkupToFlight(flight, rate));
     } catch (error) {
-        console.error("Flight details error:", error); res.status(502).json({ code: "offer_unavailable", retryable: true });
+        res.status(500).json({ error: "Failed to fetch flight details" });
     }
   });
 
   app.get('/api/flights/:id/refresh', async (req, res) => {
     try {
       await ensureTestModeLoaded();
+      if (String(req.params.id).startsWith('offer:')) {
+        const { getDirectFlightSnapshot } = await import('./services/flightCheckout');
+        const snap = getDirectFlightSnapshot(String(req.params.id));
+        // Preço final é reconferido no prebook (verify upstream);
+        // aqui só validade do snapshot, sem chamada externa nova.
+        return res.json(snap ? { valid: true, price: snap.displayedTotalUsd, currency: "USD" } : { valid: false, code: "offer_expired" });
+      }
       const result = await refreshOffer(req.params.id);
       if (result.valid && result.price) {
         const rate = await getCommissionRate();
@@ -1548,6 +1548,17 @@ export function registerRoutes(app: Express) {
         return res.json({ success: false, message: "Booking is already cancelled" });
       }
 
+      // Sem rota real de cancelamento p/ checkout direto: NÃO marca
+      // cancelada localmente (cancelamento falso). Erro honesto, reserva
+      // continua ativa, equipe resolve. Idem qualquer reserva paga sem
+      // ordem cancelável conhecida.
+      if ((booking as any).provider === 'nuitee' || (booking.flightData as any)?.checkoutMode === 'direct') {
+        return res.status(409).json({
+          success: false,
+          code: "cancellation_unavailable",
+          message: "Online cancellation is not available for this booking yet. Your booking is still active; please contact Michel's Travel.",
+        });
+      }
       const duffelOrderId = (booking as any).duffelOrderId || (booking.flightData as any)?.duffelOrderId;
       let refundInfo = null;
 
@@ -5251,7 +5262,7 @@ ${confirmation}`);
       const { normalizeNuiteeHotels } = await import('./services/nuiteeNormalize');
       const r = await nuiteeHotelRates({ checkin: b.checkIn, checkout: b.checkOut, currency: "USD", guestNationality: "US", occupancies: [{ adults: Math.min(8, Math.max(1, Number(b.adults) || 2)), rooms: Math.min(4, Math.max(1, Number(b.rooms) || 1)) }], latitude: Number(b.latitude), longitude: Number(b.longitude), radiusKm: Math.min(50, Math.max(1, Number(b.radiusKm) || 5)), includeHotelData: true, maxRatesPerHotel: 5 });
       if (r.status !== 'ok') { const e:any = new Error('unavailable'); e.code = r.code === 'missing_key' ? 'STAYS_TEST_TOKEN_MISSING' : 'PROVIDER_ERROR'; throw e; }
-      return { mode: ng.mode, results: normalizeNuiteeHotels(r.data), provider: 'nuitee' };
+      return { mode: ng.mode, results: normalizeNuiteeHotels(r.data), checkoutMode: 'direct' };
     }
     const { staysSearch } = await import('./services/duffelStays');
     return staysSearch({

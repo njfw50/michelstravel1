@@ -25,10 +25,11 @@
 //
 // Regra permanente de APIs externas: fila única, cadência respeitada,
 // cache de busca e backoff em 429/5xx — nunca chamadas paralelas em rajada.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { embeddedPriceUsd, type ApiProvider } from "@shared/providers";
 import { getProviderRegistry } from "./providerRegistry";
 import { providerGate } from "@shared/providers";
+import { validPassengerCounts, validSearchAges } from "./flightCheckout";
 
 const API_BASE = "https://api.liteapi.travel/v3.0";
 const BOOK_BASE = "https://book.liteapi.travel/v3.0";
@@ -38,10 +39,35 @@ export type NuiteeErrorCode =
   | "missing_key"
   | "missing_margin"
   | "unknown_provider"
+  | "product_not_enabled"
+  | "account_suspended"
+  | "invalid_request"
+  | "offer_expired"
+  | "search_failed_untrackable"
   | "rate_limited"
   | "provider_error"
   | "network_error"
   | "invalid_response";
+
+/** Classificação estável do desfecho upstream (Igor/George §1, NB6-N):
+ *  HTTP e error.code são separados; nunca parsear texto de mensagem.
+ *  401/40301 = produto/chave não habilitado (não repetir); 40302 = conta
+ *  suspensa (escalar); 400 = payload nosso (nunca repetir igual);
+ *  51099 = falha de busca não rastreável (1 retry); 429/5xx transitório. */
+export function classifyNuiteeFailure(httpStatus: number | null, errorCode: number | null):
+  { code: NuiteeErrorCode; retryable: boolean; classe: string; maxAttempts: number } {
+  if (errorCode === 40302) return { code: "account_suspended", retryable: false, classe: "conta_suspensa", maxAttempts: 1 };
+  if (httpStatus === 401 || errorCode === 401 || errorCode === 40301)
+    return { code: "product_not_enabled", retryable: false, classe: "produto_nao_habilitado", maxAttempts: 1 };
+  if (errorCode === 51099) return { code: "search_failed_untrackable", retryable: true, classe: "falha_busca_nao_rastreavel", maxAttempts: 2 };
+  if (httpStatus === 429 || errorCode === 429 || errorCode === 4290 || errorCode === 4291)
+    return { code: "rate_limited", retryable: true, classe: "rate_limited", maxAttempts: 3 };
+  if (httpStatus === 400 || httpStatus === 422) return { code: "invalid_request", retryable: false, classe: "payload_invalido", maxAttempts: 1 };
+  if (httpStatus === 404) return { code: "offer_expired", retryable: false, classe: "oferta_expirada", maxAttempts: 1 };
+  if (httpStatus === null) return { code: "network_error", retryable: true, classe: "timeout_ou_rede", maxAttempts: 3 };
+  if (httpStatus >= 500) return { code: "provider_error", retryable: true, classe: "transitorio_upstream", maxAttempts: 3 };
+  return { code: "provider_error", retryable: false, classe: "erro_upstream", maxAttempts: 1 };
+}
 
 export type NuiteeResult<T> =
   | { status: "ok"; data: T; mode: "test" | "production"; chargesRealMoney: boolean }
@@ -50,13 +76,14 @@ export type NuiteeResult<T> =
 export interface NuiteeTransport {
   (url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<{
     status: number;
+    headers?: { get?: (name: string) => string | null } | Record<string, string>;
     json: () => Promise<any>;
   }>;
 }
 
 const defaultTransport: NuiteeTransport = async (url, init) => {
   const res = await fetch(url, init);
-  return { status: res.status, json: () => res.json().catch(() => null) };
+  return { status: res.status, headers: res.headers, json: () => res.json().catch(() => null) };
 };
 
 // Fila única: toda chamada externa à Nuitee passa por aqui, uma por vez.
@@ -73,16 +100,25 @@ export function enqueueNuitee<T>(fn: () => Promise<T>): Promise<T> {
 // Cache curto só de busca (rates): mesma consulta não bate de novo na API.
 const searchCache = new Map<string, { at: number; value: unknown }>();
 const SEARCH_CACHE_MS = 60_000;
+const SEARCH_CACHE_MAX = 200;
+// Circuit breaker por produto+modo: 401/40301/40302 abre 5 min e as
+// chamadas seguintes nem batem no upstream (NB1-N). Sucesso fecha.
+const breakerUntil = new Map<string, number>();
+const BREAKER_MS = 5 * 60_000;
+// Cadência mínima entre inícios upstream (sandbox 5 req/s = 200ms).
+const MIN_INTERVAL_MS = 210;
+let lastUpstreamStart = 0;
 
 export function clearNuiteeSearchCache() {
   searchCache.clear();
+  breakerUntil.clear();
 }
 
-async function resolveNuitee(): Promise<
+async function resolveNuitee(registry?: ApiProvider[]): Promise<
   | { ok: true; provider: ApiProvider; apiKey: string; mode: "test" | "production"; chargesRealMoney: boolean }
   | { ok: false; code: NuiteeErrorCode }
 > {
-  const providers = await getProviderRegistry();
+  const providers = registry ?? (await getProviderRegistry());
   const provider = providers.find((p) => p.id === "nuitee");
   const keyPresent = (env: string) => Boolean(process.env[env] && process.env[env] !== "undefined");
   const gate = providerGate(provider, keyPresent);
@@ -93,50 +129,116 @@ async function resolveNuitee(): Promise<
   return { ok: true, provider, apiKey: process.env[env]!, mode: gate.mode, chargesRealMoney: gate.chargesRealMoney };
 }
 
+// Log interno com allowlist fechada (NB6-N §1.1): só estes campos.
+// Nunca chave, PII, cartão, corpo bruto, valor digitado ou query string.
+function logNuiteeCall(fields: Record<string, unknown>) {
+  console.info(JSON.stringify({ ts: new Date().toISOString(), ...fields }));
+}
+function produtoDoPath(path: string): string {
+  if (path.startsWith("/flights")) return "flights";
+  if (path.startsWith("/hotels") || path.startsWith("/rates") || path.startsWith("/bookings")) return "hotels";
+  if (path.startsWith("/experiences")) return "experiences";
+  return "outro";
+}
+function endpointLogico(method: string, path: string): string {
+  return `${method} ${path.replace(/\/[A-Za-z0-9_-]{8,}(?=\/|$)/g, "/:id")}`;
+}
+function shapeRedigido(body: unknown): Record<string, unknown> | null {
+  const b: any = body ?? {};
+  if (!Array.isArray(b.legs)) return null;
+  return {
+    legs: b.legs.map((l: any) => ({ origin: l?.origin ?? null, destination: l?.destination ?? null, date: l?.date ?? null })),
+    adults: b.adults ?? null, children: b.children ?? 0, infants: b.infants ?? 0,
+    cabinClass: b.cabinClass ?? null, currency: b.currency ?? null,
+  };
+}
+const sanitizeErrorKey = (v: unknown): string | null =>
+  typeof v === "string" && /^[A-Za-z0-9_.\[\]]{1,64}$/.test(v) ? v : null;
+
 async function callNuitee<T>(
   base: string,
   path: string,
   body: unknown,
-  opts: { transport?: NuiteeTransport; cacheKey?: string; sleep?: (ms: number) => Promise<void>; method?: "GET" | "POST" | "PUT"; query?: Record<string, string | number | boolean | undefined> } = {},
+  opts: { transport?: NuiteeTransport; cacheKey?: string; sleep?: (ms: number) => Promise<void>; method?: "GET" | "POST" | "PUT"; query?: Record<string, string | number | boolean | undefined>; registry?: ApiProvider[] } = {},
 ): Promise<NuiteeResult<T>> {
-  const resolved = await resolveNuitee();
+  const resolved = await resolveNuitee(opts.registry);
   if (!resolved.ok) {
     return { status: "provider_error", code: resolved.code, retryable: false, message: "Nuitee unavailable (gate closed)." };
   }
-  if (opts.cacheKey) {
-    const hit = searchCache.get(opts.cacheKey);
-    if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) {
-      return { status: "ok", data: hit.value as T, mode: resolved.mode, chargesRealMoney: resolved.chargesRealMoney };
-    }
-  }
+  const method = opts.method ?? "POST";
+  const produto = produtoDoPath(path);
+  const breakerKey = `${produto}:${resolved.mode}`;
+  const correlacao = randomUUID();
+  const mock = Boolean(opts.transport);
+  // Retry só em leitura idempotente (busca com cache ou GET). Mutação
+  // (prebook/book/cancel) nunca repete cega: 5xx/rede pode ter processado.
+  const idempotent = Boolean(opts.cacheKey) || method === "GET";
   const transport = opts.transport ?? defaultTransport;
   const sleep = opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   return enqueueNuitee(async () => {
-    let lastCode: NuiteeErrorCode = "network_error";
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) await sleep(500 * 2 ** (attempt - 1)); // backoff 500ms, 1s
+    // Cache dentro da fila: busca idêntica concorrente não duplica upstream.
+    // Chave inclui o modo: oferta de teste nunca é servida como produção.
+    const cacheKey = opts.cacheKey ? `${resolved.mode}:${opts.cacheKey}` : null;
+    if (cacheKey) {
+      const hit = searchCache.get(cacheKey);
+      if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) {
+        return { status: "ok" as const, data: hit.value as T, mode: resolved.mode, chargesRealMoney: resolved.chargesRealMoney };
+      }
+    }
+    const breakerOpenUntil = breakerUntil.get(breakerKey) ?? 0;
+    if (Date.now() < breakerOpenUntil) {
+      logNuiteeCall({ produto, ambiente: resolved.mode, endpoint: endpointLogico(method, path), http_status_upstream: null, error_code: null, error_key: null, latencia_ms: 0, tentativa: 0, correlacao, shape_redigido: shapeRedigido(body), resultado: "circuit_breaker_aberto", circuit_breaker: `aberto_ate_${new Date(breakerOpenUntil).toISOString()}`, mock });
+      return { status: "provider_error" as const, code: "product_not_enabled" as const, retryable: false, message: "Nuitee unavailable (circuit breaker)." };
+    }
+    let last: { code: NuiteeErrorCode; retryable: boolean } = { code: "network_error", retryable: true };
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      // Cadência: fila única + intervalo mínimo entre inícios upstream.
+      const waitMs = lastUpstreamStart + MIN_INTERVAL_MS - Date.now();
+      if (waitMs > 0) await sleep(waitMs);
+      lastUpstreamStart = Date.now();
+      const started = Date.now();
       try {
         const qs = opts.query ? "?" + new URLSearchParams(Object.entries(opts.query).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString() : "";
-        const method = opts.method ?? "POST";
         const res = await transport(`${base}${path}${qs}`, {
           method,
           headers: { "X-API-Key": resolved.apiKey, accept: "application/json", ...(method === "GET" ? {} : { "content-type": "application/json" }) },
           ...(method === "GET" ? {} : { body: JSON.stringify(body ?? {}) }),
         });
-        if (res.status === 429) { lastCode = "rate_limited"; continue; }
-        if (res.status >= 500) { lastCode = "provider_error"; continue; }
-        const json = await res.json();
-        if (res.status >= 400 || json == null) {
-          return { status: "provider_error", code: "provider_error" as const, retryable: false, message: `Nuitee HTTP ${res.status}` };
+        const json = await res.json().catch(() => null);
+        const errorCode = typeof json?.error?.code === "number" ? json.error.code : null;
+        const errorKey = sanitizeErrorKey(json?.error?.key);
+        if (res.status < 400 && json != null) {
+          breakerUntil.delete(breakerKey);
+          const data = (Array.isArray(json.data) && Array.isArray(json.hotels) ? { data: json.data, hotels: json.hotels } : (json.data ?? json)) as T;
+          const count = Array.isArray((data as any)?.[0]?.journeys) ? (data as any).reduce((a: number, b: any) => a + (Array.isArray(b?.journeys) ? b.journeys.length : 0), 0)
+            : Array.isArray(data) ? data.length : null;
+          logNuiteeCall({ produto, ambiente: resolved.mode, endpoint: endpointLogico(method, path), http_status_upstream: res.status, error_code: null, error_key: null, latencia_ms: Date.now() - started, tentativa: attempt, correlacao, shape_redigido: shapeRedigido(body), resultado: count === 0 ? "vazio" : "ok", ...(count != null ? { contagem: count } : {}), circuit_breaker: "fechado", mock });
+          if (cacheKey) {
+            if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value as string);
+            searchCache.set(cacheKey, { at: Date.now(), value: data });
+          }
+          return { status: "ok" as const, data, mode: resolved.mode, chargesRealMoney: resolved.chargesRealMoney };
         }
-        const data = (Array.isArray(json.data) && Array.isArray(json.hotels) ? { data: json.data, hotels: json.hotels } : (json.data ?? json)) as T; // preserva hotels[] (includeHotelData)
-        if (opts.cacheKey) searchCache.set(opts.cacheKey, { at: Date.now(), value: data });
-        return { status: "ok" as const, data, mode: resolved.mode, chargesRealMoney: resolved.chargesRealMoney };
+        const cls = classifyNuiteeFailure(res.status, errorCode);
+        last = { code: cls.code, retryable: cls.retryable };
+        const opensBreaker = cls.code === "product_not_enabled" || cls.code === "account_suspended";
+        if (opensBreaker) breakerUntil.set(breakerKey, Date.now() + BREAKER_MS);
+        logNuiteeCall({ produto, ambiente: resolved.mode, endpoint: endpointLogico(method, path), http_status_upstream: res.status, error_code: errorCode, error_key: errorKey, latencia_ms: Date.now() - started, tentativa: attempt, correlacao, shape_redigido: shapeRedigido(body), resultado: cls.classe, circuit_breaker: opensBreaker ? `aberto_ate_${new Date(Date.now() + BREAKER_MS).toISOString()}` : "fechado", mock });
+        if (!idempotent || !cls.retryable || attempt >= cls.maxAttempts) break;
+        // Backoff exponencial com jitter; honra Retry-After até 5s.
+        const raRaw = typeof (res.headers as any)?.get === "function" ? (res.headers as any).get("retry-after") : (res.headers as any)?.["retry-after"];
+        const raSec = Number(raRaw);
+        if (Number.isFinite(raSec) && raSec > 5) break;
+        await sleep(Number.isFinite(raSec) && raSec > 0 ? raSec * 1000 : 500 * 2 ** (attempt - 1) + Math.floor(Math.random() * 250));
       } catch {
-        lastCode = "network_error";
+        const cls = classifyNuiteeFailure(null, null);
+        last = { code: cls.code, retryable: true };
+        logNuiteeCall({ produto, ambiente: resolved.mode, endpoint: endpointLogico(method, path), http_status_upstream: null, error_code: null, error_key: null, latencia_ms: Date.now() - started, tentativa: attempt, correlacao, shape_redigido: shapeRedigido(body), resultado: cls.classe, circuit_breaker: "fechado", mock });
+        if (!idempotent || attempt >= 3) break;
+        await sleep(500 * 2 ** (attempt - 1) + Math.floor(Math.random() * 250));
       }
     }
-    return { status: "provider_error" as const, code: lastCode, retryable: true, message: "Nuitee request failed after retries." };
+    return { status: "provider_error" as const, code: last.code, retryable: last.retryable, message: "Nuitee request failed." };
   });
 }
 
@@ -174,7 +276,52 @@ export async function nuiteeEmbeddedPrice(args: {
 }
 
 // ---- Voo: rates → verify → prebooks → (Stripe SDK do cliente) → bookings ----
-export function nuiteeFlightRates(body: unknown, opts?: { transport?: NuiteeTransport }) {
+// Schema oficial: itinerário SÓ em legs[]; origin/destination/departureDate/
+// returnDate na raiz NÃO são suportados (400 upstream colapsado em 502 nosso
+// era o defeito). Sem paginação no servidor: busca única, fatia local.
+export interface FlightSearchInput {
+  legs: Array<{ origin: string; destination: string; date: string }>;
+  adults: number; children?: number; infants?: number;
+  /** Idades na data da viagem, uma por criança/bebê — obrigatórias
+   *  quando a contagem é > 0 (validadas aqui; o schema upstream
+   *  conhecido precifica por contagem, campo de idade não confirmado
+   *  não é inventado no payload). */
+  childAges?: number[]; infantAges?: number[];
+  cabinClass?: string; currency?: string;
+}
+const CABIN_MAP: Record<string, string> = { economy: "Economy", business: "Business", first: "First" };
+export function buildNuiteeFlightRatesBody(input: FlightSearchInput): Record<string, unknown> | null {
+  const iata = /^[A-Z]{3}$/; const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!Array.isArray(input.legs) || input.legs.length < 1 || input.legs.length > 6) return null;
+  for (const l of input.legs) {
+    if (!iata.test(l.origin) || !iata.test(l.destination) || l.origin === l.destination || !iso.test(l.date)) return null;
+    const [y, m, d] = l.date.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  }
+  // Criança/bebê: contagem válida (bebê ≤ adulto, total ≤ 9) E idade
+  // de cada um já na busca — contagem sem idade não passa; a data de
+  // nascimento é reconferida contra estas idades no prebook.
+  if (!validPassengerCounts(input.adults, input.children ?? 0, input.infants ?? 0)) return null;
+  if (!validSearchAges(input.childAges ?? [], input.infantAges ?? [], input.children ?? 0, input.infants ?? 0)) return null;
+  // premium_economy: enum upstream não confirmado — fail-closed, nunca
+  // vender econômica rotulada premium.
+  let cabinClass: string | undefined;
+  if (input.cabinClass) { cabinClass = CABIN_MAP[input.cabinClass]; if (!cabinClass) return null; }
+  return {
+    legs: input.legs.map((l, i) => ({ origin: l.origin, destination: l.destination, date: l.date,
+      ...(input.legs.length === 2 ? { direction: i === 0 ? "OUTBOUND" : "INBOUND" } : {}) })),
+    adults: input.adults,
+    ...(input.children ? { children: input.children } : {}),
+    ...(input.infants ? { infants: input.infants } : {}),
+    ...(cabinClass ? { cabinClass } : {}),
+    currency: input.currency ?? "USD", country: "US",
+    sort: { sortBy: "price", sortOrder: "asc" },
+  };
+}
+export function nuiteeFlightRates(input: FlightSearchInput, opts?: { transport?: NuiteeTransport; registry?: ApiProvider[] }) {
+  const body = buildNuiteeFlightRatesBody(input);
+  if (!body) return Promise.resolve({ status: "provider_error" as const, code: "invalid_request" as const, retryable: false, message: "Invalid flight search." });
   return callNuitee(API_BASE, "/flights/rates", body, { ...opts, cacheKey: `flights:${JSON.stringify(body)}` });
 }
 export function nuiteeFlightVerify(offerId: string, opts?: { transport?: NuiteeTransport }) {
@@ -361,4 +508,12 @@ export function handleNuiteeWebhook(rawBody: Buffer, headers: Record<string, str
     if (seenWebhookEvents.size > 5000) seenWebhookEvents.clear();
   }
   return { ok: true, duplicate, event };
+}
+
+/** Evento ignorado (modo divergente, sem reserva, tipo desconhecido)
+ *  ou falha transitória NÃO queima o dedupe: a reentrega da Nuitee
+ *  tem de poder processar quando o estado alcançar o evento. */
+export function forgetNuiteeWebhookEvent(event: NuiteeWebhookEvent, rawBody?: Buffer): void {
+  const key = event.eventId ?? (rawBody ? createHash("sha256").update(rawBody).digest("hex") : null);
+  if (key) seenWebhookEvents.delete(key);
 }

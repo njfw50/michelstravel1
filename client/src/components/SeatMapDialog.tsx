@@ -279,7 +279,7 @@ export function SeatMapDialog({
                 <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
                   <p className="text-[10px] text-blue-700 leading-relaxed font-medium">
                     <Info className="inline h-3 w-3 mr-1 -mt-0.5" />
-                    A seleção de assentos é processada instantaneamente através da API Duffel. 
+                    A seleção de assentos é processada instantaneamente pela Michel's Travel.
                     Cancelamentos ou alterações podem estar sujeitos a taxas da companhia aérea.
                   </p>
                 </div>

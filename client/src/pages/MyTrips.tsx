@@ -79,7 +79,7 @@ const TRIPS_L = {
     agency_code: "Código da reserva (Michel's Travel)", locator: "Localizador da companhia (PNR)",
     checkin: "Fazer check-in", seats_bags: "Assentos e malas", eticket: "Bilhete / PDF",
     outbound: "Voo de ida", return_flight: "Voo de volta", leg: "Trecho",
-    cancel_no: "Não", cancel_fail: "Não foi possível cancelar agora. Fale com a Michel's Travel.",
+    cancel_no: "Não", cancel_direct: "Cancelamento online indisponível para esta reserva — ela continua ativa. Fale com a Michel's Travel.", cancel_fail: "Não foi possível cancelar agora. Fale com a Michel's Travel.",
     mode_standard: "Modo padrão", mode_senior: "Modo sênior", email: "E-mail",
     senior_trip_to: "Sua viagem para", senior_departure: "Saída", senior_arrival: "Chegada",
     senior_outbound: "Seu voo de ida", senior_return: "Seu voo de volta", senior_leg: "Trecho",
@@ -97,7 +97,7 @@ const TRIPS_L = {
     agency_code: "Booking code (Michel's Travel)", locator: "Airline locator (PNR)",
     checkin: "Check in", seats_bags: "Seats & bags", eticket: "Ticket / PDF",
     outbound: "Outbound flight", return_flight: "Return flight", leg: "Leg",
-    cancel_no: "No", cancel_fail: "We could not cancel right now. Please contact Michel's Travel.",
+    cancel_no: "No", cancel_direct: "Online cancellation is not available for this booking — it remains active. Please contact Michel's Travel.", cancel_fail: "We could not cancel right now. Please contact Michel's Travel.",
     mode_standard: "Standard mode", mode_senior: "Senior mode", email: "Email",
     senior_trip_to: "Your trip to", senior_departure: "Departure", senior_arrival: "Arrival",
     senior_outbound: "Your outbound flight", senior_return: "Your return flight", senior_leg: "Leg",
@@ -115,7 +115,7 @@ const TRIPS_L = {
     agency_code: "Código de reserva (Michel's Travel)", locator: "Localizador de la aerolínea (PNR)",
     checkin: "Hacer check-in", seats_bags: "Asientos y equipaje", eticket: "Billete / PDF",
     outbound: "Vuelo de ida", return_flight: "Vuelo de vuelta", leg: "Tramo",
-    cancel_no: "No", cancel_fail: "No pudimos cancelar ahora. Hable con Michel's Travel.",
+    cancel_no: "No", cancel_direct: "Cancelación en línea no disponible para esta reserva — sigue activa. Hable con Michel's Travel.", cancel_fail: "No pudimos cancelar ahora. Hable con Michel's Travel.",
     mode_standard: "Modo estándar", mode_senior: "Modo sénior", email: "Correo",
     senior_trip_to: "Su viaje a", senior_departure: "Salida", senior_arrival: "Llegada",
     senior_outbound: "Su vuelo de ida", senior_return: "Su vuelo de vuelta", senior_leg: "Tramo",
@@ -227,9 +227,9 @@ function StandardTripCard({ booking, defaultExpanded = false }: { booking: Booki
           <div className="border-t border-gray-200 p-5 space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">{(booking as any).duffelBookingReference ? L.locator : L.agency_code}</span>
-                <span className="font-mono font-bold text-blue-600 text-lg">{(booking as any).providerBookingReference || (booking as any).duffelBookingReference || booking.referenceCode}</span>
-                {(booking as any).duffelBookingReference && booking.referenceCode && (
+                <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">{(booking as any).bookingReference ? L.locator : L.agency_code}</span>
+                <span className="font-mono font-bold text-blue-600 text-lg">{(booking as any).bookingReference || booking.referenceCode}</span>
+                {(booking as any).bookingReference && booking.referenceCode && (
                   <span className="text-xs text-gray-500">{L.agency_code}: <span className="font-mono font-bold">{booking.referenceCode}</span></span>
                 )}
               </div>
@@ -288,12 +288,13 @@ function StandardTripCard({ booking, defaultExpanded = false }: { booking: Booki
                   : cancelPreview.message}
               </div>
             )}
-            {canCancel && !cancelResult?.success && (
+            {canCancel && (booking as any).checkoutMode === "direct" && !cancelResult?.success && (<p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-[5px] p-3">{L.cancel_direct}</p>)}
+            {canCancel && (booking as any).checkoutMode !== "direct" && !cancelResult?.success && (
               <div className="flex justify-end">
                 {cancelConfirm ? (
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => setCancelConfirm(false)}>{L.cancel_no}</Button>
-                    <Button size="sm" className="bg-red-600 text-white" onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending || previewLoading || ((booking as any).provider === "nuitee" && !cancelPreview?.previewAvailable)}>{t("trips.cancel_booking") || "Cancelar Viagem"}</Button>
+                    <Button size="sm" className="bg-red-600 text-white" onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending || previewLoading || ((booking as any).checkoutMode === "direct" && !cancelPreview?.previewAvailable)}>{t("trips.cancel_booking") || "Cancelar Viagem"}</Button>
                   </div>
                 ) : (
                   <Button size="sm" variant="outline" disabled={previewLoading} onClick={async () => { setPreviewLoading(true); try { const r = await apiRequest("POST", `/api/bookings/${booking.id}/cancel-preview`, { referenceCode: booking.referenceCode, contactEmail: booking.contactEmail }); setCancelPreview(await r.json()); } catch { setCancelPreview({ previewAvailable: false, message: L.cancel_fail }); } finally { setPreviewLoading(false); setCancelConfirm(true); } }} className="text-red-600 border-red-200 hover:bg-red-50">{t("trips.cancel_booking") || "Cancelar Viagem"}</Button>
@@ -355,9 +356,9 @@ function SeniorTripCard({ booking, defaultExpanded = false }: { booking: Booking
           <div className="border-t-2 border-blue-100 p-6 space-y-6">
             <div className="bg-blue-50 p-4 rounded-[5px] border border-blue-200 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <span className="block text-sm text-blue-700 font-bold mb-1">{(booking as any).duffelBookingReference ? L.locator : L.agency_code}:</span>
-                <span className="font-mono font-black text-blue-900 text-2xl tracking-widest">{(booking as any).providerBookingReference || (booking as any).duffelBookingReference || booking.referenceCode}</span>
-                {(booking as any).duffelBookingReference && booking.referenceCode && (
+                <span className="block text-sm text-blue-700 font-bold mb-1">{(booking as any).bookingReference ? L.locator : L.agency_code}:</span>
+                <span className="font-mono font-black text-blue-900 text-2xl tracking-widest">{(booking as any).bookingReference || booking.referenceCode}</span>
+                {(booking as any).bookingReference && booking.referenceCode && (
                   <span className="block text-sm text-blue-700 mt-1">{L.agency_code}: <span className="font-mono font-bold">{booking.referenceCode}</span></span>
                 )}
                 <span className="block mt-2"><StatusBadge status={booking.status || "pending"} ticketStatus={(booking as any).ticketStatus} /></span>

@@ -45,6 +45,8 @@ interface FlightSearchFormProps {
     adults?: string;
     children?: string;
     infants?: string;
+    childAges?: string;
+    infantAges?: string;
     cabinClass?: string;
     tripType?: string;
     legs?: MultiCityLeg[];
@@ -81,8 +83,27 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
   );
 
   const [adults, setAdults] = useState(Number(defaultValues?.adults || "1"));
-  const [children, setChildren] = useState(Number(defaultValues?.children || "0"));
-  const [infants, setInfants] = useState(Number(defaultValues?.infants || "0"));
+  const [children, setChildrenRaw] = useState(Number(defaultValues?.children || "0"));
+  const [infants, setInfantsRaw] = useState(Number(defaultValues?.infants || "0"));
+  // Idade de cada criança (2–11) e bebê (0–1) na data da viagem:
+  // servidor recusa contagem sem idade (fail-closed, Léo 30/dez).
+  // Aceita "5,7" ou "[5,7]"; posição vazia/fora da faixa (criança
+  // 2–11, bebê 0–1) cai no padrão visível do select — nunca idade
+  // inválida (ex.: "".split(",") daria [0]) a caminho do servidor.
+  const parseAges = (v: string | undefined, n: number, fallback: number, min: number, max: number) => {
+    const parts = (v || "").replace(/[\[\]]/g, "").split(",");
+    return Array.from({ length: n }, (_, i) => {
+      const raw = parts[i]?.trim();
+      const age = raw ? Number(raw) : NaN;
+      return Number.isInteger(age) && age >= min && age <= max ? age : fallback;
+    });
+  };
+  const [childAges, setChildAges] = useState<number[]>(() => parseAges(defaultValues?.childAges, Number(defaultValues?.children || "0"), 5, 2, 11));
+  const [infantAges, setInfantAges] = useState<number[]>(() => parseAges(defaultValues?.infantAges, Number(defaultValues?.infants || "0"), 1, 0, 1));
+  const resizeAges = (set: (a: number[]) => void, ages: number[], n: number, fallback: number) =>
+    set(Array.from({ length: n }, (_, i) => ages[i] ?? fallback));
+  const setChildren = (n: number) => { setChildrenRaw(n); resizeAges(setChildAges, childAges, n, 5); };
+  const setInfants = (n: number) => { setInfantsRaw(n); resizeAges(setInfantAges, infantAges, n, 1); };
   const [cabinClass, setCabinClass] = useState(defaultValues?.cabinClass || "economy");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [departureOpen, setDepartureOpen] = useState(false);
@@ -100,6 +121,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
     setAdults(Number(defaultValues.adults || "1"));
     setChildren(Number(defaultValues.children || "0"));
     setInfants(Number(defaultValues.infants || "0"));
+    setChildAges(parseAges(defaultValues.childAges, Number(defaultValues.children || "0"), 5, 2, 11));
+    setInfantAges(parseAges(defaultValues.infantAges, Number(defaultValues.infants || "0"), 1, 0, 1));
     setCabinClass(defaultValues.cabinClass || "economy");
     if (defaultValues.legs) {
        setMultiCityLegs(defaultValues.legs);
@@ -172,6 +195,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       params.set("adults", adults.toString());
       params.set("children", children.toString());
       params.set("infants", infants.toString());
+      if (children > 0) params.set("childAges", childAges.slice(0, children).join(","));
+      if (infants > 0) params.set("infantAges", infantAges.slice(0, infants).join(","));
       params.set("cabinClass", cabinClass);
       appendExtraSearchParams(params);
       setLocation(`/search?${params.toString()}`);
@@ -214,6 +239,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
     params.set("adults", adults.toString());
     params.set("children", children.toString());
     params.set("infants", infants.toString());
+    if (children > 0) params.set("childAges", childAges.slice(0, children).join(","));
+    if (infants > 0) params.set("infantAges", infantAges.slice(0, infants).join(","));
     params.set("cabinClass", cabinClass);
     appendExtraSearchParams(params);
 
@@ -498,10 +525,18 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.pax_class")}</label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button type="button" className="h-12 md:h-16 w-full px-3.5 md:px-6 rounded-[5px] md:rounded-[5px] bg-slate-950/40 border border-white/10 text-white flex items-center gap-3 md:gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
-                      <div className="flex items-center gap-3">
+                    <button type="button" className="min-h-12 md:min-h-16 h-auto py-2 w-full px-3.5 md:px-6 rounded-[5px] md:rounded-[5px] bg-slate-950/40 border border-white/10 text-white flex items-center gap-3 md:gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
+                      <div className="flex items-center gap-3 flex-wrap">
                          <Users className="h-5 w-5 text-blue-400" />
                          <span className="text-xs font-black uppercase tracking-widest">{totalPassengers} {t("search.pax")}</span>
+                         {(children > 0 || infants > 0) && (
+                           <span className="text-[10px] font-bold normal-case tracking-normal text-slate-300" data-testid="text-pax-ages">
+                             {[
+                               ...childAges.slice(0, children).map((age, i) => `${t("search.child_age")} ${i + 1}: ${age}`),
+                               ...infantAges.slice(0, infants).map((age, i) => `${t("search.infant_age")} ${i + 1}: ${age}`),
+                             ].join(" · ")}
+                           </span>
+                         )}
                       </div>
                       <div className="h-4 w-px bg-white/10" />
                       <div className="flex items-center gap-2">
@@ -516,7 +551,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                         <div className="space-y-4">
                           <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">{t("search.travel_class")}</p>
                           <div className="grid grid-cols-2 gap-3">
-                            {["economy", "premium_economy", "business", "first"].map(cls => (
+                            {["economy", "business", "first"].map(cls => (
                               <button key={cls} type="button" onClick={() => setCabinClass(cls)} className={cn("py-3 px-2 rounded-[5px] text-[10px] font-black uppercase tracking-widest border transition-all", cabinClass === cls ? "bg-blue-600 border-blue-600 text-white shadow-xl shadow-blue-600/20" : "bg-white/5 border-white/5 text-slate-300 hover:border-blue-500/30")}>
                                 {classLabel(cls)}
                               </button>
@@ -542,6 +577,26 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                               </div>
                             </div>
                           ))}
+                          {(children > 0 || infants > 0) && (
+                            <div className="space-y-3">
+                              {childAges.slice(0, children).map((age, i) => (
+                                <label key={`c${i}`} className="flex justify-between items-center text-sm font-bold text-white">
+                                  {t("search.child_age")} {i + 1}
+                                  <select aria-label={`${t("search.child_age")} ${i + 1}`} value={age} onChange={(e) => setChildAges(childAges.map((a, j) => j === i ? Number(e.target.value) : a))} className="h-10 rounded-[5px] border border-white/10 bg-slate-900 px-3 text-white">
+                                    {[2,3,4,5,6,7,8,9,10,11].map((a) => <option key={a} value={a}>{a}</option>)}
+                                  </select>
+                                </label>
+                              ))}
+                              {infantAges.slice(0, infants).map((age, i) => (
+                                <label key={`i${i}`} className="flex justify-between items-center text-sm font-bold text-white">
+                                  {t("search.infant_age")} {i + 1}
+                                  <select aria-label={`${t("search.infant_age")} ${i + 1}`} value={age} onChange={(e) => setInfantAges(infantAges.map((a, j) => j === i ? Number(e.target.value) : a))} className="h-10 rounded-[5px] border border-white/10 bg-slate-900 px-3 text-white">
+                                    {[0,1].map((a) => <option key={a} value={a}>{a}</option>)}
+                                  </select>
+                                </label>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                   </PopoverContent>

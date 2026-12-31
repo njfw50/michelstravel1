@@ -6,7 +6,7 @@ import { mapNuiteeEvent } from "../nuiteeWebhookHandlers";
 test("voo Nuitee normaliza p/ FlightOffer com id prefixado e preço embutido", async () => {
   process.env.NUITEE_EUR_USD_RATE = "1.08";
   const offers = await normalizeNuiteeFlights({ offers: [{ offerId: "abc", price: { total: 200 }, segments: [{ carrierCode: "AA", carrierName: "American", flightNumber: "AA1", departureTime: "2027-01-20T10:00:00", arrivalTime: "2027-01-20T13:00:00", originCode: "EWR", destinationCode: "MCO" }] }] }, { origin: "EWR", destination: "MCO", passengers: 1, international: true });
-  assert.equal(offers.length, 1); assert.equal(offers[0].id, "nuitee:abc"); assert.equal(offers[0].provider, "nuitee");
+  assert.equal(offers.length, 1); assert.equal(offers[0].id, "offer:abc"); assert.equal(offers[0].checkoutMode, "direct");
   assert.ok(offers[0].price > 200, "preço embutido maior que base (margem+taxas)");
 });
 test("oferta sem preço/horário é descartada (fail-closed)", async () => {
@@ -21,10 +21,19 @@ test("experiência margem uma vez", async () => {
   assert.ok(e.price > 100 && e.price < 120);
 });
 test("prebook extrai ids irrecuperáveis", () => {
-  assert.deepEqual(extractPrebookPayment({ prebookId: "p", transactionId: "t", secretKey: "s" }), { prebookId: "p", transactionId: "t", secretKey: "s", expiresAt: null });
+  assert.deepEqual(extractPrebookPayment({ prebookId: "p", transactionId: "t", secretKey: "s" }), { prebookId: "p", transactionId: "t", secretKey: "s", expiresAt: null, amountUsd: null, currency: null });
 });
-test("webhook: confirmado não é emitido; erro é atenção", () => {
-  assert.equal(mapNuiteeEvent("flight.book.confirmed").ticketStatus, undefined);
+test("prebook extrai valor do PaymentIntent p/ conferência", () => {
+  assert.equal(extractPrebookPayment({ prebookId: "p", amount: 341.5, currency: "USD" }).amountUsd, 341.5);
+  assert.equal(extractPrebookPayment({ data: { prebookId: "p", pricing: { display: { total: "200.25", currency: "USD" } } } }).amountUsd, 200.25);
+  // paymentIntent.amount segue o padrão Stripe: centavos.
+  assert.equal(extractPrebookPayment({ prebookId: "p", paymentIntent: { amount: 34150, currency: "usd" } }).amountUsd, 341.5);
+  assert.equal(extractPrebookPayment({ prebookId: "p", amount: 0 }).amountUsd, null);
+  assert.equal(extractPrebookPayment({ prebookId: "p", amount: "abc" }).amountUsd, null);
+});
+test("webhook: flight.book.confirmed marca emitido; erro é atenção", () => {
+  assert.deepEqual(mapNuiteeEvent("flight.book.confirmed"), { status: "confirmed", ticketStatus: "issued" });
+  assert.deepEqual(mapNuiteeEvent("evento.desconhecido"), {});
   assert.equal(mapNuiteeEvent("booking.book_error").status, "attention");
   assert.equal(mapNuiteeEvent("booking.book.hotelConfirmationNumber").ticketStatus, "issued");
 });
@@ -34,4 +43,15 @@ test("hotel shape real LiteAPI: roomTypes/offerRetailRate/resort fee", () => {
   assert.equal(h.name, "Hotel Real"); assert.equal(h.cheapestRate.rateId, "off1");
   assert.equal(h.cheapestRate.total.amount, "217"); assert.equal(h.cheapestRate.resortFee.amount, "40");
   assert.equal(h.cheapestRate.freeCancellation, true);
+});
+
+test("voo shape oficial data[].journeys[].offers[] pricing.display.total, dedupe+sort", async () => {
+  process.env.NUITEE_EUR_USD_RATE = "1.08";
+  const seg = { carrierCode: "UA", carrierName: "United", flightNumber: "UA1", departureTime: "2027-01-15T08:00:00", arrivalTime: "2027-01-15T11:00:00", originCode: "EWR", destinationCode: "MCO" };
+  const offers = await normalizeNuiteeFlights([{ journeys: [
+    { legs: [{ segments: [seg] }], offers: [{ offerId: "b", pricing: { display: { total: 300 } } }, { offerId: "a", pricing: { display: { total: 200 } } }, { offerId: "a", pricing: { display: { total: 200 } } }] },
+  ] }], { origin: "EWR", destination: "MCO", passengers: 1, international: true });
+  assert.equal(offers.length, 2);
+  assert.equal(offers[0].id, "offer:a");
+  assert.equal(offers[0].slices[0].segments[0].originCode, "EWR");
 });

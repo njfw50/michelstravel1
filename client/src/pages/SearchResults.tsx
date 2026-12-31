@@ -280,6 +280,8 @@ export default function SearchResults() {
             adults: searchParams.get("adults") || "1",
             children: searchParams.get("children") || "0",
             infants: searchParams.get("infants") || "0",
+            childAges: searchParams.get("childAges") || undefined,
+            infantAges: searchParams.get("infantAges") || undefined,
             cabinClass: searchParams.get("cabinClass") || "economy",
             tripType: "multi-city",
             legs: legsRaw || undefined,
@@ -295,6 +297,8 @@ export default function SearchResults() {
             adults: searchParams.get("adults") || "1",
             children: searchParams.get("children") || "0",
             infants: searchParams.get("infants") || "0",
+            childAges: searchParams.get("childAges") || undefined,
+            infantAges: searchParams.get("infantAges") || undefined,
             cabinClass: searchParams.get("cabinClass") || "economy",
             returnDate: searchParams.get("returnDate") || undefined,
             tripType: searchParams.get("tripType") || "one-way",
@@ -719,10 +723,7 @@ export default function SearchResults() {
                 /* Never dump a raw provider/validation payload at the
                    client: short plain messages pass, anything long or
                    JSON-shaped becomes the honest generic line. */
-                error instanceof Error &&
-                error.message.length <= 160 &&
-                !error.message.trimStart().startsWith("[") &&
-                !/provider_error|provider unavailable|failed to|invalid search|unexpected|json|syntax|network|fetch/i.test(error.message)
+                error instanceof Error && error.message.length <= 160 && !error.message.trimStart().startsWith("[") && !/duffel|nuitee|expedia|taap|stripe|provider|failed to|\bapi\b|\d{3}:/i.test(error.message)
                   ? error.message
                   : term.emptyDetail
               }

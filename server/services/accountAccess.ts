@@ -68,11 +68,26 @@ const BOOKING_INTERNAL_FIELDS = [
   "providerBookingId",
   "providerPrebookId",
   "providerTransactionId",
+  // White-label total: fornecedor nunca nomeado ao cliente.
+  "provider",
+  "providerBookingReference",
+  "duffelOrderId",
+  "duffelBookingReference",
 ] as const;
 
 export function publicBooking<T extends Record<string, unknown>>(booking: T): T {
   const copy: Record<string, unknown> = { ...booking };
+  // Localizador da companhia sai com nome neutro; modo de checkout diz
+  // ao cliente como paga/emite, sem nomear fornecedor.
+  const locator = booking.providerBookingReference ?? booking.duffelBookingReference;
+  if (typeof locator === "string" && locator) copy.bookingReference = locator;
+  if (booking.provider === "nuitee") copy.checkoutMode = "direct";
   for (const field of BOOKING_INTERNAL_FIELDS) delete copy[field];
+  if (copy.flightData && typeof copy.flightData === "object") {
+    const fd: Record<string, unknown> = { ...(copy.flightData as Record<string, unknown>) };
+    delete fd.provider; delete fd.providerOfferId; delete fd.duffelOrderId;
+    copy.flightData = fd;
+  }
   /* Número de bilhete só sai se for número real (10+ dígitos). O
      documento da companhia de teste devolve "1" e isso apareceu como
      "NÚMERO DO BILHETE ELETRÔNICO: 1" na tela do presidente

@@ -82,10 +82,11 @@ function AdminRoute({ component: Page }: { component: React.ComponentType }) {
   );
 }
 
+/* Banner modo teste (Marcos #1, 30/dez/2026): texto completo, fixo no
+   topo de TODA tela de voo (busca, resultados, checkout, confirmação).
+   Só voos — hotel/pacote/experiências fora. Em produção some. */
 function TestModeBanner() {
   const { t } = useI18n();
-  // Selo público (20/dez/2026): cliente e presidente veem o ambiente.
-  // Em teste aparece em toda página; em produção some.
   const { data } = useQuery<{ testMode: boolean }>({
     queryKey: ['/api/test-mode'],
     refetchInterval: 30000,
@@ -96,9 +97,10 @@ function TestModeBanner() {
   return (
     <div
       data-testid="banner-test-mode"
-      className="relative z-[100] flex items-center justify-center gap-2 bg-amber-500/90 px-4 py-1.5 text-xs font-bold text-black backdrop-blur-sm"
+      role="status"
+      className="sticky top-[60px] z-30 flex items-center justify-center gap-2 bg-amber-500 px-4 py-2.5 text-center text-sm font-bold leading-snug text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
     >
-      <ShieldCheck className="h-3.5 w-3.5" />
+      <ShieldCheck className="h-5 w-5 shrink-0" />
       <span>{t("site.test_mode_banner")}</span>
     </div>
   );
@@ -112,6 +114,7 @@ function Router() {
       <Route path="/admin-app" component={() => <AdminRoute component={AdminApp} />} />
 
       <Route path="/" component={() => <Layout><Home /></Layout>} />
+      <Route path="/voos" component={() => <Layout><Home /></Layout>} />
       <Route path="/easy" component={() => <Layout><EasyBooking /></Layout>} />
       <Route path="/senior" component={SeniorTerminal} />
       <Route path="/senior-assistance" component={SeniorAssistance} />
@@ -198,6 +201,11 @@ function MainApp() {
      "/vip-services", "/assistance"].includes(location) ||
     location.startsWith("/book/") || location.startsWith("/blog/");
   const miaDuplicadaNoCelular = !isAdmin && comBarraInferior;
+  /* Telas de voo p/ o banner de teste (Marcos #1): busca (home/voos/easy),
+     resultados, checkout e tela final. Hotel/pacote fora. */
+  const telaDeVoo =
+    ["/", "/voos", "/easy", "/search", "/checkout/success", "/checkout/cancel"].includes(location) ||
+    location.startsWith("/book/");
 
   /* Página nova sempre abre no topo (defeito teste visual
      21/dez/2026: passos da jornada abriam no meio da rolagem).
@@ -227,6 +235,7 @@ function MainApp() {
       <div className={isAdmin ? undefined : miaDuplicadaNoCelular
         ? "bg-[#04122e] pt-0 md:pt-[60px] print:bg-white print:pt-0"
         : "bg-[#04122e] pt-[60px] print:bg-white print:pt-0"}>
+        {telaDeVoo && <TestModeBanner />}
         <Router />
       </div>
       {/* 2026-12-11 23:09 EST, ordem do presidente: MIA restaurada como

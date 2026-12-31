@@ -29,6 +29,7 @@ import {
   sumBaggageType,
 } from "@/lib/flight-tiers";
 import { CORAL } from "@/components/admin-terminal";
+import { displayAirlineName } from "@/lib/utils";
 
 
 export type TermLang = "pt" | "en" | "es";
@@ -669,7 +670,7 @@ export function DenseOfferRow({
       ref={rowRef}
       tabIndex={0}
       data-offer-id={offer.id}
-      aria-label={`${offer.airline} ${offer.flightNumber} ${formatPrice(offer.price)}`}
+      aria-label={`${displayAirlineName(offer.airline)} ${offer.flightNumber} ${formatPrice(offer.price)}`}
       className="overflow-hidden rounded-[5px] border border-white/10 bg-slate-900/60 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 hover:border-white/20"
     >
       <div className="flex flex-col gap-2 px-2.5 py-2.5 sm:px-4 lg:flex-row lg:items-center lg:gap-3 lg:py-3">
@@ -678,7 +679,7 @@ export function DenseOfferRow({
             type="checkbox"
             checked={compareChecked}
             onChange={() => onToggleCompare(offer)}
-            aria-label={`${copy.compare}: ${offer.airline} ${offer.flightNumber}`}
+            aria-label={`${copy.compare}: ${displayAirlineName(offer.airline)} ${offer.flightNumber}`}
             className="h-5 w-5 shrink-0 cursor-pointer rounded-[5px] accent-[#FA5F52]"
           />
           <span className="lg:sr-only">{copy.compare}</span>
@@ -689,7 +690,7 @@ export function DenseOfferRow({
             {offer.logoUrl ? (
               <img src={offer.logoUrl} alt="" className="h-6 w-6 shrink-0 rounded-[5px] bg-white/5 object-contain p-0.5" loading="lazy" />
             ) : null}
-            <span className="truncate text-sm font-black text-white">{offer.airline}</span>
+            <span className="truncate text-sm font-black text-white">{displayAirlineName(offer.airline)}</span>
             <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{offer.flightNumber}</span>
             {cabin ? <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{cabin}</span> : null}
             {fareBrand ? <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{fareBrand}</span> : null}
@@ -810,7 +811,7 @@ export function CompareOffers({
               <th scope="row" className={head}>{copy.airline}</th>
               {offers.map((o) => (
                 <td key={o.id} className={cell}>
-                  <span className="font-black text-white">{o.airline}</span>
+                  <span className="font-black text-white">{displayAirlineName(o.airline)}</span>
                   <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400">{o.flightNumber}</span>
                   <button type="button" onClick={() => onRemove(o.id)} className="mt-1 text-[10px] font-black uppercase tracking-widest text-rose-300 underline">
                     {copy.remove}

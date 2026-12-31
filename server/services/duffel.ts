@@ -2,6 +2,7 @@ import { Duffel } from "@duffel/api";
 import { type FlightOffer, type FlightSearchParams, type FlightSlice, type FlightSegment, type FlightPassengerInfo, type SeatMap, type SeatMapCabin, type OrderSyncResult, type FlightAvailableService } from "@shared/schema";
 import { db } from "../db";
 import { buildCustomerCardPayment } from "./duffelCustomerCard";
+import { validPassengerCounts, validSearchAges } from "./flightCheckout";
 import { siteSettings } from "@shared/schema";
 
 const DUFFEL_BASE = "https://api.duffel.com";
@@ -654,8 +655,12 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightS
   const adults = count(params.adults ?? params.passengers, 1);
   const children = count(params.children, 0);
   const infants = count(params.infants, 0);
-  if (![adults, children, infants].every((n) => Number.isInteger(n) && n >= 0 && n <= 9) || adults < 1)
-    return invalid("passengers", "Passenger counts must be whole numbers, with at least 1 adult.");
+  if (!validPassengerCounts(adults, children, infants))
+    return invalid("passengers", "Passenger counts must be whole numbers, with at least 1 adult, infants no more than adults, and at most 9 passengers.");
+  // Contagem sem idade não passa: criança 2–11, bebê 0–1, uma idade
+  // por passageiro — sem isso a tarifa upstream é chute/fail-closed.
+  if (!validSearchAges(params.childAges ?? [], params.infantAges ?? [], children, infants))
+    return invalid("childAges", "Child and infant ages are required (child 2-11, infant 0-1, one age per passenger).");
   if (params.cabinClass && !["economy", "premium_economy", "business", "first"].includes(params.cabinClass))
     return invalid("cabinClass", "Cabin class is not recognized.");
 
@@ -683,9 +688,9 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightS
     const duffel = getActiveDuffelClient();
 
     const passengers = [
-      ...Array(parseInt(params.adults || params.passengers || "1")).fill({ type: "adult" }),
-      ...Array(parseInt(params.children || "0")).fill({ type: "child" }),
-      ...Array(parseInt(params.infants || "0")).fill({ type: "infant_without_seat" }),
+      ...Array(adults).fill({ type: "adult" }),
+      ...(params.childAges ?? []).map((age) => ({ age })),
+      ...(params.infantAges ?? []).map((age) => ({ age })),
     ];
 
     const slices = params.legs && params.legs.length > 0

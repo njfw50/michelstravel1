@@ -7,6 +7,7 @@ import { ArrowRight, Clock3, Plane, Route, ShoppingBag } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
+import { displayAirlineName } from "@/lib/utils";
 
 type CopySet = {
   comfort: string;
@@ -199,7 +200,7 @@ export default function SeniorFlightOptionCard({
                 )}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-950">{flight.airline}</p>
+                <p className="truncate text-sm font-extrabold text-slate-950">{displayAirlineName(flight.airline)}</p>
                 <p className="text-[11px] text-slate-500">
                   {flight.originCode} - {flight.destinationCode}
                 </p>

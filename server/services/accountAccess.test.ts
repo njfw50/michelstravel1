@@ -111,3 +111,20 @@ test("publicUser nunca expõe passwordHash nem ids do Stripe/GitHub", () => {
   assert.equal(out.lastName, "Silva Souza");
   assert.equal(publicUser(null), null);
 });
+
+test("publicBooking white-label: sem fornecedor, com checkoutMode/localizador neutros", () => {
+  const out: any = publicBooking({
+    id: "b2", referenceCode: "MT-XYZ789", provider: "nuitee",
+    providerBookingId: "pb1", providerBookingReference: "ABC123",
+    duffelOrderId: "ord1", duffelBookingReference: "DEF456",
+    flightData: { provider: "nuitee", providerOfferId: "off1", origin: "EWR" },
+  });
+  assert.equal("provider" in out, false);
+  assert.equal("providerBookingReference" in out, false);
+  assert.equal("duffelOrderId" in out, false);
+  assert.equal(out.checkoutMode, "direct");
+  assert.equal(out.bookingReference, "ABC123");
+  assert.equal("provider" in out.flightData, false);
+  assert.equal(out.flightData.origin, "EWR");
+  assert.ok(!JSON.stringify(out).includes("nuitee"));
+});

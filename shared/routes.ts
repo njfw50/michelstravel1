@@ -17,10 +17,10 @@ export const errorSchemas = {
   }),
 };
 
-export const flightOfferSchema = z.object({
+const flightOfferSchema = z.object({
           id: z.string(),
-          provider: z.enum(["duffel","nuitee"]).optional(),
-          providerOfferId: z.string().optional(),
+          checkoutMode: z.enum(["direct"]).optional(),
+          offerRef: z.string().optional(),
           airline: z.string(),
           flightNumber: z.string(),
           departureTime: z.string(),
@@ -132,6 +132,8 @@ export const api = {
         adults: z.string().optional(),
         children: z.string().optional(),
         infants: z.string().optional(),
+        childAges: z.string().optional(),
+        infantAges: z.string().optional(),
         cabinClass: z.string().optional(),
       }),
       responses: {

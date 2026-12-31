@@ -139,3 +139,136 @@ test("hotel rates: margem do painel sobrescreve body.margin do chamador", async 
     clearNuiteeSearchCache();
   }
 });
+
+// Igor 30/dez/2026 — voos: legs, classificação, log allowlist, retry.
+test("builder voos: legs OUTBOUND/INBOUND, raiz proibida fora, premium fail-closed", async () => {
+  const { buildNuiteeFlightRatesBody } = await import("./nuitee");
+  const body: any = buildNuiteeFlightRatesBody({ legs: [
+    { origin: "EWR", destination: "MCO", date: "2027-01-15" },
+    { origin: "MCO", destination: "EWR", date: "2027-01-22" }], adults: 1, cabinClass: "economy" });
+  assert.equal(body.legs[0].direction, "OUTBOUND");
+  assert.equal(body.legs[1].direction, "INBOUND");
+  assert.equal(body.origin, undefined); assert.equal(body.departureDate, undefined);
+  assert.equal(body.cabinClass, "Economy");
+  assert.equal(buildNuiteeFlightRatesBody({ legs: [{ origin: "EWR", destination: "MCO", date: "2027-01-15" }], adults: 1, cabinClass: "premium_economy" }), null);
+  assert.equal(buildNuiteeFlightRatesBody({ legs: [{ origin: "ewr", destination: "MCO", date: "2027-01-15" }], adults: 1 }), null);
+});
+
+test("classificação: 401/40301 produto, 40302 suspensa, 400 payload, 51099, 429, 5xx", async () => {
+  const { classifyNuiteeFailure } = await import("./nuitee");
+  assert.equal(classifyNuiteeFailure(401, null).code, "product_not_enabled");
+  assert.equal(classifyNuiteeFailure(403, 40301).code, "product_not_enabled");
+  assert.equal(classifyNuiteeFailure(403, 40302).code, "account_suspended");
+  assert.equal(classifyNuiteeFailure(400, null).maxAttempts, 1);
+  assert.equal(classifyNuiteeFailure(502, 51099).maxAttempts, 2);
+  assert.equal(classifyNuiteeFailure(429, null).code, "rate_limited");
+  assert.equal(classifyNuiteeFailure(503, null).retryable, true);
+  assert.equal(classifyNuiteeFailure(null, null).code, "network_error");
+});
+
+test("mock 401 voos: 1 tentativa, breaker segura a 2ª, log allowlist sem PII", async () => {
+  const { nuiteeFlightRates, clearNuiteeSearchCache } = await import("./nuitee");
+  clearNuiteeSearchCache();
+  process.env.NUITEE_SANDBOX_API_KEY = "chave-ficticia-teste";
+  const logs: string[] = []; const orig = console.info;
+  console.info = (...a: any[]) => logs.push(a.join(" "));
+  try {
+    let calls = 0;
+    const transport = async () => { calls++; return { status: 401, json: async () => ({ error: { code: 401, key: "legs", message: "Nome Passageiro cartao 4111 chave-ficticia-teste" } }) }; };
+    const input = { legs: [{ origin: "EWR", destination: "MCO", date: "2027-01-15" }], adults: 1, cabinClass: "economy" };
+    const r1 = await nuiteeFlightRates(input, { transport });
+    const r2 = await nuiteeFlightRates(input, { transport });
+    assert.equal(r1.status, "provider_error"); if (r1.status === "provider_error") assert.equal(r1.code, "product_not_enabled");
+    assert.equal(r2.status, "provider_error");
+    assert.equal(calls, 1, "breaker: 2ª chamada não bate no upstream");
+    const joined = logs.join("\n");
+    assert.ok(joined.includes('"http_status_upstream":401'));
+    assert.ok(joined.includes('"error_key":"legs"'));
+    assert.ok(!joined.includes("4111") && !joined.includes("chave-ficticia") && !joined.includes("Passageiro"), "log sem PII/chave");
+  } finally { console.info = orig; delete process.env.NUITEE_SANDBOX_API_KEY; clearNuiteeSearchCache(); }
+});
+
+test("mock 502: busca retenta até 3, mutação prebook não repete cega", async () => {
+  const { nuiteeFlightRates, clearNuiteeSearchCache } = await import("./nuitee");
+  const { nuiteeFlightPrebook } = await import("./nuitee");
+  clearNuiteeSearchCache();
+  process.env.NUITEE_SANDBOX_API_KEY = "chave-ficticia-teste";
+  const orig = console.info; console.info = () => {};
+  try {
+    let searchCalls = 0;
+    const tSearch = async () => { searchCalls++; return { status: 503, json: async () => ({ error: { code: 503 } }) }; };
+    const r = await nuiteeFlightRates({ legs: [{ origin: "EWR", destination: "MCO", date: "2027-02-01" }], adults: 1 }, { transport: tSearch });
+    assert.equal(r.status, "provider_error"); assert.equal(searchCalls, 3);
+    let bookCalls = 0;
+    const tBook = async () => { bookCalls++; return { status: 503, json: async () => ({ error: { code: 503 } }) }; };
+    const b = await nuiteeFlightPrebook({ offerId: "x" }, { transport: tBook });
+    assert.equal(b.status, "provider_error"); assert.equal(bookCalls, 1, "mutação sem retry cego");
+  } finally { console.info = orig; delete process.env.NUITEE_SANDBOX_API_KEY; clearNuiteeSearchCache(); }
+});
+
+test("builder voos: criança/bebê contagem inválida não chama upstream", async () => {
+  const { buildNuiteeFlightRatesBody } = await import("./nuitee");
+  const leg = [{ origin: "EWR", destination: "MCO", date: "2027-01-15" }];
+  assert.equal(buildNuiteeFlightRatesBody({ legs: leg, adults: 1, infants: 2 }), null);
+  assert.equal(buildNuiteeFlightRatesBody({ legs: leg, adults: 1, children: -1 }), null);
+  assert.equal(buildNuiteeFlightRatesBody({ legs: leg, adults: 1, children: 1.5 }), null);
+  assert.equal(buildNuiteeFlightRatesBody({ legs: leg, adults: 2, children: 1, infants: 1 }), null, "contagem sem idade não passa");
+  assert.ok(buildNuiteeFlightRatesBody({ legs: leg, adults: 2, children: 1, infants: 1, childAges: [7], infantAges: [1] }));
+  assert.equal(buildNuiteeFlightRatesBody({ legs: [{ origin: "EWR", destination: "EWR", date: "2027-01-15" }], adults: 1 }), null);
+  assert.equal(buildNuiteeFlightRatesBody({ legs: [{ origin: "EWR", destination: "MCO", date: "2027-02-30" }], adults: 1 }), null);
+});
+
+test("cache separa teste/produção: mesma busca, outro modo bate upstream", async () => {
+  const { nuiteeFlightRates, clearNuiteeSearchCache } = await import("./nuitee");
+  const { DEFAULT_PROVIDERS } = await import("../../shared/providers");
+  clearNuiteeSearchCache();
+  process.env.NUITEE_SANDBOX_API_KEY = "chave-ficticia-teste";
+  process.env.NUITEE_PRODUCTION_API_KEY = "chave-ficticia-prod";
+  const orig = console.info; console.info = () => {};
+  try {
+    let calls = 0;
+    const transport = async () => { calls++; return { status: 200, json: async () => ({ data: [] }) }; };
+    const input = { legs: [{ origin: "EWR", destination: "MCO", date: "2027-03-01" }], adults: 1 };
+    const registryMode = (mode: "test" | "production") => {
+      const registry = structuredClone(DEFAULT_PROVIDERS);
+      registry.find((p) => p.id === "nuitee")!.mode = mode;
+      return registry;
+    };
+    const t1 = await nuiteeFlightRates(input, { transport, registry: registryMode("test") });
+    const t2 = await nuiteeFlightRates(input, { transport, registry: registryMode("test") });
+    assert.equal(t1.status, "ok"); assert.equal(t2.status, "ok");
+    assert.equal(calls, 1, "2ª busca teste sai do cache");
+    const p1 = await nuiteeFlightRates(input, { transport, registry: registryMode("production") });
+    assert.equal(p1.status, "ok");
+    if (p1.status === "ok") assert.equal(p1.mode, "production");
+    assert.equal(calls, 2, "produção não consome cache de teste");
+    await nuiteeFlightRates(input, { transport, registry: registryMode("production") });
+    assert.equal(calls, 2, "cache de produção também segura");
+  } finally {
+    console.info = orig;
+    delete process.env.NUITEE_SANDBOX_API_KEY;
+    delete process.env.NUITEE_PRODUCTION_API_KEY;
+    clearNuiteeSearchCache();
+  }
+});
+
+test("log do prebook: allowlist sem PII (nome/e-mail/cartão fora)", async () => {
+  const { nuiteeFlightPrebook, clearNuiteeSearchCache } = await import("./nuitee");
+  clearNuiteeSearchCache();
+  process.env.NUITEE_SANDBOX_API_KEY = "chave-ficticia-teste";
+  const logs: string[] = []; const orig = console.info;
+  console.info = (...a: any[]) => logs.push(a.join(" "));
+  try {
+    const transport = async () => ({ status: 400, json: async () => ({ error: { code: 400, key: "passengers", message: "Maria Silva maria@exemplo.com 4111111111111111" } }) });
+    const r = await nuiteeFlightPrebook({
+      offerId: "oferta-secreta-123",
+      contact: { email: "maria@exemplo.com" },
+      passengers: [{ type: "adult", givenName: "Maria", familyName: "Silva", bornOn: "1990-01-01" }],
+    }, { transport });
+    assert.equal(r.status, "provider_error");
+    const joined = logs.join("\n");
+    assert.ok(joined.includes('"endpoint":"POST /flights/:id"'));
+    for (const pii of ["Maria", "Silva", "maria@exemplo.com", "4111", "1990-01-01", "oferta-secreta", "chave-ficticia"])
+      assert.ok(!joined.includes(pii), `log vazou ${pii}`);
+  } finally { console.info = orig; delete process.env.NUITEE_SANDBOX_API_KEY; clearNuiteeSearchCache(); }
+});

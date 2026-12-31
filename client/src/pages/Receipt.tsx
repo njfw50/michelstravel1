@@ -142,7 +142,7 @@ export default function Receipt() {
     : booking.status === "cancelled" || booking.status === "canceled" ? L.status_cancelled
     : booking.status === "refunded" ? L.status_refunded
     : booking.status === "confirmed" ? L.status_confirmed : L.status_pending;
-  const pnr = booking.duffelBookingReference || null;
+  const pnr = (booking as any).bookingReference || booking.duffelBookingReference || null;
   const ticketNumbers = realTicketNumbers(booking.ticketNumber);
   const baggages: any[] = fd.passengers?.[0]?.baggages || slices[0]?.baggages || [];
   const checkedQty = baggages.filter((b) => b.type === "checked").reduce((n, b) => n + (b.quantity || 0), 0);

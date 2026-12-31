@@ -36,12 +36,16 @@ interface PaymentFormProps {
   currency: string;
   breakdown?: { fare: number; baggage?: number };
   publishableKey?: string;
+  /* Só voos (Marcos #1): em teste, botão vira simulação sem cobrança.
+     Experiências/sênior não passam esta prop e ficam como estavam. */
+  flightCheckout?: boolean;
   onPaymentConfirmed?: () => Promise<void>;
   onSuccess: () => void;
   onError: (error: string) => void;
 }
 
 function CheckoutForm({
+  flightCheckout,
   bookingId,
   referenceCode,
   amount,
@@ -54,6 +58,9 @@ function CheckoutForm({
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
+  // Pagamento já confirmado e emissão (book) falhou: retry chama só o
+  // book via onPaymentConfirmed — nunca re-confirmPayment (não recobra).
+  const [paymentSucceeded, setPaymentSucceeded] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const { data: testModeData } = useQuery<{ testMode: boolean }>({ queryKey: ["/api/test-mode"] });
@@ -71,6 +78,13 @@ function CheckoutForm({
 
     setIsProcessing(true);
     setErrorMessage(null);
+
+    // Retry pós-pago: só emissão, sem elements.submit/confirmPayment.
+    if (paymentSucceeded && onPaymentConfirmed) {
+      try { await onPaymentConfirmed(); onSuccess(); }
+      catch (e: any) { setErrorMessage(e?.message || t("payment.failed")); setIsProcessing(false); }
+      return;
+    }
 
     try {
       const { error: submitError } = await elements.submit();
@@ -98,6 +112,7 @@ function CheckoutForm({
       } else if (paymentIntent && paymentIntent.status === "succeeded") {
         // Nuitee: book depois do pagamento, antes de declarar sucesso.
         // Se falhar, erro na mesma tela; retry chama só o book (nunca recobra).
+        if (onPaymentConfirmed) setPaymentSucceeded(true);
         try { if (onPaymentConfirmed) await onPaymentConfirmed(); }
         catch (e:any) { setErrorMessage(e?.message || t("payment.failed")); setIsProcessing(false); return; }
         onSuccess();
@@ -108,7 +123,7 @@ function CheckoutForm({
         setIsProcessing(false);
       }
     } catch (err: any) {
-      const message = err.message || t("payment.unexpected_error");
+      const message = t("payment.unexpected_error");
       setErrorMessage(message);
       setIsProcessing(false);
       onError(message);
@@ -134,7 +149,7 @@ function CheckoutForm({
                   {t("payment.title") || "Payment Details"}
                 </h3>
                 <p className="text-sm text-slate-300">
-                  {t("payment.stripe_powered") || "Powered by Stripe"}
+                  {t("payment.stripe_powered") || "Secure payment"}
                 </p>
               </div>
             </div>
@@ -202,7 +217,7 @@ function CheckoutForm({
           <JourneyProgress current={5} />
           {testModeData?.testMode && (
             <div data-testid="payment-test-mode-seal" className="flex items-center justify-center gap-2 rounded-[5px] bg-amber-500 px-4 py-2.5 text-sm font-black text-black">
-              <ShieldCheck className="h-5 w-5" /> {t("site.test_mode_banner")}
+              <ShieldCheck className="h-5 w-5 shrink-0" /> <span>{t(flightCheckout ? "site.test_mode_banner" : "site.test_mode_banner_short")}</span>
             </div>
           )}
           <div className="flex items-start gap-3 rounded-[5px] border border-amber-400/30 bg-amber-400/10 px-4 py-3">
@@ -248,7 +263,11 @@ function CheckoutForm({
             ) : (
               <>
                 <Lock className="mr-2 h-5 w-5" />
-                {t("payment.pay_now") || "Pay"} {formattedAmount}
+                {paymentSucceeded
+                  ? t("booking.retry")
+                  : flightCheckout && testModeData?.testMode
+                    ? t("site.test_mode_pay_button")
+                    : <>{t("payment.pay_now") || "Pay"} {formattedAmount}</>}
               </>
             )}
           </Button>
@@ -266,7 +285,7 @@ function CheckoutForm({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-[#ff9f7d]" />
-                {t("payment.stripe_powered") || "Powered by Stripe"}
+                {t("payment.stripe_powered") || "Secure payment"}
               </span>
             </div>
           </div>
@@ -277,6 +296,7 @@ function CheckoutForm({
 }
 
 export default function PaymentForm({
+  flightCheckout,
   clientSecret,
   bookingId,
   referenceCode,
@@ -388,6 +408,7 @@ export default function PaymentForm({
       }}
     >
       <CheckoutForm
+        flightCheckout={flightCheckout}
         bookingId={bookingId}
         referenceCode={referenceCode}
         amount={amount}

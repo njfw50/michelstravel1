@@ -50,7 +50,7 @@ export function MarketInsights() {
                   <ShieldCheck className="h-5 w-5" />
                </div>
                <p className="text-sm font-bold text-slate-700 leading-snug">
-                  Dados validados diretamente nos servidores da Duffel e GDS parceiros.
+                  Dados validados diretamente pela Michel's Travel.
                </p>
             </div>
           </div>

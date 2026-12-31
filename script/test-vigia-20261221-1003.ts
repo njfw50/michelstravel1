@@ -50,15 +50,15 @@ const NOW = new Date("2026-12-21T15:03:00Z");
   check("3 retiro fallback sem estrela/nota", shared.includes("stars: 0") && shared.includes("rating: 0"));
   check("3 guard hasNamedHotel", read("client/src/lib/packages.ts").includes("export function hasNamedHotel"));
   check("3 cartao usa guard", read("client/src/components/PackageCard.tsx").includes("hasNamedHotel(pkg)"));
-  check("3 comparativo usa guard", read("client/src/pages/Packages.tsx").includes("hasNamedHotel(pkg)"));
+  check("3 pacotes em breve sem comparativo/preco (ordem 30/dez)", read("client/src/pages/Packages.tsx").includes("comingSoon.packagesTitle"));
 }
 
 /* 4. Pacotes mobile: coluna nao espreme, link nao corta */
 {
   const pkgs = read("client/src/pages/Packages.tsx");
-  check("4 celula mobile estreita", pkgs.includes("min-w-[118px]") && pkgs.includes("break-words"));
-  check("4 cabecalho mobile estreito", pkgs.includes("min-w-[72px]"));
-  check("4 link selecionar inteiro", pkgs.includes("w-full items-center justify-center whitespace-normal break-words"));
+  check("4 pacotes em breve mobile sem tabela", pkgs.includes("comingSoon.headline") && pkgs.includes("max-w-xl"));
+  check("4 pacotes em breve CTA WhatsApp inteiro", pkgs.includes("wa.me/18623501161"));
+  check("4 pacotes sem preco/cartao", !pkgs.includes("PackageCard") && !pkgs.includes("US$"));
   check("4 nota/link do cartao quebra", read("client/src/components/PackageCard.tsx").includes("min-w-0 break-words"));
 }
 
@@ -86,11 +86,12 @@ const NOW = new Date("2026-12-21T15:03:00Z");
 {
   const comp = read("client/src/components/LocalizedDateInput.tsx");
   check("6 placeholder PT dd/mm/aaaa", comp.includes('"dd/mm/aaaa"') && comp.includes('"mm/dd/yyyy"'));
-  for (const f of ["client/src/pages/Hotels.tsx", "client/src/components/HotelSearchForm.tsx",
+  for (const f of ["client/src/components/HotelSearchForm.tsx",
     "client/src/components/CruiseSearchForm.tsx", "client/src/pages/Booking.tsx", "client/src/pages/Profile.tsx"]) {
     const s = read(f);
     check(`6 ${f} sem type=date cru`, !s.includes('type="date"') && s.includes("LocalizedDateInput"));
   }
+  check("6 hoteis em breve sem formulario (ordem 30/dez)", read("client/src/pages/Hotels.tsx").includes("comingSoon.hotelsTitle"));
   const form = read("client/src/components/FlightSearchForm.tsx");
   check("6 home data no idioma", form.includes('"dd/MM/yyyy"') && form.includes('"MM/dd/yyyy"'));
 }

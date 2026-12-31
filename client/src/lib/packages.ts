@@ -56,6 +56,9 @@ export interface TravelPackage {
   /* Manifesto de preço por item (fonte/data/hash, lote 22/dez/2026):
      sem manifesto válido e fresco, o preço não é exibido. */
   manifest?: PriceManifest | null;
+  /* Comissão exibida pelo fornecedor coligado (30/dez/2026):
+     sem comissão registrada >0, preço não é exibível. */
+  commission?: { amount: number; currency: string } | null;
   image: string;
   imageNote?: string;
   nightsNote?: string;
@@ -85,6 +88,7 @@ export function isPriceFresh(pkg: TravelPackage, now: Date = new Date()): boolea
      válido — fonte honesta, verificação fresca (≤36h) e hash que
      confere com id/destino/datas/preço. Sem manifesto, com hash
      quebrado (troca sem registro) ou vencido: fail-closed. */
+  if (!(pkg.commission && pkg.commission.amount > 0)) return false;
   return isPriceManifestValid(
     pkg.manifest,
     {
