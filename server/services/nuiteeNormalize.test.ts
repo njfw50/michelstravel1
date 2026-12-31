@@ -55,3 +55,30 @@ test("voo shape oficial data[].journeys[].offers[] pricing.display.total, dedupe
   assert.equal(offers[0].id, "offer:a");
   assert.equal(offers[0].slices[0].segments[0].originCode, "EWR");
 });
+
+test("sandbox: segments achatados ida+volta, companhia aninhada, duração calculada", async () => {
+  process.env.NUITEE_EUR_USD_RATE = "1.08";
+  const seg = (o: string, d: string, dep: string, arv: string, n: string) => ({ originCode: o, destinationCode: d, originName: o + " Airport", destinationName: d + " Airport", departureTime: dep, arrivalTime: arv, airline: { code: "DL", name: "Delta" }, flightNumber: n });
+  const offers = await normalizeNuiteeFlights([{ journeys: [{ segments: [
+    seg("EWR", "ATL", "2027-01-15T11:44:00", "2027-01-15T14:25:00", "1234"),
+    seg("ATL", "MCO", "2027-01-15T15:30:00", "2027-01-15T17:05:00", "5678"),
+    seg("MCO", "EWR", "2027-01-22T09:00:00", "2027-01-22T11:45:00", "9012"),
+  ], offers: [{ offerId: "sb1", pricing: { display: { total: 214 } } }] }] }],
+  { origin: "EWR", destination: "MCO", passengers: 1, international: false, legs: [{ origin: "EWR", destination: "MCO" }, { origin: "MCO", destination: "EWR" }] });
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].slices.length, 2, "ida e volta");
+  assert.equal(offers[0].slices[0].segments.length, 2, "conexão ATL preservada");
+  assert.equal(offers[0].destinationCode, "MCO");
+  assert.equal(offers[0].airline, "Delta");
+  assert.equal(offers[0].flightNumber, "DL1234");
+  assert.equal(offers[0].duration, "PT5H21M");
+  assert.equal(offers[0].slices[1].segments[0].flightNumber, "DL9012");
+  assert.notEqual(offers[0].slices[0].segments[0].duration, "PT0M");
+});
+test("sandbox: ida+volta pedida, oferta só ida é descartada", async () => {
+  const offers = await normalizeNuiteeFlights([{ journeys: [{ segments: [
+    { originCode: "EWR", destinationCode: "MCO", departureTime: "2027-01-15T08:00:00", arrivalTime: "2027-01-15T11:00:00" },
+  ], offers: [{ offerId: "sb2", pricing: { display: { total: 200 } } }] }] }],
+  { origin: "EWR", destination: "MCO", legs: [{ origin: "EWR", destination: "MCO" }, { origin: "MCO", destination: "EWR" }] });
+  assert.equal(offers.length, 0);
+});

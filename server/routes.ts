@@ -361,17 +361,22 @@ export function registerRoutes(app: Express) {
         // O mesmo escopo vai p/ o preço da busca e p/ o snapshot
         // (prebook reconfere com ele, nunca troca no meio).
         const international = isInternationalRoute(legs);
-        const all = await normalizeNuiteeFlights(r.data, { origin: legs[0].origin, destination: legs[0].destination, passengers: pax, international });
+        const all = await normalizeNuiteeFlights(r.data, { origin: legs[0].origin, destination: legs[0].destination, passengers: pax, international, legs });
         // Snapshot da oferta exata + modo: seleção/prebook usam isto,
         // nunca uma oferta substituta nem outro modo.
         const { rememberDirectFlightOffers } = await import('./services/flightCheckout');
         rememberDirectFlightOffers(all, { mode: r.mode, adults, children, infants, childAges, infantAges, international });
         // Paginação local (servidor não pagina): página sai do conjunto já
         // carregado/cacheado, sem nova chamada ao fornecedor por página.
-        const pageSize = Math.min(50, Math.max(1, Number(q.pageSize) || 0));
-        const page = Math.max(1, Number(q.page) || 1);
-        const offers = pageSize ? all.slice((page - 1) * pageSize, page * pageSize) : all;
-        return res.status(200).json({ status: offers.length ? "ok" : "no_offers", offers, offerRequestId: null, liveMode: r.mode === 'production', testMode: r.mode === 'test', ...(pageSize ? { pagination: { page, pageSize, totalLoaded: all.length, hasMore: page * pageSize < all.length } } : {}) });
+        // Sem pageSize = página padrão de 50 (nunca 1: Math.max(1, 0)
+        // devolvia 1 de 741 na prova 30/dez). Inválido/≤0 também cai
+        // no padrão; teto 50 por página, total honesto em totalLoaded.
+        const requestedPageSize = Number(q.pageSize);
+        const pageSize = Number.isFinite(requestedPageSize) && requestedPageSize > 0
+          ? Math.min(50, Math.floor(requestedPageSize)) : 50;
+        const page = Math.max(1, Math.floor(Number(q.page)) || 1);
+        const offers = all.slice((page - 1) * pageSize, page * pageSize);
+        return res.status(200).json({ status: offers.length ? "ok" : "no_offers", offers, offerRequestId: null, liveMode: r.mode === 'production', testMode: r.mode === 'test', pagination: { page, pageSize, totalLoaded: all.length, hasMore: page * pageSize < all.length } });
       }
       if (!duffelUsable) {
         return res.status(503).json({ status: "provider_error", offers: [], offerRequestId: null, liveMode: false, testMode: true, code: duffelGate.reason, retryable: false, message: "Flight provider unavailable." });

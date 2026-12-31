@@ -14,12 +14,68 @@ export function extractList(data: any): any[] {
   return [];
 }
 
-export async function normalizeNuiteeFlights(data: any, q: { origin: string; destination: string; passengers?: number; international?: boolean }): Promise<FlightOffer[]> {
+// Shape sandbox real (prova preview 30/dez/2026): journey pode trazer
+// segments[] achatados (ida+volta+conexões numa lista só), companhia
+// aninhada (airline/carrier/marketingCarrier {code,name}) ou campos
+// alternativos, e duração ausente. Normalizador aceita todas as
+// variantes conhecidas e agrupa segmentos por trecho esperado —
+// nunca devolve só o 1º segmento como se fosse a oferta inteira.
+const firstStr = (...vs: any[]): string | null => { for (const v of vs) { const x = str(v); if (x) return x; } return null; };
+const carrierOf = (sg: any) => {
+  const nested = [sg?.marketingCarrier, sg?.operatingCarrier, sg?.carrier, sg?.airline, sg?.airlineInfo].find((x: any) => x && typeof x === "object") ?? {};
+  const code = firstStr(sg?.carrierCode, sg?.airlineCode, sg?.marketingCarrierCode, sg?.operatingCarrierCode, sg?.carrier_code, nested.code, nested.iataCode, nested.id, typeof sg?.airline === "string" ? sg.airline : null, typeof sg?.carrier === "string" ? sg.carrier : null);
+  const name = firstStr(sg?.carrierName, sg?.airlineName, sg?.marketingCarrierName, sg?.operatingCarrierName, nested.name, nested.airlineName);
+  return { code, name };
+};
+const flightNumberOf = (sg: any, code: string | null) => {
+  const raw = firstStr(sg?.flightNumber, sg?.flight_number, sg?.flightNo, sg?.number, sg?.flight?.number, sg?.flight?.flightNumber);
+  if (!raw) return code;
+  return code && /^\d+$/.test(raw) ? `${code}${raw}` : raw;
+};
+const isoDuration = (minutes: number) => `PT${Math.floor(minutes / 60)}H${minutes % 60}M`;
+const durationOf = (sg: any, dep: string | null, arv: string | null): string => {
+  const d = firstStr(sg?.duration, sg?.flightDuration, sg?.elapsedTime, sg?.durationIso);
+  if (d && d !== "PT0M") return d;
+  const mins = num(sg?.durationMinutes ?? sg?.durationInMinutes ?? sg?.elapsedMinutes ?? sg?.blockMinutes);
+  if (mins && mins > 0) return isoDuration(Math.round(mins));
+  // Sem duração do fornecedor: diferença dep→arr (horários locais;
+  // mesmo fuso na rota doméstica da prova). Melhor que PT0M falso.
+  if (dep && arv) { const diff = Math.round((Date.parse(arv) - Date.parse(dep)) / 60000); if (diff > 0 && diff < 3000) return isoDuration(diff); }
+  return "PT0M";
+};
+const depOf = (sg: any) => firstStr(sg?.departureTime, sg?.departure, sg?.departingAt, sg?.departureDateTime, sg?.departureAt, sg?.from?.time, sg?.origin?.time);
+const arvOf = (sg: any) => firstStr(sg?.arrivalTime, sg?.arrival, sg?.arrivingAt, sg?.arrivalDateTime, sg?.arrivalAt, sg?.to?.time, sg?.destination?.time);
+const orgOf = (sg: any) => firstStr(sg?.originCode, sg?.departureAirportCode, sg?.departureAirport, sg?.fromCode, typeof sg?.origin === "string" ? sg.origin : null, sg?.origin?.code, sg?.from?.code, sg?.departure?.airportCode);
+const dstOf = (sg: any) => firstStr(sg?.destinationCode, sg?.arrivalAirportCode, sg?.arrivalAirport, sg?.toCode, typeof sg?.destination === "string" ? sg.destination : null, sg?.destination?.code, sg?.to?.code, sg?.arrival?.airportCode);
+
+// Agrupa segmentos em trechos: legs[]/slices[]/itineraries[] do
+// fornecedor quando existem; senão lista achatada cortada quando o
+// destino do trecho esperado é alcançado (EWR→ATL→MCO | MCO→EWR).
+function segmentGroups(journey: any, o: any, expected: Array<{ origin: string; destination: string }>): any[][] {
+  for (const src of [journey, o]) {
+    for (const key of ["legs", "slices", "itineraries", "journeys"]) {
+      const groups = arr(src?.[key]).map((g: any) => arr(g?.segments)).filter((g: any[]) => g.length);
+      if (groups.length) return groups;
+    }
+    const dir = [arr(src?.outbound?.segments), arr(src?.inbound?.segments ?? src?.return?.segments)].filter((g: any[]) => g.length);
+    if (dir.length) return dir;
+  }
+  const flat = arr(journey?.segments).length ? arr(journey.segments) : arr(o?.segments);
+  if (!flat.length) return [];
+  if (expected.length < 2) return [flat];
+  const groups: any[][] = []; let cur: any[] = []; let leg = 0;
+  for (const sg of flat) {
+    cur.push(sg);
+    if (leg < expected.length - 1 && dstOf(sg) === expected[leg].destination) { groups.push(cur); cur = []; leg++; }
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+export async function normalizeNuiteeFlights(data: any, q: { origin: string; destination: string; passengers?: number; international?: boolean; legs?: Array<{ origin: string; destination: string }> }): Promise<FlightOffer[]> {
   const eurUsdRate = num(process.env.NUITEE_EUR_USD_RATE) ?? undefined;
   const out: FlightOffer[] = [];
-  // Shape oficial: data[] (lotes por provedor) -> journeys[] -> offers[],
-  // preço em pricing.display.total; segmentos na journey. Legado
-  // {offers:[...]} continua aceito p/ fixture antiga.
+  const expected = q.legs?.length ? q.legs : [{ origin: q.origin, destination: q.destination }];
   const journeys: Array<{ journey: any; offer: any }> = [];
   for (const batch of arr(data)) {
     for (const j of arr(batch?.journeys)) for (const o of arr(j?.offers)) journeys.push({ journey: j, offer: o });
@@ -32,46 +88,44 @@ export async function normalizeNuiteeFlights(data: any, q: { origin: string; des
     if (base == null || base <= 0) continue;
     const priced = await nuiteeEmbeddedPrice({ baseFareUsd: base, passengers: q.passengers ?? 1, international: q.international ?? true, eurUsdRate, vertical: "flight" });
     if (!priced) continue;
-    const journeyLegs = arr(journey.legs);
-    const segOf = (leg: any) => arr(leg?.segments)[0] ?? leg;
-    const firstLeg = journeyLegs[0];
-    const seg = segOf(firstLeg) ?? arr(journey.segments ?? o.segments ?? o.slices?.[0]?.segments)[0] ?? o;
-    const dep = str(seg.departureTime ?? seg.departure ?? seg.departingAt ?? o.departureTime);
-    const arv = str(seg.arrivalTime ?? seg.arrival ?? seg.arrivingAt ?? o.arrivalTime);
-    if (!dep || !arv) continue;
-    seen.add(offerId);
-    const carrier = str(seg.carrierCode ?? seg.airlineCode ?? seg.marketingCarrierCode ?? o.carrierCode) ?? "";
-    const slices = (journeyLegs.length ? journeyLegs : [null]).map((leg: any) => {
-      const segs = arr(leg?.segments).length ? arr(leg.segments) : [seg];
+    const groups = segmentGroups(journey, o, expected);
+    if (!groups.length) continue;
+    const slices = groups.map((segs: any[], gi: number) => {
       const f = segs[0]; const l = segs[segs.length - 1];
-      return { duration: str(leg?.duration ?? journey.duration ?? o.duration) ?? "PT0M",
-        originCode: str(f.originCode ?? f.origin ?? f.departureAirportCode) ?? q.origin, originCity: str(f.originCity),
-        destinationCode: str(l.destinationCode ?? l.destination ?? l.arrivalAirportCode) ?? q.destination, destinationCity: str(l.destinationCity),
-        segments: segs.map((sg: any) => ({ segmentId: str(sg.segmentId ?? sg.id) ?? offerId,
-          carrierCode: str(sg.carrierCode ?? sg.airlineCode ?? sg.marketingCarrierCode) ?? carrier,
-          carrierName: str(sg.carrierName ?? sg.airline ?? sg.marketingCarrierName) ?? carrier,
-          flightNumber: str(sg.flightNumber) ?? carrier, aircraftType: str(sg.aircraftType),
-          departureTime: str(sg.departureTime ?? sg.departure ?? sg.departingAt) ?? dep,
-          arrivalTime: str(sg.arrivalTime ?? sg.arrival ?? sg.arrivingAt) ?? arv,
-          duration: str(sg.duration) ?? "PT0M",
-          originCode: str(sg.originCode ?? sg.origin ?? sg.departureAirportCode) ?? q.origin,
-          originName: str(sg.originName) ?? q.origin, originCity: str(sg.originCity), originTerminal: str(sg.originTerminal),
-          destinationCode: str(sg.destinationCode ?? sg.destination ?? sg.arrivalAirportCode) ?? q.destination,
-          destinationName: str(sg.destinationName) ?? q.destination, destinationCity: str(sg.destinationCity),
-          destinationTerminal: str(sg.destinationTerminal) })) };
+      const dep = depOf(f); const arv = arvOf(l);
+      return { duration: durationOf(arr(journey.legs)[gi] ?? {}, dep, arv) !== "PT0M" ? durationOf(arr(journey.legs)[gi] ?? {}, dep, arv) : durationOf({}, dep, arv),
+        originCode: orgOf(f) ?? expected[gi]?.origin ?? q.origin, originCity: str(f.originCity),
+        destinationCode: dstOf(l) ?? expected[gi]?.destination ?? q.destination, destinationCity: str(l.destinationCity),
+        segments: segs.map((sg: any) => { const c = carrierOf(sg); const d = depOf(sg); const a = arvOf(sg); return { segmentId: str(sg.segmentId ?? sg.id) ?? offerId,
+          carrierCode: c.code ?? "", carrierName: c.name ?? c.code ?? "",
+          flightNumber: flightNumberOf(sg, c.code) ?? "",
+          aircraftType: firstStr(sg.aircraftType, sg.aircraft?.name, sg.equipment),
+          departureTime: d ?? "", arrivalTime: a ?? "",
+          duration: durationOf(sg, d, a),
+          originCode: orgOf(sg) ?? q.origin,
+          originName: firstStr(sg.originName, sg.departureAirportName, sg.origin?.name) ?? orgOf(sg) ?? q.origin, originCity: str(sg.originCity), originTerminal: firstStr(sg.originTerminal, sg.departureTerminal),
+          destinationCode: dstOf(sg) ?? q.destination,
+          destinationName: firstStr(sg.destinationName, sg.arrivalAirportName, sg.destination?.name) ?? dstOf(sg) ?? q.destination, destinationCity: str(sg.destinationCity),
+          destinationTerminal: firstStr(sg.destinationTerminal, sg.arrivalTerminal) }; }) };
     });
+    const seg = groups[0][0]; const dep = depOf(seg); const arv = arvOf(groups[0][groups[0].length - 1]);
+    if (!dep || !arv) continue;
+    // Ida+volta pedida e oferta sem volta = incompleta, não vende
+    // como se fosse a viagem inteira (fail-closed).
+    if (expected.length > 1 && slices.length < expected.length) continue;
+    seen.add(offerId);
+    const c0 = carrierOf(seg);
     out.push({
       id: `offer:${offerId}`, checkoutMode: "direct", offerRef: offerId,
-      airline: str(seg.carrierName ?? seg.airline ?? seg.marketingCarrierName ?? o.airline) ?? carrier ?? "Companhia aérea",
-      flightNumber: str(seg.flightNumber ?? o.flightNumber) ?? carrier,
+      airline: c0.name ?? c0.code ?? firstStr(o.airlineName) ?? "Companhia aérea",
+      flightNumber: flightNumberOf(seg, c0.code) ?? "",
       departureTime: dep, arrivalTime: arv,
-      duration: str(journey.duration ?? o.duration ?? seg.duration) ?? "PT0M",
+      duration: slices[0].duration,
       price: priced.totalUsd, currency: "USD",
-      stops: Math.max(0, (slices[0]?.segments.length ?? 1) - 1),
-      expiresAt: str(o.expiresAt ?? o.expiry), logoUrl: null, aircraftType: str(seg.aircraftType),
-      originCity: str(seg.originCity), destinationCity: str(seg.destinationCity),
-      originCode: slices[0]?.originCode ?? q.origin,
-      destinationCode: slices[0]?.destinationCode ?? q.destination,
+      stops: Math.max(0, slices[0].segments.length - 1),
+      expiresAt: str(o.expiresAt ?? o.expiry), logoUrl: null, aircraftType: firstStr(seg.aircraftType, seg.equipment),
+      originCity: str(seg.originCity), destinationCity: str(groups[0][groups[0].length - 1].destinationCity),
+      originCode: slices[0].originCode, destinationCode: slices[0].destinationCode,
       cabinClass: str(o.cabinClass ?? seg.cabinClass) ?? "economy",
       slices,
     } as FlightOffer);
