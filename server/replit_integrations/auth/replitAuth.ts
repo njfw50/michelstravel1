@@ -8,6 +8,7 @@ import { Strategy as LocalStrategy } from "passport-local";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import type { Express, RequestHandler } from "express";
 import { authStorage } from "./storage";
 import { db } from "../../db";
@@ -85,22 +86,61 @@ export function isGitHubAuthConfigured(): boolean {
 }
 
 // ── Session setup ────────────────────────────────────────────
+// Singleton (reaudit Léo 31/dez/2026): MemoryStore e segredo efêmero
+// são por boot, nunca por chamada — duas instâncias = login some.
+let cachedSessionStore: session.Store | undefined;
+let cachedEphemeralSecret: string | undefined;
+
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
-  const pgStore = connectPg(session);
-  const sessionStore = new pgStore({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: true,
-    ttl: sessionTtl,
-    tableName: "sessions",
-  });
+  // Preview sem banco (31/dez/2026): sem DATABASE_URL o store Postgres
+  // derrubava toda página com cookie de sessão válido (500 JSON),
+  // enquanto health/sem-cookie respondia 200. Sem banco, sessão em
+  // memória: página abre e login sandbox funciona, mas não persiste
+  // entre restarts do container. Com DATABASE_URL (produção), store
+  // Postgres exatamente como antes.
+  const rawDatabaseUrl = process.env.DATABASE_URL?.trim();
+  let databaseUrl: string | undefined;
+  if (rawDatabaseUrl && !/^(undefined|null)$/i.test(rawDatabaseUrl)) {
+    try {
+      const parsed = new URL(rawDatabaseUrl);
+      if (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") {
+        databaseUrl = rawDatabaseUrl;
+      }
+    } catch {
+      databaseUrl = undefined;
+    }
+  }
+  if (!cachedSessionStore) {
+    const pgStore = connectPg(session);
+    cachedSessionStore = databaseUrl
+      ? new pgStore({
+          conString: databaseUrl,
+          createTableIfMissing: true,
+          ttl: sessionTtl,
+          tableName: "sessions",
+        })
+      : new session.MemoryStore();
+    if (!databaseUrl) {
+      console.warn(
+        "[AUTH] DATABASE_URL ausente/inválida: sessões em memória (preview sem banco); login não persiste entre restarts.",
+      );
+    }
+  }
+  const sessionStore = cachedSessionStore;
 
   const isProduction = process.env.NODE_ENV === "production";
 
-  const secret = process.env.SESSION_SECRET || "fallback-secret-for-deployment-safety";
-  if (!process.env.SESSION_SECRET && isProduction) {
-    console.warn("[AUTH] SESSION_SECRET is missing in production. Using fallback secret.");
+  // Sem SESSION_SECRET, segredo efêmero por boot — nunca um fallback
+  // fixo conhecido do código-fonte (cookie forjável). Cookie antigo
+  // invalida e a página abre deslogada, sem 500.
+  if (!process.env.SESSION_SECRET && !cachedEphemeralSecret) {
+    cachedEphemeralSecret = randomBytes(32).toString("hex");
+    console.warn(
+      "[AUTH] SESSION_SECRET ausente: segredo efêmero por boot; sessões não persistem entre restarts.",
+    );
   }
+  const secret = process.env.SESSION_SECRET || cachedEphemeralSecret!;
 
   return session({
     secret,
