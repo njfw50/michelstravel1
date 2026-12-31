@@ -58,7 +58,7 @@ test("voo shape oficial data[].journeys[].offers[] pricing.display.total, dedupe
 
 test("sandbox: segments achatados ida+volta, companhia aninhada, duração calculada", async () => {
   process.env.NUITEE_EUR_USD_RATE = "1.08";
-  const seg = (o: string, d: string, dep: string, arv: string, n: string) => ({ originCode: o, destinationCode: d, originName: o + " Airport", destinationName: d + " Airport", departureTime: dep, arrivalTime: arv, airline: { code: "DL", name: "Delta" }, flightNumber: n });
+  const seg = (o: string, d: string, dep: string, arv: string, n: string) => ({ originCode: o, destinationCode: d, originName: o + " Airport", destinationName: d + " Airport", departureTime: dep, arrivalTime: arv, carrier: { marketingCode: "DL", marketingName: "Delta" }, flight: { marketingNumber: n }, duration: { iso8601: "PT2H41M", minutes: 161 } });
   const offers = await normalizeNuiteeFlights([{ journeys: [{ segments: [
     seg("EWR", "ATL", "2027-01-15T11:44:00", "2027-01-15T14:25:00", "1234"),
     seg("ATL", "MCO", "2027-01-15T15:30:00", "2027-01-15T17:05:00", "5678"),

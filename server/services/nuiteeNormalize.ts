@@ -23,20 +23,20 @@ export function extractList(data: any): any[] {
 const firstStr = (...vs: any[]): string | null => { for (const v of vs) { const x = str(v); if (x) return x; } return null; };
 const carrierOf = (sg: any) => {
   const nested = [sg?.marketingCarrier, sg?.operatingCarrier, sg?.carrier, sg?.airline, sg?.airlineInfo].find((x: any) => x && typeof x === "object") ?? {};
-  const code = firstStr(sg?.carrierCode, sg?.airlineCode, sg?.marketingCarrierCode, sg?.operatingCarrierCode, sg?.carrier_code, nested.code, nested.iataCode, nested.id, typeof sg?.airline === "string" ? sg.airline : null, typeof sg?.carrier === "string" ? sg.carrier : null);
-  const name = firstStr(sg?.carrierName, sg?.airlineName, sg?.marketingCarrierName, sg?.operatingCarrierName, nested.name, nested.airlineName);
+  const code = firstStr(sg?.carrier?.marketingCode, sg?.carrier?.operatingCode, sg?.carrierCode, sg?.airlineCode, sg?.marketingCarrierCode, sg?.operatingCarrierCode, sg?.carrier_code, nested.code, nested.iataCode, nested.id, typeof sg?.airline === "string" ? sg.airline : null, typeof sg?.carrier === "string" ? sg.carrier : null);
+  const name = firstStr(sg?.carrier?.marketingName, sg?.carrier?.operatingName, sg?.carrierName, sg?.airlineName, sg?.marketingCarrierName, sg?.operatingCarrierName, nested.name, nested.airlineName);
   return { code, name };
 };
 const flightNumberOf = (sg: any, code: string | null) => {
-  const raw = firstStr(sg?.flightNumber, sg?.flight_number, sg?.flightNo, sg?.number, sg?.flight?.number, sg?.flight?.flightNumber);
+  const raw = firstStr(sg?.flight?.marketingNumber, sg?.flight?.operatingNumber, sg?.flightNumber, sg?.flight_number, sg?.flightNo, sg?.number, sg?.flight?.number, sg?.flight?.flightNumber);
   if (!raw) return code;
   return code && /^\d+$/.test(raw) ? `${code}${raw}` : raw;
 };
 const isoDuration = (minutes: number) => `PT${Math.floor(minutes / 60)}H${minutes % 60}M`;
 const durationOf = (sg: any, dep: string | null, arv: string | null): string => {
-  const d = firstStr(sg?.duration, sg?.flightDuration, sg?.elapsedTime, sg?.durationIso);
+  const d = firstStr(sg?.duration?.iso8601, sg?.duration, sg?.flightDuration, sg?.elapsedTime, sg?.durationIso);
   if (d && d !== "PT0M") return d;
-  const mins = num(sg?.durationMinutes ?? sg?.durationInMinutes ?? sg?.elapsedMinutes ?? sg?.blockMinutes);
+  const mins = num(sg?.duration?.minutes ?? sg?.durationMinutes ?? sg?.durationInMinutes ?? sg?.elapsedMinutes ?? sg?.blockMinutes);
   if (mins && mins > 0) return isoDuration(Math.round(mins));
   // Sem duração do fornecedor: diferença dep→arr (horários locais;
   // mesmo fuso na rota doméstica da prova). Melhor que PT0M falso.
@@ -96,7 +96,7 @@ export async function normalizeNuiteeFlights(data: any, q: { origin: string; des
       return { duration: durationOf(arr(journey.legs)[gi] ?? {}, dep, arv) !== "PT0M" ? durationOf(arr(journey.legs)[gi] ?? {}, dep, arv) : durationOf({}, dep, arv),
         originCode: orgOf(f) ?? expected[gi]?.origin ?? q.origin, originCity: str(f.originCity),
         destinationCode: dstOf(l) ?? expected[gi]?.destination ?? q.destination, destinationCity: str(l.destinationCity),
-        segments: segs.map((sg: any) => { const c = carrierOf(sg); const d = depOf(sg); const a = arvOf(sg); return { segmentId: str(sg.segmentId ?? sg.id) ?? offerId,
+        segments: segs.map((sg: any) => { const c = carrierOf(sg); const d = depOf(sg); const a = arvOf(sg); return { segmentId: str(sg.segmentKey ?? sg.segmentId ?? sg.id) ?? offerId,
           carrierCode: c.code ?? "", carrierName: c.name ?? c.code ?? "",
           flightNumber: flightNumberOf(sg, c.code) ?? "",
           aircraftType: firstStr(sg.aircraftType, sg.aircraft?.name, sg.equipment),
