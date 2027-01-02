@@ -53,7 +53,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
     const idemKey = String(req.headers["idempotency-key"] ?? b.idempotencyKey ?? "");
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(idemKey))
       return res.status(400).json({ error: "Pedido sem chave de idempotência. Atualize a página e tente novamente.", code: "idempotency_key_required", retryable: false });
-    const snap = getDirectFlightSnapshot(String(b.offerId));
+    const snap = await getDirectFlightSnapshot(String(b.offerId));
     if (!snap) return res.status(409).json({ error: "Esta oferta expirou. Faça uma nova busca para ver preços atualizados.", code: "offer_expired", retryable: false });
     // Modo teste fixo: site em teste só prebooka em teste, e o modo da
     // busca é o modo do prebook — virar o interruptor no meio não troca

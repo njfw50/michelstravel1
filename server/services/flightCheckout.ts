@@ -32,6 +32,46 @@ const SNAPSHOT_TTL_MS = 15 * 60_000;
 const SNAPSHOT_MAX = 500;
 const snapshots = new Map<string, DirectFlightSnapshot>();
 
+// Persistência (01/jan/2027): o container do preview roda em mais de
+// uma instância e reinicia — snapshot só em memória fazia a seleção
+// devolver "Voo Indisponível" logo após a busca. O banco (Neon do
+// preview) é a fonte compartilhada; memória é só cache local.
+let snapshotTableReady: Promise<void> | null = null;
+async function snapshotPool() {
+  const { getPool, isDatabaseConfigured } = await import("../db");
+  if (!isDatabaseConfigured()) return null;
+  const pool = getPool();
+  if (!snapshotTableReady) {
+    snapshotTableReady = pool.query(
+      `CREATE TABLE IF NOT EXISTS flight_offer_snapshots (
+         ref TEXT PRIMARY KEY,
+         payload JSONB NOT NULL,
+         expires_at TIMESTAMPTZ NOT NULL
+       )`,
+    ).then(() => undefined).catch((e) => { snapshotTableReady = null; throw e; });
+  }
+  await snapshotTableReady;
+  return pool;
+}
+
+function persistSnapshot(ref: string, snap: DirectFlightSnapshot): void {
+  void (async () => {
+    try {
+      const pool = await snapshotPool();
+      if (!pool) return;
+      await pool.query(
+        `INSERT INTO flight_offer_snapshots (ref, payload, expires_at)
+         VALUES ($1, $2::jsonb, to_timestamp($3 / 1000.0))
+         ON CONFLICT (ref) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+        [ref, JSON.stringify(snap), snap.expiresAtMs],
+      );
+      await pool.query(`DELETE FROM flight_offer_snapshots WHERE expires_at < now()`);
+    } catch (e) {
+      console.warn("[flightCheckout] persist snapshot failed:", (e as Error)?.message);
+    }
+  })();
+}
+
 export function rememberDirectFlightOffers(
   offers: FlightOffer[],
   meta: { mode: FlightCheckoutMode; adults: number; children: number; infants: number; childAges?: number[]; infantAges?: number[]; international: boolean },
@@ -50,7 +90,7 @@ export function rememberDirectFlightOffers(
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
       .sort();
     if (snapshots.size >= SNAPSHOT_MAX) snapshots.delete(snapshots.keys().next().value as string);
-    snapshots.set(ref, {
+    const snap: DirectFlightSnapshot = {
       offer: structuredClone(offer),
       mode: meta.mode,
       adults: meta.adults, children: meta.children, infants: meta.infants,
@@ -59,18 +99,36 @@ export function rememberDirectFlightOffers(
       displayedTotalUsd: offer.price,
       lastTravelDate: dates[dates.length - 1] ?? String(offer.departureTime).slice(0, 10),
       expiresAtMs,
-    });
+    };
+    snapshots.set(ref, snap);
+    persistSnapshot(ref, snap);
   }
 }
 
 /** Aceita "offer:<ref>" ou o ref cru. Expirado = ausente (fail-closed):
  *  nunca substitui pela oferta "parecida" mais barata. */
-export function getDirectFlightSnapshot(idOrRef: string, now = Date.now()): DirectFlightSnapshot | null {
+export async function getDirectFlightSnapshot(idOrRef: string, now = Date.now()): Promise<DirectFlightSnapshot | null> {
   const ref = idOrRef.replace(/^offer:/, "");
-  const snap = snapshots.get(ref);
-  if (!snap) return null;
-  if (now >= snap.expiresAtMs) { snapshots.delete(ref); return null; }
-  return snap;
+  const cached = snapshots.get(ref);
+  if (cached) {
+    if (now >= cached.expiresAtMs) { snapshots.delete(ref); return null; }
+    return cached;
+  }
+  try {
+    const pool = await snapshotPool();
+    if (!pool) return null;
+    const { rows } = await pool.query(
+      `SELECT payload FROM flight_offer_snapshots WHERE ref = $1 AND expires_at > to_timestamp($2 / 1000.0)`,
+      [ref, now],
+    );
+    const snap = rows[0]?.payload as DirectFlightSnapshot | undefined;
+    if (!snap || now >= snap.expiresAtMs) return null;
+    snapshots.set(ref, snap);
+    return snap;
+  } catch (e) {
+    console.warn("[flightCheckout] load snapshot failed:", (e as Error)?.message);
+    return null;
+  }
 }
 
 export function clearDirectFlightSnapshots(): void { snapshots.clear(); }

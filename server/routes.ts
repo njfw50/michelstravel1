@@ -58,6 +58,7 @@ import { registerNuiteePublicRoutes } from "./nuiteePublicRoutes";
 import { buildMiaClientMemory, miaMemoryContext } from "./services/miaClientMemory";
 import { verifyAdminPassword } from "./services/adminAuth";
 import { requireCompleteRegistration } from "./services/registrationGate";
+import { isPreviewEnvironment } from "@shared/appEnv";
 
 // Gate estrutural de compra (ordem presidente 20/dez/2026 21:00 EST):
 // só compra/emite quem tem login com e-mail + telefone + endereço
@@ -116,13 +117,15 @@ function requireAdmin(req: Request, res: Response, next: NextFunction) {
   return res.status(401).json({ error: "Admin authentication required" });
 }
 
-/** Detalhe interno de status: só admin autenticado ou hostname de
- * preview (workers.dev/localhost) — produção pública recebe payload
- * mínimo (auditoria 15/dez/2026). */
+/** Detalhe interno de status: só admin autenticado ou ambiente preview
+ * de verdade — APP_ENV=preview (resolvido fail-closed no Worker) E host
+ * na allowlist de preview. Host sozinho não basta (header forjável) e
+ * flag em produção/outro host não vira preview; produção pública recebe
+ * payload mínimo (auditoria 15/dez/2026, exigência do Léo 30/dez/2026). */
 function canSeeInternalDetail(req: Request): boolean {
   if (isAdminRequest(req)) return true;
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(":")[0].toLowerCase();
-  return host.endsWith(".workers.dev") || host === "localhost" || host === "127.0.0.1";
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0];
+  return isPreviewEnvironment(process.env.APP_ENV, host);
 }
 
 /**
@@ -489,7 +492,7 @@ export function registerRoutes(app: Express) {
         // busca). Expirou/sem snapshot = 404 honesto, nunca substituta.
         if (String(req.params.id).startsWith('offer:')) {
             const { getDirectFlightSnapshot } = await import('./services/flightCheckout');
-            const snap = getDirectFlightSnapshot(String(req.params.id));
+            const snap = await getDirectFlightSnapshot(String(req.params.id));
             if (!snap) return res.status(404).json({ error: "Flight offer expired. Please search again.", code: "offer_expired" });
             return res.json(snap.offer);
         }
@@ -509,7 +512,7 @@ export function registerRoutes(app: Express) {
       await ensureTestModeLoaded();
       if (String(req.params.id).startsWith('offer:')) {
         const { getDirectFlightSnapshot } = await import('./services/flightCheckout');
-        const snap = getDirectFlightSnapshot(String(req.params.id));
+        const snap = await getDirectFlightSnapshot(String(req.params.id));
         // Preço final é reconferido no prebook (verify upstream);
         // aqui só validade do snapshot, sem chamada externa nova.
         return res.json(snap ? { valid: true, price: snap.displayedTotalUsd, currency: "USD" } : { valid: false, code: "offer_expired" });

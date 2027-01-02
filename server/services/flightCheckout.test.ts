@@ -25,17 +25,17 @@ const offer: any = {
   ],
 };
 
-test("snapshot: oferta exata + modo fixados; expirada não substitui", () => {
+test("snapshot: oferta exata + modo fixados; expirada não substitui", async () => {
   clearDirectFlightSnapshots();
   const now = Date.now();
   rememberDirectFlightOffers([offer], { mode: "test", adults: 1, children: 1, infants: 1, international: true }, now);
-  const snap = getDirectFlightSnapshot("offer:abc", now + 1000);
+  const snap = await getDirectFlightSnapshot("offer:abc", now + 1000);
   assert.equal(snap?.offer.id, "offer:abc");
   assert.equal(snap?.mode, "test");
   assert.equal(snap?.displayedTotalUsd, 341.5);
   assert.equal(snap?.lastTravelDate, "2027-01-22");
-  assert.equal(getDirectFlightSnapshot("offer:outra", now + 1000), null);
-  assert.equal(getDirectFlightSnapshot("offer:abc", now + 16 * 60_000), null, "TTL expirado = ausente");
+  assert.equal(await getDirectFlightSnapshot("offer:outra", now + 1000), null);
+  assert.equal(await getDirectFlightSnapshot("offer:abc", now + 16 * 60_000), null, "TTL expirado = ausente");
 });
 
 test("idades: bebê <2, criança 2–11, adulto ≥12 na última data de viagem", () => {
@@ -121,7 +121,7 @@ test("idades na busca: contagem sem idade não passa", () => {
   assert.deepEqual(parseAgesParam(undefined), []);
 });
 
-test("prebook: nascimento confere a idade precificada, não só o tipo", () => {
+test("prebook: nascimento confere a idade precificada, não só o tipo", async () => {
   const expected = { adults: 1, children: 1, infants: 1, childAges: [5], infantAges: [1] };
   const base = [
     { type: "adult", bornOn: "1990-01-01" },
@@ -204,7 +204,7 @@ test("snapshot guarda o escopo doméstico p/ o prebook reconferir igual", () => 
   clearDirectFlightSnapshots();
   const now = Date.now();
   rememberDirectFlightOffers([offer], { mode: "test", adults: 2, children: 0, infants: 0, international: isInternationalRoute([{ origin: "EWR", destination: "MCO" }]) }, now);
-  assert.equal(getDirectFlightSnapshot("offer:abc", now + 1000)?.international, false);
+  assert.equal(await getDirectFlightSnapshot("offer:abc", now + 1000)?.international, false);
 });
 
 test("valor do PaymentIntent x total confirmado: divergência fail-closed", () => {
