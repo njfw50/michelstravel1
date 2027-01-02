@@ -91,7 +91,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
   }, [open]);
   const googleButton = googleEnabled ? (
     <Button type="button" variant="outline"
-      className="h-14 w-full gap-4 bg-white hover:bg-slate-100 text-slate-900 font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all hover:-translate-y-1"
+      className="h-14 w-full gap-4 bg-white hover:bg-blue-50 text-[#0a1f44] border-2 border-blue-600 font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all hover:-translate-y-1"
       onClick={() => { window.location.href = "/api/auth/google"; }}>
       <span aria-hidden="true" className="text-base font-black">G</span>
       {t("login.continue_google") || "Continuar com Google"}
@@ -208,28 +208,28 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="relative w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-slate-950/90 backdrop-blur-3xl border border-white/10 rounded-[5px] p-4 sm:p-6 shadow-[0_45px_100px_-20px_rgba(0,0,0,0.4)]" data-testid="login-scroll"
+          className="relative w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-white border-2 border-blue-200 rounded-[5px] p-4 sm:p-6 shadow-[0_45px_100px_-20px_rgba(0,0,0,0.4)]" data-testid="login-scroll"
         >
           {/* Top Decorative Gradient */}
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-600 via-coral-500 to-indigo-600" />
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-700 via-blue-500 to-blue-700" />
           
           <div className="relative z-10">
             {step === "login" && (
               <div className="space-y-6">
                 <div className="text-center space-y-4">
-                  <div className="mx-auto h-14 w-14 rounded-[5px] bg-blue-600/10 border border-blue-500/20 flex items-center justify-center mb-4 shadow-xl">
-                    <Sparkles className="h-7 w-7 text-blue-400 animate-pulse" />
+                  <div className="mx-auto h-14 w-14 rounded-[5px] bg-blue-50 border border-blue-300 flex items-center justify-center mb-4 shadow-xl">
+                    <Sparkles className="h-7 w-7 text-blue-700 animate-pulse" />
                   </div>
-                  <h2 className="text-2xl font-black text-white tracking-tight uppercase leading-tight">
+                  <h2 className="text-2xl font-black text-[#0a1f44] tracking-tight uppercase leading-tight">
                     {t("login.title")}
                   </h2>
-                  <p className="text-slate-500 text-sm font-bold uppercase tracking-widest max-w-xs mx-auto">
+                  <p className="text-[#24365e] text-sm font-extrabold uppercase tracking-widest max-w-xs mx-auto">
                     {t("login.description")}
                   </p>
                 </div>
 
                 {(authErrorMessage || formError) && (
-                  <div className="rounded-[5px] border border-red-500/20 bg-red-500/10 px-5 py-4 text-[10px] font-black uppercase tracking-widest text-red-400 flex items-start gap-4">
+                  <div className="rounded-[5px] border border-red-300 bg-red-50 px-5 py-4 text-[10px] font-black uppercase tracking-widest text-red-800 flex items-start gap-4">
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     <span className="leading-relaxed">{formError || authErrorMessage}</span>
                   </div>
@@ -242,7 +242,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                   {googleButton}
                   <Button
                     type="button"
-                    className="h-14 w-full gap-4 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl shadow-blue-600/20 transition-all hover:-translate-y-1"
+                    className="h-14 w-full gap-4 bg-[#0b63e5] hover:bg-[#084fb8] text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl shadow-blue-600/20 transition-all hover:-translate-y-1"
                     onClick={() => handleEmailStepChange("email-signin")}
                   >
                     <Mail className="h-5 w-5" />
@@ -251,7 +251,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                 </div>
 
                 <div className="pt-8 flex flex-col items-center gap-6">
-                   <p className="text-[9px] text-slate-600 text-center font-bold uppercase tracking-[0.15em] leading-relaxed max-w-xs">
+                   <p className="text-[11px] text-[#24365e] text-center font-bold uppercase tracking-[0.15em] leading-relaxed max-w-xs">
                     {t("login.terms_notice")}
                   </p>
                 </div>
@@ -261,9 +261,9 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
             {isEmailStep && (
               <div className={senior ? "space-y-5 text-lg" : "space-y-4"}>
                 <JourneyProgress current={isRegisterStep ? 2 : 1} senior={senior} />
-                <div className="flex items-start gap-3 rounded-[5px] border border-amber-400/30 bg-amber-400/10 px-3 py-2" data-testid="mia-guide">
-                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-                  <p className={senior ? "text-lg font-bold leading-relaxed text-amber-100" : "text-sm font-bold leading-relaxed text-amber-100"}>
+                <div className="flex items-start gap-3 rounded-[5px] border border-blue-300 bg-blue-50 px-3 py-2" data-testid="mia-guide">
+                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" />
+                  <p className={senior ? "text-lg font-bold leading-relaxed text-[#0a1f44]" : "text-sm font-bold leading-relaxed text-[#0a1f44]"}>
                     <span className="font-black">MIA · </span>
                     {isRegisterStep
                       ? t(["login_extra.mia_step_account","login_extra.mia_step_phone","login_extra.mia_step_address","login_extra.mia_step_review"][registerStep])
@@ -272,29 +272,29 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                         : t("login_extra.mia_intro")}
                   </p>
                   <button type="button" onClick={() => setSenior(!senior)} aria-pressed={senior}
-                    className="ml-auto shrink-0 rounded-[5px] border border-white/20 px-3 py-2 text-xs font-black uppercase tracking-widest text-white hover:bg-white/10">
+                    className="ml-auto shrink-0 rounded-[5px] border border-blue-300 px-3 py-2 text-xs font-black uppercase tracking-widest text-[#0a1f44] hover:bg-blue-50">
                     A+ {t("login_extra.senior_mode")}
                   </button>
                 </div>
                 <div className="text-center space-y-1.5">
-                   <div className="mx-auto h-10 w-10 rounded-[5px] bg-blue-600/10 border border-blue-500/20 flex items-center justify-center shadow-xl">
-                    <UserRound className="h-5 w-5 text-blue-400" />
+                   <div className="mx-auto h-10 w-10 rounded-[5px] bg-blue-50 border border-blue-300 flex items-center justify-center shadow-xl">
+                    <UserRound className="h-5 w-5 text-blue-700" />
                   </div>
-                  <h2 className="text-2xl font-black text-white tracking-tighter uppercase leading-none">
+                  <h2 className="text-2xl font-black text-[#0a1f44] tracking-tighter uppercase leading-none">
                     {isRegisterStep ? t("login.create_profile") : t("login.sign_in")}
                   </h2>
-                  <p className="text-slate-500 text-sm font-bold uppercase tracking-widest">
+                  <p className="text-[#24365e] text-sm font-extrabold uppercase tracking-widest">
                     {isRegisterStep ? t("login.join_desc") : t("login.welcome_back")}
                   </p>
                 </div>
 
-                <div className="p-1.5 rounded-[5px] bg-white/5 border border-white/5 grid grid-cols-2 gap-1.5 backdrop-blur-md">
+                <div className="p-1.5 rounded-[5px] bg-blue-50 border border-blue-200 grid grid-cols-2 gap-1.5 backdrop-blur-md">
                   <button
                     type="button"
                     onClick={() => handleEmailStepChange("email-signin")}
                     className={cn(
                       "rounded-[5px] py-2 text-[10px] font-black uppercase tracking-widest transition-all",
-                      !isRegisterStep ? "bg-blue-600 text-white shadow-xl" : "text-slate-500 hover:text-white"
+                      !isRegisterStep ? "bg-blue-600 text-white shadow-xl" : "text-[#24365e] hover:text-[#0a1f44]"
                     )}
                   >
                     {t("login.sign_in")}
@@ -304,7 +304,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                     onClick={() => handleEmailStepChange("email-register")}
                     className={cn(
                       "rounded-[5px] py-2 text-[10px] font-black uppercase tracking-widest transition-all",
-                      isRegisterStep ? "bg-blue-600 text-white shadow-xl" : "text-slate-500 hover:text-white"
+                      isRegisterStep ? "bg-blue-600 text-white shadow-xl" : "text-[#24365e] hover:text-[#0a1f44]"
                     )}
                   >
                     {t("login.create_account")}
@@ -312,7 +312,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                 </div>
 
                 {(authErrorMessage || formError) && (
-                  <div className="rounded-[5px] border border-red-500/20 bg-red-500/10 px-5 py-4 text-[10px] font-black uppercase tracking-widest text-red-400 flex items-start gap-4">
+                  <div className="rounded-[5px] border border-red-300 bg-red-50 px-5 py-4 text-[10px] font-black uppercase tracking-widest text-red-800 flex items-start gap-4">
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     <span>{formError || authErrorMessage}</span>
                   </div>
@@ -322,21 +322,21 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                   {isRegisterStep && registerStep === 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.first_name")}</Label>
+                        <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.first_name")}</Label>
                         <Input
                           value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
                           placeholder={t("login.first_name_placeholder")}
-                          className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                          className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold"
                         />
                       </div>
                       <div className="space-y-1.5">
-                         <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.last_name")}</Label>
+                         <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.last_name")}</Label>
                         <Input
                           value={lastName}
                           onChange={(e) => setLastName(e.target.value)}
                           placeholder={t("login.last_name_placeholder")}
-                          className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                          className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold"
                         />
                       </div>
                     </div>
@@ -344,25 +344,25 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
 
                   {(!isRegisterStep || registerStep === 0) && (<>
                   <div className="space-y-1.5">
-                    <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.email_label")}</Label>
+                    <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.email_label")}</Label>
                     <Input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t("login.email_placeholder")}
-                      className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                      className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold"
                       required
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.password_label")}</Label>
+                    <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.password_label")}</Label>
                     <Input
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t("login.password_placeholder")}
-                      className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                      className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold"
                       required
                     />
                   </div>
@@ -371,63 +371,63 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                   </>)}
                   {isRegisterStep && registerStep === 1 && (
                     <>
-                      <p className="text-xs font-bold text-blue-200">{t("login.registration_required_note")}</p>
+                      <p className="text-xs font-bold text-blue-800">{t("login.registration_required_note")}</p>
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.phone_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.phone_label")}</Label>
                       <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("login.phone_placeholder")} required
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold" />
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold" />
                     </div>
                     </>)}
                   {isRegisterStep && registerStep === 2 && (
                     <>
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.address_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.address_label")}</Label>
                       <Input value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder={""} required
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold" />
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold" />
                     </div>
                       <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.city_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.city_label")}</Label>
                       <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder={""} required
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold" />
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.state_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.state_label")}</Label>
                       <Input value={stateProvince} onChange={(e) => setStateProvince(e.target.value)} placeholder={""} required
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold" />
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold" />
                     </div>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.postal_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.postal_label")}</Label>
                       <Input value={postalCode} onChange={(e) => setPostalCode(e.target.value)} placeholder={""} required
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold" />
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.country_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.country_label")}</Label>
                       <Input value={country} onChange={(e) => setCountry(e.target.value)} placeholder={""} required
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold" />
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold" />
                     </div>
                       </div>
                     </>
                   )}
 
                   {isRegisterStep && registerStep === 3 && (
-                    <div className="space-y-2 rounded-[5px] border border-white/10 bg-white/5 px-5 py-4 text-white" data-testid="register-review">
-                      <p className="font-black uppercase tracking-widest text-amber-300">{t("login_extra.review_title")}</p>
+                    <div className="space-y-2 rounded-[5px] border border-blue-200 bg-blue-50 px-5 py-4 text-[#0a1f44]" data-testid="register-review">
+                      <p className="font-black uppercase tracking-widest text-blue-800">{t("login_extra.review_title")}</p>
                       <p className="font-bold">{firstName} {lastName}</p>
                       <p>{email}</p>
                       <p>{phone}</p>
                       <p>{addressLine1}, {city}, {stateProvince} {postalCode}, {country}</p>
                     </div>
                   )}
-                  <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-1 pt-3 space-y-2 bg-slate-950/95 backdrop-blur" data-testid="login-actions">
+                  <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-1 pt-3 space-y-2 bg-white" data-testid="login-actions">
                     {!isRegisterStep && (
                       <div className="text-right">
                         <button
                           type="button"
                           data-testid="login-forgot"
-                          className="min-h-8 text-[11px] font-black uppercase tracking-widest text-blue-300 underline-offset-4 hover:text-blue-200 hover:underline transition-colors"
+                          className="min-h-8 text-[11px] font-black uppercase tracking-widest text-blue-300 underline-offset-4 hover:text-blue-800 hover:underline transition-colors"
                           onClick={() => { setForgotQueued(false); handleEmailStepChange("forgot-password"); }}
                         >
                           {t("login.forgot_password")}
@@ -442,7 +442,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                           (registerStep === 2 && (!addressLine1.trim() || !city.trim() || !stateProvince.trim() || !postalCode.trim() || !country.trim()))
                         }
                         onClick={() => setRegisterStep(registerStep + 1)}
-                        className="h-14 w-full bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-sm rounded-[5px] shadow-2xl">
+                        className="h-14 w-full bg-[#0b63e5] hover:bg-[#084fb8] text-white font-black uppercase tracking-[0.2em] text-sm rounded-[5px] shadow-2xl">
                         {t("login_extra.next")} →
                       </Button>
                     ) : (
@@ -450,7 +450,7 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                       type="submit"
                       data-testid="login-submit"
                       disabled={isLoading || !email.trim() || !password || (isRegisterStep && (!phone.trim() || !addressLine1.trim() || !city.trim() || !stateProvince.trim() || !postalCode.trim() || !country.trim()))}
-                      className="h-14 w-full gap-4 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all"
+                      className="h-14 w-full gap-4 bg-[#0b63e5] hover:bg-[#084fb8] text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all"
                     >
                       {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
                       {isRegisterStep ? t("login.create_account_button") : t("login.sign_in_button")}
@@ -474,20 +474,20 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
             {step === "forgot-password" && (
               <div className="space-y-6">
                 <div className="text-center space-y-4">
-                  <div className="mx-auto h-14 w-14 rounded-[5px] bg-blue-600/10 border border-blue-500/20 flex items-center justify-center mb-4 shadow-xl">
-                    <Mail className="h-7 w-7 text-blue-400" />
+                  <div className="mx-auto h-14 w-14 rounded-[5px] bg-blue-50 border border-blue-300 flex items-center justify-center mb-4 shadow-xl">
+                    <Mail className="h-7 w-7 text-blue-700" />
                   </div>
-                  <h2 className="text-2xl font-black text-white tracking-tighter uppercase leading-none">
+                  <h2 className="text-2xl font-black text-[#0a1f44] tracking-tighter uppercase leading-none">
                     {t("login.forgot_password")}
                   </h2>
-                  <p className="text-slate-500 text-sm font-bold uppercase tracking-widest">
+                  <p className="text-[#24365e] text-sm font-extrabold uppercase tracking-widest">
                     {t("login.forgot_desc")}
                   </p>
                 </div>
 
                 {forgotQueued ? (
                   <div className="space-y-4">
-                    <p className="rounded-[5px] border border-blue-500/20 bg-blue-500/10 px-5 py-4 text-sm font-bold text-blue-200 leading-relaxed">
+                    <p className="rounded-[5px] border border-blue-500/20 bg-blue-500/10 px-5 py-4 text-sm font-bold text-blue-800 leading-relaxed">
                       {t("login.forgot_queued")}
                     </p>
                     <Button
@@ -503,22 +503,22 @@ export function LoginDialog({ open, onOpenChange, authError, initialStep, initia
                 ) : (
                   <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-500 pl-1">{t("login.email_label")}</Label>
+                      <Label className="text-[11px] font-black uppercase tracking-widest text-[#24365e] pl-1">{t("login.email_label")}</Label>
                       <Input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder={t("login.email_placeholder")}
-                        className="h-12 bg-white/5 border-white/10 rounded-[5px] text-white placeholder:text-slate-700 focus:border-blue-500/50 font-bold"
+                        className="h-12 bg-white border-2 border-blue-300 rounded-[5px] text-[#0a1f44] placeholder:text-[#33456b] focus:border-blue-600 font-bold"
                         required
                         autoFocus
                       />
                     </div>
-                    <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-1 pt-3 space-y-2 bg-slate-950/95 backdrop-blur" data-testid="login-actions">
+                    <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-1 pt-3 space-y-2 bg-white" data-testid="login-actions">
                       <Button
                         type="submit"
                         disabled={isLoading || !email.trim()}
-                        className="h-14 w-full gap-4 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all"
+                        className="h-14 w-full gap-4 bg-[#0b63e5] hover:bg-[#084fb8] text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-[5px] shadow-2xl transition-all"
                       >
                         {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
                         {t("login.forgot_button")}

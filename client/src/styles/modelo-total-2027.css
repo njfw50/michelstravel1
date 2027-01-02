@@ -75,3 +75,39 @@ form label{color:#0a1f44 !important;font-weight:700}
 form button[type="submit"]{background:#0b63e5 !important;color:#fff !important;font-weight:800;box-shadow:0 8px 20px rgba(11,99,229,.35)}
 form button[type="submit"]:hover{background:#084fb8 !important}
 @media(max-width:767px){form input,form select{min-height:48px}}
+
+/* MODAIS/DIALOGOS/MENUS modelo total (presidente 01/jan 23:38 screenshot):
+   nenhuma superficie escura restante; branco, navy forte, azul vivo. */
+[role="dialog"],[role="alertdialog"],[data-radix-popper-content-wrapper]>*,
+[role="menu"],[role="listbox"],[data-state="open"][data-side]{
+  background:#fff !important;color:#0a1f44 !important;
+  border:1.5px solid #8fb4f2 !important;border-radius:5px !important;
+  box-shadow:0 24px 60px rgba(10,31,68,.28) !important}
+[role="dialog"] h1,[role="dialog"] h2,[role="dialog"] h3,
+[role="alertdialog"] h1,[role="alertdialog"] h2{color:#0a1f44 !important}
+[role="dialog"] p,[role="dialog"] label,[role="dialog"] span,
+[role="alertdialog"] p,[role="menu"] *,[role="listbox"] *{color:#16294f}
+[role="dialog"] input,[role="dialog"] select,[role="dialog"] textarea{
+  background:#fff !important;color:#0a1f44 !important;
+  border:1.5px solid #8fb4f2 !important;font-weight:600}
+[role="dialog"] ::placeholder{color:#33456b !important;opacity:1 !important}
+/* X fechar visivel */
+[role="dialog"]>button,[role="dialog"] button[aria-label*="lose" i],
+[role="dialog"] button[aria-label*="echar" i]{
+  color:#0a1f44 !important;background:#eef5ff !important;
+  border:1.5px solid #8fb4f2 !important;opacity:1 !important;min-width:44px;min-height:44px}
+[role="dialog"]>button svg{color:#0a1f44 !important;opacity:1 !important}
+/* superficies escuras legadas dentro de qualquer modal/menu/drawer */
+[role="dialog"] [class*="bg-slate-9"],[role="dialog"] [class*="bg-black"],
+[role="dialog"] [class*="bg-zinc-9"],[role="dialog"] [class*="bg-gray-9"],
+[role="menu"] [class*="bg-slate-9"],[data-radix-popper-content-wrapper] [class*="bg-slate-9"]{
+  background:#fff !important;color:#0a1f44 !important}
+[role="dialog"] [class*="text-slate-4"],[role="dialog"] [class*="text-slate-5"],
+[role="dialog"] [class*="text-slate-6"],[role="dialog"] [class*="text-gray-4"],
+[role="dialog"] [class*="text-gray-5"]{color:#24365e !important}
+[role="menuitem"],[role="option"]{color:#0a1f44 !important;background:#fff}
+[role="menuitem"]:hover,[role="menuitem"][data-highlighted],
+[role="option"]:hover,[role="option"][data-highlighted]{background:#eef5ff !important;color:#0a1f44 !important}
+[role="dialog"] button[type="submit"],[role="dialog"] button[type="submit"] *,
+[role="alertdialog"] button[type="submit"],[role="alertdialog"] button[type="submit"] *{color:#fff !important}
+[role="dialog"] a{color:#084fb8 !important;font-weight:700}
