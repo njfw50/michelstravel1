@@ -154,3 +154,26 @@ img,svg,video{opacity:1 !important}
   .mt2027-search input{border:none !important;background:transparent !important;box-shadow:none !important;outline:none !important;padding:0 !important;font-size:15px !important}
   .mt2027-search form{padding-bottom:8px}
 }
+
+/* CELULAR PROVA VISUAL (02/jan, presidente: segue o mesmo erro):
+   captura real 412px mostrou cartao do buscador transparente (animacao
+   de entrada segurando opacity) e faixa sticky dependente da altura do
+   header. Sem animacao de entrada no hero/buscador, faixa no fluxo. */
+[data-testid="banner-test-mode"]{position:relative !important;top:auto !important}
+.mt2027-hero,.mt2027-hero *,.mt2027-search,.mt2027-search *{animation:none !important;transition:none !important}
+.mt2027-search{opacity:1 !important;transform:none !important;background:#fff !important}
+@media(max-width:767px){
+  .mt2027-hero{padding-top:14px !important;padding-bottom:18px !important;min-height:0 !important}
+  .mt2027-search [role="tablist"]{display:grid !important;grid-template-columns:1fr 1fr 1fr !important;gap:4px !important}
+  .mt2027-search [role="tab"]{width:100% !important;max-width:100% !important;overflow:hidden !important;text-overflow:ellipsis !important;font-size:10.5px !important;padding:8px 1px !important}
+}
+@media(max-width:767px){
+  body{padding-top:78px !important}
+  .mt2027-hero h1,.mt2027-hero p,.mt2027-search,.mt2027-search *{opacity:1 !important;transform:none !important}
+}
+@media(max-width:767px){
+  .mt2027-hero *{opacity:1 !important;transform:none !important}
+  .mt2027-hero-photo{opacity:.35 !important}
+  .mt2027-search button{background:#eef5ff}
+  .mt2027-search [role="tab"][data-state="active"]{background:#0b63e5 !important;color:#fff !important}
+}
