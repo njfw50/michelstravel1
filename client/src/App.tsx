@@ -98,7 +98,7 @@ function TestModeBanner() {
     <div
       data-testid="banner-test-mode"
       role="status"
-      className="sticky top-[60px] z-30 flex items-center justify-center gap-2 bg-amber-500 px-4 py-2.5 text-center text-sm font-bold leading-snug text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
+      className="sticky top-[58px] z-30 flex items-center justify-center gap-2 bg-amber-500 px-4 py-2.5 text-center text-sm font-bold leading-snug text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-[18px] md:top-[78px]"
     >
       <ShieldCheck className="h-5 w-5 shrink-0" />
       <span>{t("site.test_mode_banner")}</span>
