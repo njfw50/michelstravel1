@@ -17,25 +17,25 @@
 
 :root {
   /* Paleta 2027 — Diretriz de Execução Visual (foto quente) */
-  --mt-gold: #e8b65d;
-  --mt-ember: #e58b48;
-  --mt-coral: #fa5f52;
-  --mt-coral-deep: #e2483d;
-  --mt-bronze: #c59265;
-  --mt-champagne: #e9d7b7;
+  --mt-gold: #0b63e5;
+  --mt-ember: #0b63e5;
+  --mt-coral: #0b63e5;
+  --mt-coral-deep: #084fb8;
+  --mt-bronze: #0b63e5;
+  --mt-champagne: #e8f1fe;
 
   /* Marca fria — azul profundo do logo 3D oficial */
   --mt-navy-950: #060d24;
   --mt-navy-900: #0b1b3a;
   --mt-navy-800: #12244d;
-  --mt-royal: #3d4eab;
+  --mt-royal: #0b63e5;
 
   /* Papel editorial (fundo claro) e tinta */
-  --mt-paper: #fbf7ef;
-  --mt-paper-2: #f5eddd;
+  --mt-paper: #ffffff;
+  --mt-paper-2: #eef5ff;
   --mt-ink: #101e42;
   --mt-ink-soft: #3d4a6b;
-  --mt-ink-mute: #6b7594;
+  --mt-ink-mute: #4b5878;
 }
 
 /* Fonte display — Outfit já carregada em index.css. (O tailwind.config
@@ -155,7 +155,7 @@
 .mt-cta-coral {
   background: var(--mt-coral);
   color: #ffffff;
-  box-shadow: 0 16px 36px rgba(250, 95, 82, 0.35);
+  box-shadow: 0 16px 36px rgba(11, 99, 229, 0.30);
 }
 
 .mt-cta-coral:hover {
@@ -164,7 +164,7 @@
 
 /* CTA WhatsApp — verde escuro p/ contraste com texto branco. */
 .mt-cta-whatsapp {
-  background: #128c4a;
+  background: #0e7a3f;
   color: #ffffff;
   box-shadow: 0 16px 36px rgba(18, 140, 74, 0.3);
 }
@@ -272,3 +272,16 @@ section[id] {
     animation-duration: 1ms;
   }
 }
+
+
+/* ── 2027 AZUL E BRANCO (ordem do presidente, 01/jan/2027) ──────────
+   Base central branca onde antes era azul escuro; botões azuis;
+   cartões intercalados branco / azul claríssimo com borda azul suave.
+   Qualidade de referência fintech: superfície limpa, tipografia
+   forte, contraste alto. Sem copiar marca ou layout de terceiros. */
+body { background: #ffffff; color: var(--mt-ink); }
+.mt-card { border-radius: 5px; border: 1px solid #d7e6fb; }
+.mt-card:nth-child(even) { background: #eef5ff; }
+.mt-card:nth-child(odd) { background: #ffffff; }
+.mt-card.bg-card:nth-child(even), .bg-white.bg-card:nth-child(even) { background-color: #eef5ff; }
+button, .mt-cta-coral { border-radius: 5px; }
