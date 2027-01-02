@@ -321,6 +321,10 @@ const STATELESS_PATHS = [
 ];
 
 function isStatelessPath(path: string): boolean {
+  // Checkout direto de voo (prebook/book) fica sob /api/flights, mas
+  // compra exige sessão: sem isto req.user é sempre undefined e o
+  // gate de cadastro barra até quem está logado com perfil completo.
+  if (path.startsWith("/api/flights/direct/")) return false;
   if (path.startsWith("/api/live-sessions/admin")) return false;
   if (path.startsWith("/api/admin/")) return false;
   return STATELESS_PATHS.some(
