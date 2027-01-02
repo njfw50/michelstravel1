@@ -52,6 +52,7 @@
   "previews": {
     "vars": {
       "NODE_ENV": "preview",
+      "APP_ENV": "preview",
       "PORT": "5000",
       "APP_URL": "https://redesign-2027-fase0-michelstravel1.njfw50.workers.dev",
       // 27/dez/2026: vars nao-secretas do preview vivem AQUI (wrangler
