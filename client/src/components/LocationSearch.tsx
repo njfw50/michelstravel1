@@ -175,7 +175,7 @@ export function LocationSearch({
         "flex w-full min-w-0 items-center relative transition-all duration-500",
         dark 
           ? "bg-white border-[#8fb4f2] hover:border-[#0b63e5] focus-within:border-[#0b63e5] focus-within:ring-4 focus-within:ring-[#0b63e5]/20" 
-          ": "bg-white border-[#8fb4f2] hover:border-[#0b63e5] focus-within:bg-white focus-within:border-[#0b63e5] focus-within:ring-4 focus-within:ring-[#0b63e5]/20",
+          : "bg-white border-[#8fb4f2] hover:border-[#0b63e5] focus-within:bg-white focus-within:border-[#0b63e5] focus-within:ring-4 focus-within:ring-[#0b63e5]/20",
         /* Geometria idêntica às caixas IDA/VOLTA (FlightSearchForm):
            px-3, ícone 16px, gap 6px, mesma altura nos dois modos. */
         isLarge ? "rounded-[5px] px-3 h-14 md:h-20 shadow-xl border" : "rounded-[5px] px-3 h-11 md:h-14 border",

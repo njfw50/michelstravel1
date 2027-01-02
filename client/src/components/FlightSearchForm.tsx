@@ -256,7 +256,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
         "mt2027-search relative z-10 mx-auto w-full min-w-0 text-left transition-all duration-300 bg-white text-[#0a1f44]",
         isCompact 
           ? "rounded-[5px] border-2 border-[#8fb4f2] bg-white shadow-[0_16px_40px_rgba(11,99,229,0.16)]"
-          ": "max-w-6xl rounded-[5px] border-2 border-[#8fb4f2] bg-white shadow-[0_20px_50px_rgba(11,99,229,0.18)]",
+          : "max-w-6xl rounded-[5px] border-2 border-[#8fb4f2] bg-white shadow-[0_20px_50px_rgba(11,99,229,0.18)]",
         className
       )}
       id="flight-search-form"
@@ -302,7 +302,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                   "min-h-9 min-w-0 flex-1 whitespace-nowrap rounded-[5px] border px-1 text-[9px] font-black uppercase tracking-normal transition-colors focus-visible:ring-2 focus-visible:ring-[#0b63e5]/50 sm:flex-none sm:px-3 sm:text-[10px] sm:tracking-widest",
                   tripType === type
                     ? "border-[#0b63e5] bg-[#0b63e5] text-white"
-                    ": "border-[#8fb4f2] bg-[#eef5ff] text-[#0a1f44] hover:bg-white",
+                    : "border-[#8fb4f2] bg-[#eef5ff] text-[#0a1f44] hover:bg-white",
                 )}
                 style={tripType === type ? { boxShadow: "inset 0 -2px 0 #ffffff" } : undefined}
               >
