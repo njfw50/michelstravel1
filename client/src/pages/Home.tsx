@@ -276,7 +276,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="mt-journey min-h-screen overflow-x-hidden font-sans selection:bg-[#FA5F52]/20">
+    <div className="mt-journey min-h-screen overflow-x-hidden font-sans selection:bg-[#0b63e5]/20">
       <SEO title={t("home.search.title")} description={t("home.search.desc")} path="/" />
 
       {activeLayout.map((section: any) => {
@@ -299,8 +299,8 @@ export default function Home() {
                       header, canto superior direito, intacta. Arquivo
                       local: a URL do Unsplash usada antes retornava 404. */}
                   <img
-                    src="/images/hero-belem-natal.jpg"
-                    alt="Belém, Terra Santa — árvore de Natal na Praça da Manjedoura"
+                    src="/images/pacotes/orlando.jpg"
+                    alt="Verão 2027 — destino ensolarado Michel's Travel"
                     className="h-full w-full object-cover object-[72%_center]"
                   />
                   <div className="mt-hero-scrim absolute inset-0" />

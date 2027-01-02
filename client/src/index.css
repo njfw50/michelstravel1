@@ -444,3 +444,46 @@
 .mt-fab-hidden, .mt-fab-hidden-mobile { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .animate-marquee,.animate-float,.animate-bounce-slow,.shimmer-text { animation: none !important; } }
 .btn-guide-primary:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #0b63e5; outline-offset: 2px; }
+
+/* ── 2027 AZUL/BRANCO EVIDENTE (correção 01/jan/2027, ordem do presidente:
+   "mudou nada") ─────────────────────────────────────────────────────
+   Causa: o lote anterior trocou só tokens; Layout (bg #04122e), Home
+   (.mt-journey escuro) e classes inline navy/dourado/coral venciam.
+   Esta camada final, depois de journey.css, inverte a base de verdade:
+   branco central, botões azuis, sem dourado/coral/Natal. Só visual. */
+body { background:#ffffff !important; color:#101e42 !important; }
+[class*="bg-[#04122e]"],[class*="bg-[#0B1B3A]"],[class*="bg-[#0a1f4d]"],
+[class*="bg-[#060D24]"],[class*="bg-[#172644]"],[class*="from-[#123a8f]"]{
+  background:#ffffff !important; background-image:none !important; color:#101e42 !important;}
+.mt-journey{--mt-navy:#ffffff;--mt-royal:#0b63e5;--mt-royal-2:#0b63e5;
+  --mt-gold:#0b63e5;--mt-coral:#0b63e5;--mt-panel:#ffffff;
+  --mt-panel-border:#d7e6fb;--mt-section:#eef5ff;
+  background:#ffffff !important; color:#101e42 !important;}
+.mt-journey h1,.mt-journey h2,.mt-journey h3,.mt-journey h4{color:#101e42 !important;}
+.mt-journey .bg-white,.mt-journey .bg-gray-50,.mt-journey .bg-slate-50,
+.mt-journey .bg-blue-50{background:#ffffff !important;color:#101e42 !important;border-color:#d7e6fb !important;}
+.mt-journey .text-gray-900,.mt-journey .text-slate-900,.mt-journey .text-slate-800{color:#101e42 !important;}
+.mt-journey .text-gray-600,.mt-journey .text-slate-600,.mt-journey .text-slate-500,
+.mt-journey .text-slate-300,.mt-journey .text-slate-400{color:#3d4a6b !important;}
+.mt-journey input:not([type="checkbox"]):not([type="radio"]),.mt-journey select,
+.mt-journey textarea{background:#ffffff !important;color:#101e42 !important;border:1px solid #bcd4f7 !important;}
+.mt-card{background:#ffffff !important;color:#101e42 !important;border:1px solid #d7e6fb !important;box-shadow:0 10px 30px rgba(11,99,229,.08) !important;}
+.mt-card:nth-child(even){background:#eef5ff !important;}
+.mt-cta-coral,.mt-cta-section{background:#0b63e5 !important;color:#ffffff !important;border-top:0 !important;}
+[class*="bg-amber-400"],[class*="bg-amber-300"]{background:#0b63e5 !important;color:#ffffff !important;}
+[class*="text-[#E8B65D]"],[class*="text-amber-300"],[class*="text-amber-400"],
+.mt-eyebrow--gold,.mt-eyebrow--navy{color:#0b63e5 !important;}
+[class*="border-amber"],[class*="border-[#E8B65D]"]{border-color:#bcd4f7 !important;}
+[class*="bg-[#E8B65D]"],[class*="bg-[#FBF7EF]"]{background:#eef5ff !important;}
+.mt-gold-rule{background:#0b63e5 !important;}
+.mt-hero-scrim{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.55) 45%,rgba(238,245,255,.92)) !important;}
+.mt-photo-scrim{background:linear-gradient(0deg,rgba(255,255,255,.9),rgba(255,255,255,0) 60%) !important;}
+.mt-hero-subtitle{text-shadow:none !important;color:#101e42 !important;}
+#busca h1{color:#0a2a6b !important;}
+#busca .text-white{color:#101e42 !important;}
+footer,[class*="bg-[#060D24]"]{background:#eef5ff !important;color:#101e42 !important;}
+footer a,footer p,footer span,footer div{color:#3d4a6b !important;}
+footer a:hover{color:#0b63e5 !important;}
+header [class*="text-slate-300"],nav [class*="text-slate-300"]{color:#3d4a6b !important;}
+::selection{background:#0b63e5 !important;color:#fff !important;}
+@media (max-width:767px){body{font-size:14px}button,a[role="button"]{min-height:40px}}
