@@ -1,0 +1,52 @@
+/* MODELO TOTAL 2027 — azul/branco premium, verão. Substitui o tema
+   revista/dourado. Lei: base branca, botão azul vivo, radius 5px. */
+:root{
+  --mt-blue:#0b63e5; --mt-blue-deep:#084fb8; --mt-ink:#0a1f44;
+  --mt-ink-soft:#33456b; --mt-ink-mute:#4a5a7d; --mt-sky:#eef5ff;
+  --mt-line:#c9dcfb; --mt-gold:#0b63e5; --mt-ember:#0b63e5;
+  --mt-coral:#0b63e5; --mt-paper:#ffffff; --mt-paper-2:#eef5ff;
+  --background:0 0% 100%; --foreground:220 76% 15%;
+  --card:0 0% 100%; --card-foreground:220 76% 15%;
+  --popover:0 0% 100%; --popover-foreground:220 76% 15%;
+  --primary:217 91% 47%; --primary-foreground:0 0% 100%;
+  --secondary:214 100% 97%; --secondary-foreground:220 76% 15%;
+  --muted:214 100% 97%; --muted-foreground:222 28% 36%;
+  --accent:217 91% 47%; --accent-foreground:0 0% 100%;
+  --border:217 89% 89%; --input:217 89% 89%; --ring:217 91% 47%;
+  --radius:5px;
+}
+html,body{background:#fff;color:var(--mt-ink)}
+body{background:#fff !important}
+::selection{background:rgba(11,99,229,.18);color:var(--mt-ink)}
+/* radius 5 lei (Léo): cartão, botão, input, imagem, badge, modal, chip */
+button,input,select,textarea,[class*="rounded-"]{border-radius:5px !important}
+.rounded-full{border-radius:5px !important}
+.mt-logo{border-radius:0 !important;border:0;background:transparent;object-fit:contain}
+/* hero verão: texto sobre branco sólido, foto à direita (Léo 1/6) */
+.mt2027-hero{background:linear-gradient(90deg,#fff 0%,#fff 58%,#eef5ff 100%)}
+.mt2027-hero-photo{position:absolute;right:0;top:0;width:42%;height:100%;object-fit:cover;opacity:.92}
+.mt2027-hero-veil{background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.96) 52%,rgba(255,255,255,.25) 78%,rgba(255,255,255,0) 100%)}
+@media(max-width:767px){
+  .mt2027-hero-photo{width:100%;height:180px;opacity:.35}
+  .mt2027-hero-veil{background:linear-gradient(180deg,rgba(255,255,255,.55),#fff 62%)}
+  body{font-size:14px}
+  input,select,textarea{font-size:16px !important} /* sem zoom iPhone (Léo 4) */
+  button,a[role="button"]{min-height:44px}
+}
+.container{max-width:1440px}
+/* cartões e superfícies do modelo */
+.mt-card{background:#fff;border:1px solid var(--mt-line);border-radius:5px;box-shadow:0 10px 30px rgba(11,99,229,.08)}
+.mt-eyebrow{color:var(--mt-blue-deep)}
+.mt-gold-rule{background:var(--mt-blue);border-radius:5px}
+.mt-hero-scrim{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.92))}
+.mt-hero-subtitle{text-shadow:none;color:var(--mt-ink-soft)}
+.mt-cta-whatsapp{background:#fff;color:var(--mt-blue-deep)}
+/* jornada/voos e demais páginas: mesmo modelo, sem painel navy */
+.mt-journey{--mt-navy:#ffffff;--mt-gold:#0b63e5;--mt-coral:#0b63e5;background:#fff !important;color:var(--mt-ink)}
+.site-panel,.site-panel-soft,.site-page-hero,.site-admin-card{background:#fff;border:1px solid var(--mt-line);border-radius:5px;box-shadow:0 10px 30px rgba(11,99,229,.08)}
+.site-panel-dark{background:var(--mt-blue);color:#fff;border-radius:5px}
+.site-dark-copy{color:#eaf2ff}
+.btn-guide-primary{background:var(--mt-blue);border-radius:5px;box-shadow:0 8px 20px rgba(11,99,229,.25)}
+.btn-guide-primary:hover{background:var(--mt-blue-deep)}
+:focus-visible{outline:3px solid rgba(11,99,229,.55);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}

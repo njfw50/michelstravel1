@@ -1,6 +1,5 @@
 @import "./styles/redesign-2027.css";
-@import "./styles/journey.css";
-@import "./styles/eticket-print.css";
+@import "./styles/modelo-total-2027.css";
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
 
 @tailwind base;
@@ -12,35 +11,35 @@
   --font-body: 'DM Sans', sans-serif;
 
   /* Nova paleta baseada no logo */
-  --background: 0 0% 100%; /* 2027: base central branca (ordem 01/jan/2027) */
-  --foreground: 222 47% 11%;
+  --background: 0 0% 100%;
+  --foreground: 220 76% 15%;
 
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --card: 226 71% 20%;
+  --card-foreground: 0 0% 100%;
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
+  --popover: 226 71% 15%;
+  --popover-foreground: 0 0% 100%;
 
-  --primary: 215 90% 47%; /* 2027: botoes azuis */
+  --primary: 217 91% 47%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 214 100% 95%;
-  --secondary-foreground: 222 47% 11%;
+  --secondary: 226 50% 30%;
+  --secondary-foreground: 0 0% 100%;
 
-  --muted: 214 60% 96%;
-  --muted-foreground: 215 25% 38%;
+  --muted: 226 30% 40%;
+  --muted-foreground: 226 20% 80%;
 
-  --accent: 215 90% 47%;
+  --accent: 217 91% 47%;
   --accent-foreground: 0 0% 100%;
 
-  --destructive: 0 75% 45%;
+  --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 214 45% 88%;
-  --input: 215 40% 55%;
-  --ring: 215 90% 47%;
+  --border: 226 50% 30%;
+  --input: 226 50% 30%;
+  --ring: 217 91% 47%;
 
-  --radius: 0.3125rem; /* 5px - regra do presidente */
+  --radius: 5px;
 }
 
 @layer base {
@@ -58,7 +57,9 @@
     font-family: var(--font-body);
     overflow-x: hidden;
     overflow-wrap: break-word;
-    background: hsl(var(--background));
+    background: radial-gradient(circle at 10% 10%, hsla(250, 89%, 65%, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, hsla(199, 89%, 48%, 0.12) 0%, transparent 40%),
+                hsl(var(--background));
     min-height: 100vh;
   }
   h1, h2, h3, h4, h5, h6 {
@@ -130,11 +131,11 @@
 .shimmer-text {
   background: linear-gradient(
     90deg,
-    #0b63e5 0%,
-    #5b8def 25%,
-    #0b63e5 50%,
-    #084fb8 75%,
-    #0b63e5 100%
+    #ff7f50 0%,
+    #ff9f7d 25%,
+    #ff7f50 50%,
+    #ff6347 75%,
+    #ff7f50 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -144,7 +145,7 @@
 }
 
 /* ─── Section backgrounds ────────────────────────────────── */
-.section-dark   { background: #eef5ff; }
+.section-dark   { background: rgba(13, 22, 53, 0.8); }
 .section-glass  { @apply glass; }
 
 /* ─── Hero overlay ───────────────────────────────────────── */
@@ -161,22 +162,22 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #0b63e5; /* Coral */
+  background: #ff7f50; /* Coral */
   color: #fff;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.95rem;
-  border-radius: 5px;
+  border-radius: 9999px;
   padding: 0.85rem 2rem;
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 16px rgba(11, 99, 229, 0.3);
+  box-shadow: 0 4px 16px rgba(255, 127, 80, 0.3);
 }
 .btn-guide-primary:hover {
-  background: #084fb8;
+  background: #ff6347;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(11, 99, 229, 0.4);
+  box-shadow: 0 8px 24px rgba(255, 127, 80, 0.4);
 }
 
 /* ─── Brand mark ────────────────────────────────────────── */
@@ -196,7 +197,7 @@
 
 .brand-mark-shell:hover {
   transform: translateY(-2px);
-  border-color: rgba(11, 99, 229, 0.45);
+  border-color: rgba(255, 127, 80, 0.45);
   box-shadow: 0 20px 44px rgba(2, 6, 23, 0.42);
 }
 
@@ -246,7 +247,7 @@
   border-radius: 9999px;
   border: 1px solid rgba(59, 130, 246, 0.16);
   background: rgba(255, 255, 255, 0.92);
-  color: #0b63e5;
+  color: #3564ea;
   box-shadow: 0 10px 30px rgba(17, 35, 92, 0.08);
   font-size: 0.76rem;
   font-weight: 800;
@@ -315,7 +316,7 @@
   border-radius: 9999px;
   border: 1px solid rgba(59, 130, 246, 0.18);
   background: rgba(255, 255, 255, 0.92);
-  color: #0b63e5;
+  color: #3564ea;
   box-shadow: 0 10px 30px rgba(17, 35, 92, 0.08);
   padding: 0.7rem 1rem;
   font-size: 0.72rem;
@@ -391,7 +392,7 @@
 }
 
 .site-admin-tabs [data-state="active"] {
-  background: linear-gradient(180deg, #0b63e5 0%, #084fb8 100%);
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
   color: #ffffff;
   box-shadow: 0 14px 28px rgba(37, 99, 235, 0.25);
 }
@@ -413,77 +414,3 @@
     padding-right: 1.5rem;
   }
 }
-
-/* Michel's Travel control-panel terminal (2026-12-09): one dense language
-   for every admin section, same complexity as Espaço de Vendas.
-   5px radius, coral #FA5F52 on navy only (never royal), tabular numbers. */
-.glass-card {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(14px);
-}
-.mt-admin { font-variant-numeric: tabular-nums; }
-.mt-admin [class*="rounded-"]:not(.rounded-full) { border-radius: 5px !important; }
-.mt-admin .scrollbar-none { scrollbar-width: none; }
-.mt-admin .scrollbar-none::-webkit-scrollbar { display: none; }
-
-/* Owner order 2026-12-09: logo presentation corners at least 10px
-   (too square). Logo artwork itself intact, never redrawn. */
-.mt-logo { border-radius: 12px; }
-
-
-/* Correções do parecer do Léo (01/jan/2027) — 2027 azul/branco */
-.mt-logo { border-radius: 0 !important; }
-.brand-mark-shell { border-radius: 0; overflow: visible; background: transparent; border: 0; box-shadow: none; }
-.brand-mark-shell img { object-fit: contain; }
-.glass, .section-glass { background: rgba(238,245,255,.92); border: 1px solid #d7e6fb; color: #101e42; }
-::-webkit-scrollbar-thumb { background: rgba(11,99,229,.45) !important; }
-::selection { background: #0b63e5 !important; color: #fff !important; }
-.section-dark { color: #101e42; }
-[class*="rounded-"]:not(.rounded-full):not(.mt-logo) { border-radius: 5px !important; }
-.mt-fab-hidden, .mt-fab-hidden-mobile { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .animate-marquee,.animate-float,.animate-bounce-slow,.shimmer-text { animation: none !important; } }
-.btn-guide-primary:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #0b63e5; outline-offset: 2px; }
-
-/* ── 2027 AZUL/BRANCO EVIDENTE (correção 01/jan/2027, ordem do presidente:
-   "mudou nada") ─────────────────────────────────────────────────────
-   Causa: o lote anterior trocou só tokens; Layout (bg #04122e), Home
-   (.mt-journey escuro) e classes inline navy/dourado/coral venciam.
-   Esta camada final, depois de journey.css, inverte a base de verdade:
-   branco central, botões azuis, sem dourado/coral/Natal. Só visual. */
-body { background:#ffffff !important; color:#101e42 !important; }
-[class*="bg-[#04122e]"],[class*="bg-[#0B1B3A]"],[class*="bg-[#0a1f4d]"],
-[class*="bg-[#060D24]"],[class*="bg-[#172644]"],[class*="from-[#123a8f]"]{
-  background:#ffffff !important; background-image:none !important; color:#101e42 !important;}
-.mt-journey{--mt-navy:#ffffff;--mt-royal:#0b63e5;--mt-royal-2:#0b63e5;
-  --mt-gold:#0b63e5;--mt-coral:#0b63e5;--mt-panel:#ffffff;
-  --mt-panel-border:#d7e6fb;--mt-section:#eef5ff;
-  background:#ffffff !important; color:#101e42 !important;}
-.mt-journey h1,.mt-journey h2,.mt-journey h3,.mt-journey h4{color:#101e42 !important;}
-.mt-journey .bg-white,.mt-journey .bg-gray-50,.mt-journey .bg-slate-50,
-.mt-journey .bg-blue-50{background:#ffffff !important;color:#101e42 !important;border-color:#d7e6fb !important;}
-.mt-journey .text-gray-900,.mt-journey .text-slate-900,.mt-journey .text-slate-800{color:#101e42 !important;}
-.mt-journey .text-gray-600,.mt-journey .text-slate-600,.mt-journey .text-slate-500,
-.mt-journey .text-slate-300,.mt-journey .text-slate-400{color:#3d4a6b !important;}
-.mt-journey input:not([type="checkbox"]):not([type="radio"]),.mt-journey select,
-.mt-journey textarea{background:#ffffff !important;color:#101e42 !important;border:1px solid #bcd4f7 !important;}
-.mt-card{background:#ffffff !important;color:#101e42 !important;border:1px solid #d7e6fb !important;box-shadow:0 10px 30px rgba(11,99,229,.08) !important;}
-.mt-card:nth-child(even){background:#eef5ff !important;}
-.mt-cta-coral,.mt-cta-section{background:#0b63e5 !important;color:#ffffff !important;border-top:0 !important;}
-[class*="bg-amber-400"],[class*="bg-amber-300"]{background:#0b63e5 !important;color:#ffffff !important;}
-[class*="text-[#E8B65D]"],[class*="text-amber-300"],[class*="text-amber-400"],
-.mt-eyebrow--gold,.mt-eyebrow--navy{color:#0b63e5 !important;}
-[class*="border-amber"],[class*="border-[#E8B65D]"]{border-color:#bcd4f7 !important;}
-[class*="bg-[#E8B65D]"],[class*="bg-[#FBF7EF]"]{background:#eef5ff !important;}
-.mt-gold-rule{background:#0b63e5 !important;}
-.mt-hero-scrim{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.55) 45%,rgba(238,245,255,.92)) !important;}
-.mt-photo-scrim{background:linear-gradient(0deg,rgba(255,255,255,.9),rgba(255,255,255,0) 60%) !important;}
-.mt-hero-subtitle{text-shadow:none !important;color:#101e42 !important;}
-#busca h1{color:#0a2a6b !important;}
-#busca .text-white{color:#101e42 !important;}
-footer,[class*="bg-[#060D24]"]{background:#eef5ff !important;color:#101e42 !important;}
-footer a,footer p,footer span,footer div{color:#3d4a6b !important;}
-footer a:hover{color:#0b63e5 !important;}
-header [class*="text-slate-300"],nav [class*="text-slate-300"]{color:#3d4a6b !important;}
-::selection{background:#0b63e5 !important;color:#fff !important;}
-@media (max-width:767px){body{font-size:14px}button,a[role="button"]{min-height:40px}}
