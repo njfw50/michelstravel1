@@ -223,3 +223,14 @@ nav[aria-label] [aria-current],nav[aria-label] .active{color:#0a56c4 !important}
 [data-testid="banner-test-mode"]{color:#1a1200 !important;font-weight:700}
 /* foco visivel premium */
 :focus-visible{outline:3px solid #0a56c4 !important;outline-offset:2px}
+
+/* LEO REAUDITORIA 02/jan: bordas/foco >=3:1, sem branco-sobre-branco */
+:root{--mt-line:#4a7fd4;--border:217 58% 56%;--input:217 58% 56%}
+.mt2027-search,[role="dialog"],[role="menu"],[role="listbox"]{border-color:#4a7fd4 !important}
+.mt-card,.site-panel,.site-panel-soft{border-color:#7aa5e8 !important}
+.mt2027-search:focus-within{outline:3px solid #0a56c4 !important;outline-offset:2px}
+[class*="bg-black/"]{background-color:rgba(7,26,61,.55) !important}
+[role="dialog"] button[type="submit"]{background:#0a56c4 !important;color:#fff !important}
+footer [class*="text-white"],nav [class*="text-white"]{color:#12294f !important}
+button[class*="bg-blue"] [class*="text-white"],a[class*="bg-blue"] [class*="text-white"]{color:#fff !important}
+@media(max-width:767px){main{padding-bottom:calc(112px + env(safe-area-inset-bottom)) !important}}
