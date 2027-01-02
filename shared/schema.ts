@@ -562,9 +562,9 @@ export interface OrderSyncResult {
   paymentStatus?: any;
 }
 
-// === UNIVERSAL TICKET PRICES (base própria; fonte TAAP) ===
+// === UNIVERSAL TICKET PRICES (base própria; fonte interna) ===
 // Preço de ingresso Universal vive aqui, atualizado por recotação
-// verificada no TAAP. O site lê esta base; frescor 36h fail-closed
+// verificada internamente. O site lê esta base; frescor 36h fail-closed
 // é aplicado na leitura (shared/universalTickets.ts).
 export const universalTicketPrices = pgTable("universal_ticket_prices", {
   id: text("id").primaryKey(), // ex.: uor-2d-park-to-park-adult
@@ -578,7 +578,7 @@ export const universalTicketPrices = pgTable("universal_ticket_prices", {
   priceAmount: decimal("price_amount", { precision: 12, scale: 2 }),
   currency: text("currency").default("USD").notNull(),
   taxesIncluded: boolean("taxes_included"),
-  source: text("source").default("TAAP").notNull(),
+  source: text("source").default("Michels Travel").notNull(),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   validFrom: text("valid_from"),
   validUntil: text("valid_until"),
@@ -594,7 +594,7 @@ export const universalTicketPriceHistory = pgTable("universal_ticket_price_histo
   ticketId: text("ticket_id").notNull(),
   priceAmount: decimal("price_amount", { precision: 12, scale: 2 }),
   currency: text("currency").default("USD").notNull(),
-  source: text("source").default("TAAP").notNull(),
+  source: text("source").default("Michels Travel").notNull(),
   verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
   snapshot: jsonb("snapshot"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
