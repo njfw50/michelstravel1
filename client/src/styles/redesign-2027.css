@@ -285,3 +285,21 @@ body { background: #ffffff; color: var(--mt-ink); }
 .mt-card:nth-child(odd) { background: #ffffff; }
 .mt-card.bg-card:nth-child(even), .bg-white.bg-card:nth-child(even) { background-color: #eef5ff; }
 button, .mt-cta-coral { border-radius: 5px; }
+
+/* ── 2027 VERÃO + VIEWPORT PREMIUM (ordem 01/jan/2027) ─────────────
+   Home primeiro, todas as páginas um estilo só. Celular: letra e
+   botões compactos mas toque mínimo 40px, tela aproveitada sem
+   desperdício. Computador: largura ampla organizada. */
+img[src*="hero-belem"] { content: url("/images/pacotes/orlando.jpg"); }
+@media (max-width: 767px) {
+  body { font-size: 14px; line-height: 1.45; }
+  .mt-section { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+  button, a[role="button"] { min-height: 40px; font-size: 0.875rem; }
+  h1 { font-size: clamp(1.75rem, 8vw, 2.5rem) !important; line-height: 1.08 !important; }
+  h2 { font-size: clamp(1.25rem, 6vw, 1.75rem) !important; line-height: 1.15 !important; }
+  .container, main > section > div { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+}
+@media (min-width: 1280px) {
+  .container { max-width: 1440px !important; }
+  .mt-section { padding-top: 5rem; padding-bottom: 5rem; }
+}
