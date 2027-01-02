@@ -52,7 +52,7 @@ export interface PublicFeaturedDeal {
   isAutomatic?: boolean;
   booking_url: string;
   created_at: string;
-  /* Fase 2 — origem/porquê do preço (Duffel/TAAP). Opcionais. */
+  /* Fase 2 — origem/porquê do preço (fornecedor parceiro). Opcionais. */
   priceSource?: "duffel" | "taap";
   priceWhy?: string;
   /* Manifesto de preço (vigia 21/dez/2026): base provada do valor. */

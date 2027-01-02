@@ -139,8 +139,8 @@ export const TERM_COPY: Record<
     stopsIn: (count, cities) => `${count} paradas em ${cities}`,
     oneStop: "1 parada",
     stops: (count) => `${count} paradas`,
-    carryOn: (qty) => (qty === null ? "Mão: confirmar" : qty > 0 ? `Mão: ${qty} incluída${qty > 1 ? "s" : ""}` : "Mão: não incluída"),
-    checkedBag: (qty) => (qty === null ? "Despachada: confirmar" : qty > 0 ? `Despachada: ${qty} incluída${qty > 1 ? "s" : ""}` : "Despachada: não incluída"),
+    carryOn: (qty) => (qty === null ? "" : qty > 0 ? `Mão: ${qty} incluída${qty > 1 ? "s" : ""}` : "Mão: não incluída"),
+    checkedBag: (qty) => (qty === null ? "" : qty > 0 ? `Despachada: ${qty} incluída${qty > 1 ? "s" : ""}` : "Despachada: não incluída"),
     fareOnly: "Tarifa (só mão)",
     withCheckedBag: "Com mala despachada",
     bagIncluded: "mala incluída",
@@ -148,7 +148,7 @@ export const TERM_COPY: Record<
     changeNotAllowed: "Alteração não permitida",
     refundAllowed: "Reembolso permitido",
     refundNotAllowed: "Reembolso não permitido",
-    rulesConfirm: "Alteração/reembolso: confirmar",
+    rulesConfirm: "",
     penalty: (amount) => `multa ${amount}`,
     expired: "Tarifa expirada — reconfirmar",
     expiresAt: (when) => `Vale até ${when}`,
@@ -225,8 +225,8 @@ export const TERM_COPY: Record<
     stopsIn: (count, cities) => `${count} stops in ${cities}`,
     oneStop: "1 stop",
     stops: (count) => `${count} stops`,
-    carryOn: (qty) => (qty === null ? "Carry-on: to confirm" : qty > 0 ? `Carry-on: ${qty} included` : "Carry-on: not included"),
-    checkedBag: (qty) => (qty === null ? "Checked: to confirm" : qty > 0 ? `Checked: ${qty} included` : "Checked: not included"),
+    carryOn: (qty) => (qty === null ? "" : qty > 0 ? `Carry-on: ${qty} included` : "Carry-on: not included"),
+    checkedBag: (qty) => (qty === null ? "" : qty > 0 ? `Checked: ${qty} included` : "Checked: not included"),
     fareOnly: "Fare (carry-on only)",
     withCheckedBag: "With checked bag",
     bagIncluded: "bag included",
@@ -234,7 +234,7 @@ export const TERM_COPY: Record<
     changeNotAllowed: "Changes not allowed",
     refundAllowed: "Refund allowed",
     refundNotAllowed: "Refund not allowed",
-    rulesConfirm: "Change/refund: to confirm",
+    rulesConfirm: "",
     penalty: (amount) => `penalty ${amount}`,
     expired: "Fare expired — reconfirm",
     expiresAt: (when) => `Valid until ${when}`,
@@ -311,8 +311,8 @@ export const TERM_COPY: Record<
     stopsIn: (count, cities) => `${count} escalas en ${cities}`,
     oneStop: "1 escala",
     stops: (count) => `${count} escalas`,
-    carryOn: (qty) => (qty === null ? "Mano: a confirmar" : qty > 0 ? `Mano: ${qty} incluido${qty > 1 ? "s" : ""}` : "Mano: no incluido"),
-    checkedBag: (qty) => (qty === null ? "Facturada: a confirmar" : qty > 0 ? `Facturada: ${qty} incluida${qty > 1 ? "s" : ""}` : "Facturada: no incluida"),
+    carryOn: (qty) => (qty === null ? "" : qty > 0 ? `Mano: ${qty} incluido${qty > 1 ? "s" : ""}` : "Mano: no incluido"),
+    checkedBag: (qty) => (qty === null ? "" : qty > 0 ? `Facturada: ${qty} incluida${qty > 1 ? "s" : ""}` : "Facturada: no incluida"),
     fareOnly: "Tarifa (solo mano)",
     withCheckedBag: "Con maleta facturada",
     bagIncluded: "maleta incluida",
@@ -320,7 +320,7 @@ export const TERM_COPY: Record<
     changeNotAllowed: "Cambios no permitidos",
     refundAllowed: "Reembolso permitido",
     refundNotAllowed: "Reembolso no permitido",
-    rulesConfirm: "Cambio/reembolso: a confirmar",
+    rulesConfirm: "",
     penalty: (amount) => `multa ${amount}`,
     expired: "Tarifa vencida — reconfirmar",
     expiresAt: (when) => `Válida hasta ${when}`,
@@ -717,15 +717,15 @@ export function DenseOfferRow({
             </p>
           )}
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-300">
-            <span className="inline-flex items-center gap-1">
+            {carryQty !== null ? <span className="inline-flex items-center gap-1">
               <Briefcase className="h-3.5 w-3.5 text-slate-400" aria-hidden /> {copy.carryOn(carryQty)}
-            </span>
-            <span className={`inline-flex items-center gap-1 ${checkedQty !== null && checkedQty > 0 ? "text-emerald-300" : checkedQty === 0 ? "text-amber-300" : ""}`}>
+            </span> : null}
+            {checkedQty !== null ? <span className={`inline-flex items-center gap-1 ${checkedQty !== null && checkedQty > 0 ? "text-emerald-300" : checkedQty === 0 ? "text-amber-300" : ""}`}>
               <Luggage className="h-3.5 w-3.5" aria-hidden /> {copy.checkedBag(checkedQty)}
-            </span>
-            <span className="inline-flex items-center gap-1">
+            </span> : null}
+            {rulesText(offer, lang) ? <span className="inline-flex items-center gap-1">
               <ShieldCheck className="h-3.5 w-3.5 text-slate-400" aria-hidden /> {rulesText(offer, lang)}
-            </span>
+            </span> : null}
           </div>
         </div>
 

@@ -51,7 +51,7 @@ interface DealCardProps {
        da busca de voos). Ausentes, o cartão se comporta como antes. */
     priceSuffix?: string | null;
     bookHref?: string;
-    /* Fase 2 — origem do preço (Duffel/TAAP) + porquê. Ausentes,
+    /* Fase 2 — origem do preço (fornecedor parceiro) + porquê. Ausentes,
        o cartão mostra só a data de verificação, nunca inventa. */
     priceSource?: "duffel" | "taap";
     priceWhy?: string;

@@ -1,5 +1,5 @@
 /* Departamento de Hotéis — busca do front.
-   Fonte provisória: TAAP package rates verificadas (hotels.json),
+   Fonte provisória: fornecedor parceiro package rates verificadas (hotels.json),
    frescor 36h fail-closed igual a pacotes. Quando a API Duffel
    Stays servir, ela substitui esta fonte sem mudar a vitrine. */
 import hotelsData from "@/data/hotels.json";

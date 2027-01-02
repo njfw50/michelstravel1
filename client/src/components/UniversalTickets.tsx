@@ -12,7 +12,7 @@ import {
 
 // Ingressos Universal: dropdowns (categoria/dias/tipo/visitante) revelam
 // cartões de preço formados da NOSSA base (/api/universal/tickets),
-// alimentada por recotação verificada no TAAP. Ingressos datados:
+// alimentada por recotação verificada no fornecedor parceiro. Ingressos datados:
 // cartão exibe data de início e data de verificação. Preço vencido
 // (>36h) não aparece: "a reconfirmar" (fail-closed no servidor).
 // Textos fase2.universal.tickets.* — neutros mínimos, Marcos revisa.
@@ -83,7 +83,7 @@ export default function UniversalTickets() {
     );
 
   // Visual nosso (direção do presidente 23:18): estrutura de seleção
-  // parecida com a organização do TAAP, ideia e identidade Michel's
+  // parecida com a organização do fornecedor parceiro, ideia e identidade Michel's
   // Travel — painel navy de seleção, cartões champagne, preço herói.
   const selectClass =
     "w-full rounded-[5px] border border-amber-400/50 bg-white px-3 py-3 text-base font-semibold text-slate-950";

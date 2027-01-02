@@ -7,11 +7,11 @@
    verificação fica visível na página, não escondida no código).
 
    REGRA DE FRESCOR (documentada em docs/packages-daily-refresh.md):
-   um preço só é exibido quando foi verificado no TAAP há no máximo
+   um preço só é exibido quando foi verificado no fornecedor parceiro há no máximo
    MAX_FRESH_HOURS = 36 horas (regra de frescor; verifiedAt sem hora
    é lido como 00:00 do dia, fail-closed). Fora disso o cartão mostra "Preço a
    reconfirmar" SEM o valor — nunca preço velho como se fosse atual.
-   A rotina diária (recheck TAAP → atualizar packages.json →
+   A rotina diária (recheck fornecedor parceiro → atualizar packages.json →
    republicar) mantém a vitrine fresca; sem ela, a vitrine esvazia
    sozinha. Isso é proposital: é melhor não vender do que vender
    com preço mentiroso. Recheck sem hora registrada (ex.: 27/dez/2026)
@@ -51,7 +51,7 @@ export interface TravelPackage {
   priceAlternative?: { amount: number; currency: string };
   priceAlternativeKind?: "checked-bag" | "direct-return";
   compositionNote?: string;
-  verifiedAt: string; // ISO yyyy-MM-dd — data da verificação no TAAP
+  verifiedAt: string; // ISO yyyy-MM-dd — data da verificação no fornecedor parceiro
   verifiedSource: string;
   /* Manifesto de preço por item (fonte/data/hash, lote 22/dez/2026):
      sem manifesto válido e fresco, o preço não é exibido. */

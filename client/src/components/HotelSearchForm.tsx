@@ -1,6 +1,6 @@
 /* Formulário de busca de hotéis — Departamento de Hotéis.
    Mobile primeiro, cartões grandes (padrão Sênior), PT/EN/ES,
-   border-radius 5px. Busca na base verificada (TAAP provisório,
+   border-radius 5px. Busca na base verificada (fornecedor parceiro provisório,
    frescor fail-closed); sem resultado exato, pede cotação pelo
    WhatsApp com os dados preenchidos — nunca preço inventado.
    Textos: Marcos revisa; design: Léo confere. */

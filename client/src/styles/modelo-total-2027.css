@@ -123,3 +123,16 @@ form button[type="submit"]:hover{background:#084fb8 !important}
 .mt2027-search [role="tab"]{color:#0a1f44 !important;font-weight:800}
 .mt2027-search [role="tab"][data-state="active"]{background:#0b63e5 !important;color:#fff !important}
 @media(max-width:767px){.mt2027-search{width:100%}.mt2027-search button{min-height:44px}}
+
+/* LEO 02/jan: eliminar escuro residual cliente, radius 5, contraste, tipografia */
+body{background:#fff !important;color:#0a1f44 !important}
+[class*="bg-slate-9"],[class*="bg-slate-8"],[class*="bg-zinc-9"],[class*="bg-gray-9"],[class*="bg-neutral-9"],[class*="bg-black"],[class*="bg-[#04122e]"],[class*="bg-[#0"],[class*="bg-[#1"]{background-color:#fff !important;color:#0a1f44 !important}
+[class*="bg-slate-9"] *,[class*="bg-zinc-9"] *,[class*="bg-black"] *{color:#16294f}
+[class*="bg-slate-9"] button,[class*="bg-black"] button{background:#eef5ff;color:#0a1f44}
+button[class*="bg-blue"],button[class*="bg-[#0b63e5]"],a[class*="bg-blue"]{background:#0b63e5 !important;color:#fff !important}
+*,*::before,*::after{border-radius:5px !important}
+img,svg,video{opacity:1 !important}
+.opacity-35,.opacity-40,.opacity-50,.opacity-60,.opacity-70,.opacity-80{opacity:1 !important}
+[class*="text-[10px]"],[class*="text-[11px]"],[class*="text-[12px]"],[class*="text-[13px]"]{font-size:14px !important;line-height:1.35 !important}
+.text-xs{font-size:13px !important;line-height:1.35 !important}
+@media(max-width:767px){body{font-size:15px} p,li,span{line-height:1.45}}
