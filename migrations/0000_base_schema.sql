@@ -3,8 +3,9 @@
 -- tabela nenhuma (users/sessions nao existiam) e as migrations add_*
 -- assumem tabelas preexistentes (ALTER TABLE users...), abortando na
 -- primeira. Idempotente (IF NOT EXISTS / duplicate_object): em banco
--- ja populado (producao) nao altera nada. Gerado de shared/schema.ts
--- via drizzle-kit generate e tornado idempotente.
+-- ja populado (producao) nao altera nada. Gerado do schema REAL da
+-- branch redesign-2027-fase0 (shared/schema.ts remoto, com
+-- email_verified etc.) via drizzle-kit generate.
 
 CREATE TABLE IF NOT EXISTS "blog_posts" (
 	"id" serial PRIMARY KEY NOT NULL,
@@ -50,6 +51,12 @@ CREATE TABLE IF NOT EXISTS "bookings" (
 	"destination" text,
 	"departure_date" text,
 	"return_date" text,
+	"provider" text,
+	"provider_booking_id" text,
+	"provider_booking_reference" text,
+	"provider_prebook_id" text,
+	"provider_transaction_id" text,
+	"last_provider_webhook_at" timestamp,
 	"duffel_order_id" text,
 	"duffel_booking_reference" text,
 	"ticket_status" text DEFAULT 'pending',
@@ -59,6 +66,30 @@ CREATE TABLE IF NOT EXISTS "bookings" (
 	"created_at" timestamp DEFAULT now(),
 	"updated_at" timestamp DEFAULT now(),
 	CONSTRAINT "bookings_reference_code_unique" UNIQUE("reference_code")
+);
+
+CREATE TABLE IF NOT EXISTS "cruise_requests" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"protocol" text NOT NULL,
+	"status" text DEFAULT 'queued' NOT NULL,
+	"region" text NOT NULL,
+	"departure_port" text,
+	"month" text,
+	"exact_date" text,
+	"nights" text,
+	"adults" integer DEFAULT 2 NOT NULL,
+	"children_ages" jsonb,
+	"cabin" text,
+	"budget" text,
+	"name" text NOT NULL,
+	"email" text NOT NULL,
+	"phone" text,
+	"notes" text,
+	"language" text DEFAULT 'pt',
+	"source" text DEFAULT 'site-cruzeiros',
+	"created_at" timestamp DEFAULT now(),
+	"updated_at" timestamp DEFAULT now(),
+	CONSTRAINT "cruise_requests_protocol_unique" UNIQUE("protocol")
 );
 
 CREATE TABLE IF NOT EXISTS "customers" (
@@ -80,6 +111,15 @@ CREATE TABLE IF NOT EXISTS "customers" (
 	CONSTRAINT "customers_visitor_id_unique" UNIQUE("visitor_id")
 );
 
+CREATE TABLE IF NOT EXISTS "featured_deal_batches" (
+	"id" text PRIMARY KEY NOT NULL,
+	"source" text NOT NULL,
+	"verified_at" timestamp with time zone NOT NULL,
+	"deal_count" integer DEFAULT 0 NOT NULL,
+	"manifest" jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS "featured_deals" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"origin" text NOT NULL,
@@ -99,6 +139,7 @@ CREATE TABLE IF NOT EXISTS "featured_deals" (
 	"image_url" text,
 	"is_automatic" boolean DEFAULT false,
 	"is_active" boolean DEFAULT true,
+	"batch_id" text,
 	"last_published_at" timestamp,
 	"created_at" timestamp DEFAULT now(),
 	"updated_at" timestamp DEFAULT now()
@@ -190,6 +231,15 @@ CREATE TABLE IF NOT EXISTS "live_sessions" (
 	"closed_at" timestamp
 );
 
+CREATE TABLE IF NOT EXISTS "nuitee_webhook_events" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"event_id" text NOT NULL,
+	"event_type" text NOT NULL,
+	"booking_id" text,
+	"created_at" timestamp DEFAULT now(),
+	CONSTRAINT "nuitee_webhook_events_event_id_unique" UNIQUE("event_id")
+);
+
 CREATE TABLE IF NOT EXISTS "senior_alerts" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid,
@@ -203,12 +253,22 @@ CREATE TABLE IF NOT EXISTS "senior_alerts" (
 
 CREATE TABLE IF NOT EXISTS "site_settings" (
 	"id" serial PRIMARY KEY NOT NULL,
-	"site_name" text DEFAULT 'SkyScanner Clone',
+	"site_name" text DEFAULT 'Michel''s Travel',
 	"commission_percentage" numeric(5, 2) DEFAULT '8.50',
 	"hero_title" text DEFAULT 'Find Your Next Adventure',
 	"hero_subtitle" text DEFAULT 'Best prices on flights worldwide.',
 	"test_mode" boolean DEFAULT true NOT NULL,
+	"provider_registry" jsonb,
 	"updated_at" timestamp DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS "stripe_webhook_events" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"event_id" text NOT NULL,
+	"event_type" text NOT NULL,
+	"booking_id" text,
+	"created_at" timestamp DEFAULT now(),
+	CONSTRAINT "stripe_webhook_events_event_id_unique" UNIQUE("event_id")
 );
 
 CREATE TABLE IF NOT EXISTS "transactions" (
@@ -221,6 +281,38 @@ CREATE TABLE IF NOT EXISTS "transactions" (
 	"status" text NOT NULL,
 	"metadata" jsonb,
 	"created_at" timestamp DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS "universal_ticket_price_history" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"ticket_id" text NOT NULL,
+	"price_amount" numeric(12, 2),
+	"currency" text DEFAULT 'USD' NOT NULL,
+	"source" text DEFAULT 'TAAP' NOT NULL,
+	"verified_at" timestamp with time zone NOT NULL,
+	"snapshot" jsonb,
+	"created_at" timestamp with time zone DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS "universal_ticket_prices" (
+	"id" text PRIMARY KEY NOT NULL,
+	"days" integer NOT NULL,
+	"type" text NOT NULL,
+	"parks" jsonb NOT NULL,
+	"audience" text NOT NULL,
+	"express" boolean DEFAULT false NOT NULL,
+	"use_window_days" integer,
+	"date_specific" boolean DEFAULT false NOT NULL,
+	"price_amount" numeric(12, 2),
+	"currency" text DEFAULT 'USD' NOT NULL,
+	"taxes_included" boolean,
+	"source" text DEFAULT 'TAAP' NOT NULL,
+	"verified_at" timestamp with time zone,
+	"valid_from" text,
+	"valid_until" text,
+	"conditions" text,
+	"manifest_hash" text,
+	"updated_at" timestamp with time zone DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS "voice_escalations" (
@@ -240,6 +332,12 @@ CREATE TABLE IF NOT EXISTS "customer_profiles" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"full_name" text,
+	"address_line1" text,
+	"address_line2" text,
+	"city" text,
+	"state_province" text,
+	"postal_code" text,
+	"country" text,
 	"date_of_birth" timestamp,
 	"preferred_destinations" text[],
 	"accessibility_needs" text,
@@ -249,6 +347,13 @@ CREATE TABLE IF NOT EXISTS "customer_profiles" (
 	"preferred_language" text DEFAULT 'pt' NOT NULL,
 	"preferred_airport" text,
 	"saved_passengers" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"documents" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"loyalty_programs" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"travel_preferences" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"price_alerts" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"notification_prefs" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"consents" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"payment_methods_masked" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"connection_tolerance" text DEFAULT 'balanced' NOT NULL,
 	"bags_preference" text DEFAULT 'flexible' NOT NULL,
 	"needs_human_help" boolean DEFAULT false NOT NULL,
@@ -276,6 +381,7 @@ CREATE TABLE IF NOT EXISTS "users" (
 	"github_id" text,
 	"github_username" text,
 	"password_hash" text,
+	"email_verified" boolean DEFAULT false,
 	"stripe_customer_id" text,
 	"stripe_subscription_id" text,
 	"is_admin" boolean DEFAULT false,
@@ -382,3 +488,15 @@ CREATE TABLE IF NOT EXISTS customer_mobile_devices (
   created_at timestamp NOT NULL DEFAULT now(),
   updated_at timestamp NOT NULL DEFAULT now()
 );
+
+-- Colunas que uma versao anterior desta base (schema local defasado)
+-- pode ter criado sem: garante presenca sem tocar dados.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified boolean DEFAULT false;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS provider text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS provider_booking_id text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS provider_booking_reference text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS provider_prebook_id text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS provider_transaction_id text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS last_provider_webhook_at timestamp;
+ALTER TABLE featured_deals ADD COLUMN IF NOT EXISTS batch_id text;
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS provider_registry jsonb;
