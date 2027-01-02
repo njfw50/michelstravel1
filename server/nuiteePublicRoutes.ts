@@ -159,7 +159,7 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
       // clientSecret não sai e nenhuma reserva é criada.
       const amountCheck = checkPrebookAmount(pay.amountUsd, pay.currency, confirmedTotal);
       if (!amountCheck.ok)
-        return { status: 502, body: { error: "Não conseguimos confirmar o valor do pagamento. Faça uma nova busca.", code: amountCheck.code, retryable: false } };
+        return { status: 502, body: { error: "Não conseguimos confirmar o valor do pagamento. Faça uma nova busca.", code: amountCheck.code, retryable: false, expectedTotal: confirmedTotal, providerAmount: pay.amountUsd, providerCurrency: pay.currency } };
       const o: any = snap.offer;
       const referenceCode = generateReferenceCode();
       const booking = await storage.createBooking({
