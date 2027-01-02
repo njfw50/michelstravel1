@@ -1,8 +1,8 @@
 // Ingressos Universal Orlando — base própria da Michel's Travel.
-// Fonte de preço: TAAP (plataforma do presidente). O site NUNCA busca
+// Fonte de preço: fornecedor parceiro (plataforma do presidente). O site NUNCA busca
 // preço fora: lê a nossa base (universal_ticket_prices no banco, com
 // seed versionado server/data/universal-tickets-seed.json), atualizada
-// por recotação verificada no TAAP (script/universal-tickets-update.mjs).
+// por recotação verificada no fornecedor parceiro (script/universal-tickets-update.mjs).
 // Ingressos DATADOS: preço vale para a data de início gravada na base.
 // Fail-closed: verifiedAt >36h (ou sem hora) esconde o preço.
 // Manifesto por item (22/dez/2026): sem manifesto válido (fonte/
@@ -43,7 +43,7 @@ export interface UniversalTicketPrice extends UniversalTicketOption {
   fresh: boolean;
 }
 
-// Estrutura real do TAAP levantada 15/dez/2026: 15 combinações de
+// Estrutura real do fornecedor parceiro levantada 15/dez/2026: 15 combinações de
 // ingresso (adulto 10+ / criança 3-9) + 12 Express (por viajante,
 // sem admissão). Volcano Bay fechado 26/out/2026–01/abr/2027: nenhuma
 // combinação de jan/2027 inclui. Sem preço aqui: preço vive na base.
@@ -894,7 +894,7 @@ export function catalogWithoutPrices(): UniversalTicketPrice[] {
       priceAmount: null,
       currency: "USD",
       taxesIncluded: null,
-      source: "TAAP",
+      source: "Michel's Travel",
       verifiedAt: null,
       conditions: null,
       manifest: null,
