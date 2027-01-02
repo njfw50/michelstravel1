@@ -253,27 +253,27 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
       className={cn(
-        "relative z-10 mx-auto w-full min-w-0 text-left transition-all duration-300",
+        "mt2027-search relative z-10 mx-auto w-full min-w-0 text-left transition-all duration-300 bg-white text-[#0a1f44]",
         isCompact 
-          ? "rounded-[5px] rounded-[5px] border border-white/10 bg-slate-900/40 backdrop-blur-3xl shadow-xl"
-          : "max-w-6xl rounded-[5px] rounded-[5px] border border-white/10 bg-slate-900/60 backdrop-blur-3xl shadow-xl",
+          ? "rounded-[5px] border-2 border-[#8fb4f2] bg-white shadow-[0_16px_40px_rgba(11,99,229,0.16)]"
+          ": "max-w-6xl rounded-[5px] border-2 border-[#8fb4f2] bg-white shadow-[0_20px_50px_rgba(11,99,229,0.18)]",
         className
       )}
       id="flight-search-form"
     >
       {/* Glossy Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none rounded-[inherit]" />
+      <div className="absolute inset-x-0 top-0 h-1 bg-[#0b63e5] pointer-events-none rounded-t-[5px]" />
 
       <div className={cn(isCompact ? "p-2.5 sm:p-3" : "p-2.5 sm:p-3 md:p-6")}>
         {!isCompact && (
           <div className="mb-2 md:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-6">
             <Tabs value={tripType} onValueChange={setTripType} className="w-full md:w-auto">
-              <TabsList className="flex h-10 md:h-14 w-full md:w-auto justify-between md:justify-start gap-1 overflow-x-auto items-center rounded-[5px] md:rounded-[5px] bg-white/5 p-1 border border-white/5 scrollbar-hide">
+              <TabsList className="flex h-10 md:h-14 w-full md:w-auto justify-between md:justify-start gap-1 overflow-x-auto items-center rounded-[5px] md:rounded-[5px] bg-[#eef5ff] p-1 border-2 border-[#8fb4f2] scrollbar-hide">
                 {["round-trip", "one-way", "multi-city"].map((type) => (
                   <TabsTrigger
                     key={type}
                     value={type}
-                    className="min-w-0 flex-1 md:flex-none whitespace-nowrap text-nowrap rounded-[5px] md:rounded-[5px] px-1 sm:px-3 md:px-5 py-1.5 md:py-2 text-[9px] sm:text-[11px] md:text-[12px] font-black uppercase tracking-normal md:tracking-[0.1em] text-slate-300 transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xl"
+                    className="min-w-0 flex-1 md:flex-none whitespace-nowrap text-nowrap rounded-[5px] md:rounded-[5px] px-1 sm:px-3 md:px-5 py-1.5 md:py-2 text-[11px] sm:text-[11px] md:text-[12px] font-black uppercase tracking-normal md:tracking-[0.1em] text-[#0a1f44] transition-all data-[state=active]:bg-[#0b63e5] data-[state=active]:text-white data-[state=active]:shadow-xl"
                   >
                     {t(`search.${type.replace("-", "_")}`)}
                   </TabsTrigger>
@@ -282,9 +282,9 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
             </Tabs>
 
             <div className="flex items-center gap-4">
-               <div className="flex items-center gap-2 px-4 py-2 rounded-[5px] bg-white/5 border border-white/5">
-                  <Sparkles className="h-4 w-4 text-coral-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">{t("search.midnight_search")}</span>
+               <div className="flex items-center gap-2 px-4 py-2 rounded-[5px] bg-[#eef5ff] border border-[#8fb4f2]">
+                  <Sparkles className="h-4 w-4 text-[#0b63e5]" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#24365e]">{t("search.midnight_search")}</span>
                </div>
             </div>
           </div>
@@ -299,12 +299,12 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                 aria-pressed={tripType === type}
                 onClick={() => setTripType(type)}
                 className={cn(
-                  "min-h-9 min-w-0 flex-1 whitespace-nowrap rounded-[5px] border px-1 text-[9px] font-black uppercase tracking-normal transition-colors focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none sm:px-3 sm:text-[10px] sm:tracking-widest",
+                  "min-h-9 min-w-0 flex-1 whitespace-nowrap rounded-[5px] border px-1 text-[9px] font-black uppercase tracking-normal transition-colors focus-visible:ring-2 focus-visible:ring-[#0b63e5]/50 sm:flex-none sm:px-3 sm:text-[10px] sm:tracking-widest",
                   tripType === type
-                    ? "border-transparent bg-blue-700 text-white"
-                    : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white",
+                    ? "border-[#0b63e5] bg-[#0b63e5] text-white"
+                    ": "border-[#8fb4f2] bg-[#eef5ff] text-[#0a1f44] hover:bg-white",
                 )}
-                style={tripType === type ? { boxShadow: "inset 0 -2px 0 #FA5F52" } : undefined}
+                style={tripType === type ? { boxShadow: "inset 0 -2px 0 #ffffff" } : undefined}
               >
                 {t(`search.${type.replace("-", "_")}`)}
               </button>
@@ -329,7 +329,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                       placeholder={t("search.from")}
                       isLarge={!isCompact}
                       className="w-full"
-                      dark={true}
+                      dark={false}
                     />
                 </div>
 
@@ -343,7 +343,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
 		                    type="button"
 		                    onClick={() => { const tmp = origin; setOrigin(destination); setDestination(tmp); }}
 		                    className={cn(
-		                      "rounded-[5px] border border-white/10 bg-slate-800 shadow-[0_0_20px_rgba(0,0,0,0.5)] text-blue-400 hover:text-white hover:border-blue-500 hover:bg-blue-600 transition-all active:scale-90",
+		                      "rounded-[5px] border-2 border-[#8fb4f2] bg-[#eef5ff] shadow-[0_8px_20px_rgba(11,99,229,0.20)] text-[#0b63e5] hover:text-white hover:border-[#0b63e5] hover:bg-[#0b63e5] transition-all active:scale-90",
 		                      isCompact ? "h-10 w-10 md:h-11 md:w-11" : "h-10 w-10 md:h-16 md:w-16"
 		                    )}
 		                  >
@@ -360,7 +360,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                       placeholder={t("search.to")}
                       isLarge={!isCompact}
                       className="w-full"
-                      dark={true}
+                      dark={false}
                     />
                 </div>
               </div>
@@ -371,16 +371,16 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                 isCompact ? "md:col-span-5 grid-cols-2" : "md:col-span-4 grid-cols-2"
               )}>
                   <div className="relative">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2">{t("search.departure")}</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a1f44] block pl-1 mb-2">{t("search.departure")}</label>
                     <Popover open={departureOpen} onOpenChange={setDepartureOpen}>
                       <PopoverTrigger asChild>
                         <button type="button" className={cn(
-                          "w-full bg-slate-950/40 border border-white/10 rounded-[5px] px-3 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all group",
+                          "w-full bg-white border-2 border-[#8fb4f2] rounded-[5px] px-3 flex items-center justify-between text-left hover:bg-[#eef5ff] hover:border-[#0b63e5] transition-all group",
                           isCompact ? "h-11 md:h-14" : "h-14 md:h-20"
                         )}>
                           <div className="flex min-w-0 items-center gap-1.5 truncate">
-                            <CalendarIcon className={cn("shrink-0 text-blue-400", "h-4 w-4")} />
-                            <span className={cn("font-black truncate uppercase tracking-wide min-w-0", !date ? "text-slate-400" : "text-white", "text-[10px] md:text-[11px]")}>
+                            <CalendarIcon className={cn("shrink-0 text-[#0b63e5]", "h-4 w-4")} />
+                            <span className={cn("font-black truncate uppercase tracking-wide min-w-0", !date ? "text-[#33456b]" : "text-[#0a1f44]", "text-[11px] md:text-[12px]")}>
                               {/* Rodada 3: no botão cabe só o rótulo curto — "FECHA DE
                                   VUELTA" (117px) não cabia nos ~94px úteis do botão
                                   (medido no código: célula 150px − padding − ícone).
@@ -390,31 +390,31 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                           </div>
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent className="p-0 border border-white/10 bg-slate-950 shadow-2xl rounded-[5px] overflow-hidden" align="start">
-                        <Calendar mode="single" selected={date} defaultMonth={date} onSelect={handleDepartureSelect} disabled={(d) => d < new Date()} className="bg-slate-950 text-white" />
+                      <PopoverContent className="p-0 border-2 border-[#8fb4f2] bg-white shadow-2xl rounded-[5px] overflow-hidden" align="start">
+                        <Calendar mode="single" selected={date} defaultMonth={date} onSelect={handleDepartureSelect} disabled={(d) => d < new Date()} className="bg-white text-[#0a1f44]" />
                       </PopoverContent>
                     </Popover>
                   </div>
 
                   <div className="relative">
-                    <label className={cn("text-[10px] font-black uppercase tracking-widest text-slate-300 block pl-1 mb-2", tripType === "one-way" && "opacity-40")}>{t("search.return")}</label>
+                    <label className={cn("text-[10px] font-black uppercase tracking-widest text-[#0a1f44] block pl-1 mb-2", tripType === "one-way" && "opacity-40")}>{t("search.return")}</label>
                     <Popover open={returnOpen} onOpenChange={setReturnOpen}>
                       <PopoverTrigger asChild disabled={tripType === "one-way"}>
                         <button type="button" className={cn(
-                          "w-full bg-slate-950/40 border border-white/10 rounded-[5px] px-3 flex items-center justify-between text-left transition-all group",
+                          "w-full bg-white border-2 border-[#8fb4f2] rounded-[5px] px-3 flex items-center justify-between text-left transition-all group",
                           isCompact ? "h-11 md:h-14" : "h-14 md:h-20",
-                          tripType === "one-way" ? "opacity-20 cursor-not-allowed" : "hover:bg-white/5 hover:border-blue-500/50"
+                          tripType === "one-way" ? "opacity-20 cursor-not-allowed" : "hover:bg-[#eef5ff] hover:border-[#0b63e5]"
                         )}>
                           <div className="flex min-w-0 items-center gap-1.5 truncate">
-                            <CalendarIcon className={cn(tripType === "one-way" ? "text-slate-700" : "text-blue-400", "h-4 w-4 shrink-0")} />
-                            <span className={cn("font-black truncate uppercase tracking-wide min-w-0", !returnDate ? "text-slate-400" : "text-white", "text-[10px] md:text-[11px]")}>
+                            <CalendarIcon className={cn(tripType === "one-way" ? "text-slate-700" : "text-[#0b63e5]", "h-4 w-4 shrink-0")} />
+                            <span className={cn("font-black truncate uppercase tracking-wide min-w-0", !returnDate ? "text-[#33456b]" : "text-[#0a1f44]", "text-[11px] md:text-[12px]")}>
                               {tripType === "one-way" ? "—" : returnDate ? format(returnDate, language === "en" ? "MM/dd/yyyy" : "dd/MM/yyyy") : t("search.return_short")}
                             </span>
                           </div>
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent className="p-0 border border-white/10 bg-slate-950 shadow-2xl rounded-[5px] overflow-hidden" align="start">
-                        <Calendar mode="single" selected={returnDate} defaultMonth={returnDate || date} onSelect={handleReturnSelect} disabled={(d) => (date ? d < date : d < new Date())} className="bg-slate-950 text-white" />
+                      <PopoverContent className="p-0 border-2 border-[#8fb4f2] bg-white shadow-2xl rounded-[5px] overflow-hidden" align="start">
+                        <Calendar mode="single" selected={returnDate} defaultMonth={returnDate || date} onSelect={handleReturnSelect} disabled={(d) => (date ? d < date : d < new Date())} className="bg-white text-[#0a1f44]" />
                       </PopoverContent>
                     </Popover>
                   </div>
@@ -430,7 +430,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="grid grid-cols-1 md:grid-cols-11 gap-4 items-end bg-white/5 p-6 rounded-[5px] border border-white/5 relative group"
+                    className="grid grid-cols-1 md:grid-cols-11 gap-4 items-end bg-[#eef5ff] p-4 md:p-6 rounded-[5px] border-2 border-[#8fb4f2] relative group"
                   >
                     <div className="md:col-span-3">
                       <LocationSearch
@@ -439,12 +439,12 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                         onChange={(val) => updateLeg(index, "origin", val)}
                         placeholder={t("search.from")}
                         isLarge={true}
-                        dark={true}
+                        dark={false}
                       />
                     </div>
                     <div className="md:col-span-1 flex items-center justify-center pb-2">
-                       <div className="h-10 w-10 rounded-[5px] bg-blue-600/10 border border-blue-500/20 flex items-center justify-center">
-                          <Plane className="h-4 w-4 text-blue-400 md:rotate-0 rotate-90" />
+                       <div className="h-10 w-10 rounded-[5px] bg-white border-2 border-[#8fb4f2] flex items-center justify-center">
+                          <Plane className="h-4 w-4 text-[#0b63e5] md:rotate-0 rotate-90" />
                        </div>
                     </div>
                     <div className="md:col-span-3">
@@ -454,23 +454,23 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                         onChange={(val) => updateLeg(index, "destination", val)}
                         placeholder={t("search.to")}
                         isLarge={true}
-                        dark={true}
+                        dark={false}
                       />
                     </div>
                     <div className="md:col-span-3">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.date")}</label>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-[#0a1f44] block pl-1 mb-2">{t("search.date")}</label>
                       <Popover>
                         <PopoverTrigger asChild>
-                          <button type="button" className="h-14 md:h-20 w-full bg-slate-950/40 border border-white/10 rounded-[5px] px-3 flex items-center justify-between text-left hover:bg-white/5 hover:border-blue-500/50 transition-all">
+                          <button type="button" className="h-14 md:h-20 w-full bg-white border-2 border-[#8fb4f2] rounded-[5px] px-3 flex items-center justify-between text-left hover:bg-[#eef5ff] hover:border-[#0b63e5] transition-all">
                             <div className="flex min-w-0 items-center gap-1.5 truncate">
-                              <CalendarIcon className="text-blue-400 h-4 w-4 shrink-0" />
-                              <span className={cn("font-black truncate uppercase tracking-wide min-w-0 text-[10px] md:text-[11px]", !leg.date ? "text-slate-400" : "text-white")}>
+                              <CalendarIcon className="text-[#0b63e5] h-4 w-4 shrink-0" />
+                              <span className={cn("font-black truncate uppercase tracking-wide min-w-0 text-[11px] md:text-[12px]", !leg.date ? "text-[#33456b]" : "text-[#0a1f44]")}>
                                 {leg.date ? format(leg.date, language === "en" ? "MM/dd/yyyy" : "dd/MM/yyyy") : t("search.departure_date")}
                               </span>
                             </div>
                           </button>
                         </PopoverTrigger>
-                        <PopoverContent className="p-0 border border-white/10 bg-slate-950 shadow-2xl rounded-[5px] overflow-hidden" align="start">
+                        <PopoverContent className="p-0 border-2 border-[#8fb4f2] bg-white shadow-2xl rounded-[5px] overflow-hidden" align="start">
                           <Calendar 
                             mode="single" 
                             selected={leg.date} 
@@ -481,7 +481,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                               }
                               return d < new Date();
                             }}
-                            className="bg-slate-950 text-white" 
+                            className="bg-white text-[#0a1f44]" 
                           />
                         </PopoverContent>
                       </Popover>
@@ -492,7 +492,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                           type="button" 
                           variant="ghost" 
                           size="icon" 
-                          className="h-10 w-10 md:h-12 md:w-12 rounded-[5px] text-slate-300 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                          className="h-10 w-10 md:h-12 md:w-12 rounded-[5px] text-[#24365e] hover:text-red-400 hover:bg-red-500/10 transition-all"
                           onClick={() => removeLeg(index)}
                         >
                           <Trash2 className="h-5 w-5" />
@@ -509,7 +509,7 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                     variant="ghost"
                     onClick={addLeg}
                     disabled={multiCityLegs.length >= 5}
-                    className="h-12 rounded-[5px] bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-blue-400 hover:bg-blue-600 hover:text-white transition-all px-8"
+                    className="h-12 rounded-[5px] bg-[#eef5ff] border-2 border-[#8fb4f2] text-xs font-black uppercase tracking-widest text-[#0b63e5] hover:bg-[#0b63e5] hover:text-white transition-all px-8"
                   >
                     <Plus className="h-4 w-4 mr-3" />
                     {t("search.multi_city_add")}
@@ -519,18 +519,18 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
           )}
 
           {/* Passengers & Search Button Row */}
-          <div className="grid grid-cols-1 md:grid-cols-11 gap-2.5 md:gap-6 items-end pt-3 md:pt-8 border-t border-white/5">
+          <div className="grid grid-cols-1 md:grid-cols-11 gap-2.5 md:gap-6 items-end pt-3 md:pt-8 border-t-2 border-[#dbeafe]">
              {/* Passenger / Class Picker */}
              <div className="md:col-span-7">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pl-1 mb-2">{t("search.pax_class")}</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-[#0a1f44] block pl-1 mb-2">{t("search.pax_class")}</label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button type="button" className="min-h-12 md:min-h-16 h-auto py-2 w-full px-3.5 md:px-6 rounded-[5px] md:rounded-[5px] bg-slate-950/40 border border-white/10 text-white flex items-center gap-3 md:gap-4 hover:border-blue-500/50 hover:bg-white/5 transition-all shadow-xl group">
+                    <button type="button" className="min-h-12 md:min-h-16 h-auto py-2 w-full px-3.5 md:px-6 rounded-[5px] md:rounded-[5px] bg-white border-2 border-[#8fb4f2] text-[#0a1f44] flex items-center gap-3 md:gap-4 hover:border-[#0b63e5] hover:bg-[#eef5ff] transition-all shadow-xl group">
                       <div className="flex items-center gap-3 flex-wrap">
-                         <Users className="h-5 w-5 text-blue-400" />
+                         <Users className="h-5 w-5 text-[#0b63e5]" />
                          <span className="text-xs font-black uppercase tracking-widest">{totalPassengers} {t("search.pax")}</span>
                          {(children > 0 || infants > 0) && (
-                           <span className="text-[10px] font-bold normal-case tracking-normal text-slate-300" data-testid="text-pax-ages">
+                           <span className="text-[10px] font-bold normal-case tracking-normal text-[#24365e]" data-testid="text-pax-ages">
                              {[
                                ...childAges.slice(0, children).map((age, i) => `${t("search.child_age")} ${i + 1}: ${age}`),
                                ...infantAges.slice(0, infants).map((age, i) => `${t("search.infant_age")} ${i + 1}: ${age}`),
@@ -538,28 +538,28 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                            </span>
                          )}
                       </div>
-                      <div className="h-4 w-px bg-white/10" />
+                      <div className="h-4 w-px bg-[#dbeafe]" />
                       <div className="flex items-center gap-2">
-                         <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-300 group-hover:text-blue-300 transition-colors uppercase">{classLabel(cabinClass)}</span>
-                         <ChevronDown className="h-4 w-4 text-slate-400" />
+                         <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#24365e] group-hover:text-[#084fb8] transition-colors uppercase">{classLabel(cabinClass)}</span>
+                         <ChevronDown className="h-4 w-4 text-[#33456b]" />
                       </div>
                     </button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-80 p-8 rounded-[5px] border border-white/10 bg-slate-950 shadow-2xl relative overflow-hidden" align="start">
-                      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 via-coral-500 to-indigo-600" />
+                  <PopoverContent className="w-80 p-8 rounded-[5px] border-2 border-[#8fb4f2] bg-white shadow-2xl relative overflow-hidden" align="start">
+                      <div className="absolute inset-x-0 top-0 h-1 bg-[#0b63e5]" />
                       <div className="space-y-8 relative z-10">
                         <div className="space-y-4">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">{t("search.travel_class")}</p>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-[#24365e]">{t("search.travel_class")}</p>
                           <div className="grid grid-cols-2 gap-3">
                             {["economy", "business", "first"].map(cls => (
-                              <button key={cls} type="button" onClick={() => setCabinClass(cls)} className={cn("py-3 px-2 rounded-[5px] text-[10px] font-black uppercase tracking-widest border transition-all", cabinClass === cls ? "bg-blue-600 border-blue-600 text-white shadow-xl shadow-blue-600/20" : "bg-white/5 border-white/5 text-slate-300 hover:border-blue-500/30")}>
+                              <button key={cls} type="button" onClick={() => setCabinClass(cls)} className={cn("py-3 px-2 rounded-[5px] text-[10px] font-black uppercase tracking-widest border transition-all", cabinClass === cls ? "bg-[#0b63e5] border-[#0b63e5] text-white shadow-xl shadow-blue-600/20" : "bg-[#eef5ff] border-[#8fb4f2] text-[#0a1f44] hover:border-[#0b63e5]")}>
                                 {classLabel(cls)}
                               </button>
                             ))}
                           </div>
                         </div>
                         <div className="space-y-6">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">{t("search.select_travelers")}</p>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-[#24365e]">{t("search.select_travelers")}</p>
                           {[
                             { label: t("search.adults"), description: t("search.adults_desc"), val: adults, set: setAdults, min: 1 },
                             { label: t("search.children"), description: t("search.children_desc"), val: children, set: setChildren, min: 0 },
@@ -567,30 +567,30 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
                           ].map(p => (
                             <div key={p.label} className="flex justify-between items-center">
                               <div>
-                                <p className="text-sm font-bold text-white">{p.label}</p>
-                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{p.description}</p>
+                                <p className="text-sm font-bold text-[#0a1f44]">{p.label}</p>
+                                <p className="text-[9px] font-black text-[#33456b] uppercase tracking-widest">{p.description}</p>
                               </div>
                               <div className="flex items-center gap-5">
-                                <button type="button" onClick={() => p.set(Math.max(p.min, p.val - 1))} className="h-10 w-10 rounded-[5px] border border-white/10 bg-white/5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-blue-600 transition-all active:scale-90"><Minus className="h-4 w-4" /></button>
-                                <span className="text-base font-black w-4 text-center text-white">{p.val}</span>
-                                <button type="button" onClick={() => p.set(Math.min(9, p.val + 1))} className="h-10 w-10 rounded-[5px] border border-white/10 bg-white/5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-blue-600 transition-all active:scale-90"><Plus className="h-4 w-4" /></button>
+                                <button type="button" onClick={() => p.set(Math.max(p.min, p.val - 1))} className="h-10 w-10 rounded-[5px] border-2 border-[#8fb4f2] bg-[#eef5ff] flex items-center justify-center text-[#0a1f44] hover:text-white hover:bg-[#0b63e5] transition-all active:scale-90"><Minus className="h-4 w-4" /></button>
+                                <span className="text-base font-black w-4 text-center text-[#0a1f44]">{p.val}</span>
+                                <button type="button" onClick={() => p.set(Math.min(9, p.val + 1))} className="h-10 w-10 rounded-[5px] border-2 border-[#8fb4f2] bg-[#eef5ff] flex items-center justify-center text-[#0a1f44] hover:text-white hover:bg-[#0b63e5] transition-all active:scale-90"><Plus className="h-4 w-4" /></button>
                               </div>
                             </div>
                           ))}
                           {(children > 0 || infants > 0) && (
                             <div className="space-y-3">
                               {childAges.slice(0, children).map((age, i) => (
-                                <label key={`c${i}`} className="flex justify-between items-center text-sm font-bold text-white">
+                                <label key={`c${i}`} className="flex justify-between items-center text-sm font-bold text-[#0a1f44]">
                                   {t("search.child_age")} {i + 1}
-                                  <select aria-label={`${t("search.child_age")} ${i + 1}`} value={age} onChange={(e) => setChildAges(childAges.map((a, j) => j === i ? Number(e.target.value) : a))} className="h-10 rounded-[5px] border border-white/10 bg-slate-900 px-3 text-white">
+                                  <select aria-label={`${t("search.child_age")} ${i + 1}`} value={age} onChange={(e) => setChildAges(childAges.map((a, j) => j === i ? Number(e.target.value) : a))} className="h-10 rounded-[5px] border-2 border-[#8fb4f2] bg-white px-3 text-[#0a1f44]">
                                     {[2,3,4,5,6,7,8,9,10,11].map((a) => <option key={a} value={a}>{a}</option>)}
                                   </select>
                                 </label>
                               ))}
                               {infantAges.slice(0, infants).map((age, i) => (
-                                <label key={`i${i}`} className="flex justify-between items-center text-sm font-bold text-white">
+                                <label key={`i${i}`} className="flex justify-between items-center text-sm font-bold text-[#0a1f44]">
                                   {t("search.infant_age")} {i + 1}
-                                  <select aria-label={`${t("search.infant_age")} ${i + 1}`} value={age} onChange={(e) => setInfantAges(infantAges.map((a, j) => j === i ? Number(e.target.value) : a))} className="h-10 rounded-[5px] border border-white/10 bg-slate-900 px-3 text-white">
+                                  <select aria-label={`${t("search.infant_age")} ${i + 1}`} value={age} onChange={(e) => setInfantAges(infantAges.map((a, j) => j === i ? Number(e.target.value) : a))} className="h-10 rounded-[5px] border-2 border-[#8fb4f2] bg-white px-3 text-[#0a1f44]">
                                     {[0,1].map((a) => <option key={a} value={a}>{a}</option>)}
                                   </select>
                                 </label>
@@ -608,8 +608,8 @@ export function FlightSearchForm({ className, isCompact = false, defaultValues, 
 	                  onClick={handleSearch}
 	                  disabled={isSubmitting}
 	                  className={cn(
-	                    "w-full bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-[0.3em] shadow-2xl shadow-blue-600/20 transition-all hover:scale-[1.02] active:scale-95",
-	                    isCompact ? "h-14 md:h-14 rounded-[5px] text-[10px]" : "h-12 md:h-20 rounded-[5px] rounded-[5px] text-xs"
+	                    "w-full bg-[#0b63e5] hover:bg-[#084fb8] text-white font-black uppercase tracking-[0.18em] shadow-[0_12px_28px_rgba(11,99,229,0.35)] transition-all hover:scale-[1.02] active:scale-95",
+	                    isCompact ? "h-14 md:h-14 rounded-[5px] text-xs" : "h-14 md:h-20 rounded-[5px] text-sm md:text-base"
 	                  )}
 	                >
 	                  <Search className="h-5 w-5 mr-3" />

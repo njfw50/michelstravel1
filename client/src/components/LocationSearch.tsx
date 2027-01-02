@@ -167,20 +167,20 @@ export function LocationSearch({
       {label && (
         <label className={cn(
           "font-black block mb-2 pl-1 uppercase tracking-[0.25em] text-[10px]",
-          dark ? "text-slate-300" : "text-slate-400"
+          "text-[#0a1f44]"
         )}>{label}</label>
       )}
       
       <div className={cn(
         "flex w-full min-w-0 items-center relative transition-all duration-500",
         dark 
-          ? "bg-slate-950/40 border-white/10 hover:bg-white/5 hover:border-blue-500/50 focus-within:bg-white/5 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/10" 
-          : "bg-slate-50 border-slate-50 hover:bg-white hover:border-blue-200 focus-within:bg-white focus-within:border-blue-600 focus-within:ring-8 focus-within:ring-blue-600/5",
+          ? "bg-white border-[#8fb4f2] hover:border-[#0b63e5] focus-within:border-[#0b63e5] focus-within:ring-4 focus-within:ring-[#0b63e5]/20" 
+          ": "bg-white border-[#8fb4f2] hover:border-[#0b63e5] focus-within:bg-white focus-within:border-[#0b63e5] focus-within:ring-4 focus-within:ring-[#0b63e5]/20",
         /* Geometria idêntica às caixas IDA/VOLTA (FlightSearchForm):
            px-3, ícone 16px, gap 6px, mesma altura nos dois modos. */
         isLarge ? "rounded-[5px] px-3 h-14 md:h-20 shadow-xl border" : "rounded-[5px] px-3 h-11 md:h-14 border",
       )}>
-        <MapPin className={cn(dark ? "text-blue-400" : "text-blue-500", "shrink-0 h-4 w-4 mr-1.5")} />
+        <MapPin className={cn("text-[#0b63e5]", "shrink-0 h-4 w-4 mr-1.5")} />
         <Input 
           autoComplete="off"
           autoCorrect="off"
@@ -188,8 +188,8 @@ export function LocationSearch({
           placeholder={placeholder || "Cidade ou Aeroporto"} 
           className={cn(
             "mt-field-input block m-0 min-w-0 flex-1 self-stretch border-none shadow-none focus-visible:ring-0 p-0 h-full w-full bg-transparent appearance-none text-left leading-none",
-            dark ? "text-white placeholder:text-slate-400" : "text-slate-900 placeholder:text-slate-400",
-            "text-[10px] md:text-[11px] font-black uppercase tracking-wide",
+            "text-[#0a1f44] placeholder:text-[#33456b]",
+            "text-[11px] md:text-[12px] font-black uppercase tracking-wide",
           )}
           data-testid={`input-${label.toLowerCase()}`}
           value={displayText || query}
@@ -221,15 +221,15 @@ export function LocationSearch({
             if (userTypedRef.current && results.length > 0) setIsOpen(true);
           }}
         />
-        {isLoading && <Loader2 className={cn("animate-spin absolute", dark ? "text-blue-400" : "text-blue-500", isLarge ? "h-6 w-6 right-5" : "h-5 w-5 right-4")} />}
+        {isLoading && <Loader2 className={cn("animate-spin absolute", "text-[#0b63e5]", isLarge ? "h-6 w-6 right-5" : "h-5 w-5 right-4")} />}
       </div>
 
       {isOpen && results.length > 0 && (
         <div className={cn(
           openUp
-            ? "absolute bottom-full left-0 right-0 mb-3 z-[200] max-h-80 overflow-y-auto rounded-[5px] p-3 border border-white/10 shadow-2xl backdrop-blur-3xl"
-            : "absolute top-full left-0 right-0 mt-3 z-[200] max-h-80 overflow-y-auto rounded-[5px] p-3 border border-white/10 shadow-2xl backdrop-blur-3xl",
-          dark ? "bg-slate-950/95 shadow-black/80" : "bg-white/95 border-slate-100 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.15)]"
+            ? "absolute bottom-full left-0 right-0 mb-3 z-[200] max-h-80 overflow-y-auto rounded-[5px] p-3 shadow-2xl"
+            : "absolute top-full left-0 right-0 mt-3 z-[200] max-h-80 overflow-y-auto rounded-[5px] p-3 shadow-2xl",
+          "bg-white border-2 border-[#8fb4f2] shadow-[0_24px_50px_rgba(10,31,68,0.25)]"
         )}>
           <div className="space-y-1.5">
             {results.map((place) => (
@@ -239,25 +239,25 @@ export function LocationSearch({
                 onClick={() => handleSelect(place)}
                 className={cn(
                   "w-full text-left transition-all flex items-center gap-4 p-3 rounded-[5px] group",
-                  dark ? "hover:bg-blue-600/20" : "hover:bg-blue-50"
+                  "hover:bg-[#eef5ff]"
                 )}
               >
                 <div className={cn(
                   "h-12 w-12 min-w-[48px] rounded-[5px] flex items-center justify-center transition-colors shadow-lg",
-                  dark ? "bg-white/5 border border-white/5 group-hover:bg-blue-600 group-hover:border-blue-600" : "bg-slate-50 group-hover:bg-blue-600"
+                  "bg-[#eef5ff] border border-[#8fb4f2] group-hover:bg-[#0b63e5] group-hover:border-[#0b63e5]"
                 )}>
                   {place.type === 'airport'
-                    ? <Plane className={cn("h-5 w-5 transition-colors", dark ? "text-blue-400 group-hover:text-white" : "text-blue-500 group-hover:text-white")} />
-                    : <Globe className={cn("h-5 w-5 transition-colors", dark ? "text-blue-400 group-hover:text-white" : "text-blue-500 group-hover:text-white")} />}
+                    ? <Plane className={cn("h-5 w-5 transition-colors", "text-[#0b63e5] group-hover:text-white")} />
+                    : <Globe className={cn("h-5 w-5 transition-colors", "text-[#0b63e5] group-hover:text-white")} />}
                 </div>
                 <div className="flex-1 truncate">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={cn("font-black text-sm truncate", dark ? "text-white" : "text-slate-900")}>{place.name}</span> 
-                    <span className="text-[10px] font-black text-white bg-blue-600 px-2 py-0.5 rounded-[5px] shadow-lg shrink-0">{place.iataCode}</span>
+                    <span className={cn("font-black text-sm truncate", "text-[#0a1f44]")}>{place.name}</span> 
+                    <span className="text-[10px] font-black text-white bg-[#0b63e5] px-2 py-0.5 rounded-[5px] shadow-lg shrink-0">{place.iataCode}</span>
                   </div>
                   <div className={cn(
                     "text-[10px] font-black uppercase tracking-[0.15em] truncate mt-1.5",
-                    dark ? "text-slate-500" : "text-slate-400"
+                    "text-[#33456b]"
                   )}>
                     {place.cityName || place.name}, {place.countryName}
                   </div>

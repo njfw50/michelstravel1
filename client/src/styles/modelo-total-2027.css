@@ -111,3 +111,15 @@ form button[type="submit"]:hover{background:#084fb8 !important}
 [role="dialog"] button[type="submit"],[role="dialog"] button[type="submit"] *,
 [role="alertdialog"] button[type="submit"],[role="alertdialog"] button[type="submit"] *{color:#fff !important}
 [role="dialog"] a{color:#084fb8 !important;font-weight:700}
+
+/* BUSCADOR RECRIADO (presidente 01/jan 23:47): nao segue o mesmo -> agora segue.
+   Auditoria: lote anterior so form input/label/submit; campos sao botoes,
+   abas fora do form, botao buscar sem type=submit, raiz slate-900/60. */
+.mt2027-search{background:#fff !important;color:#0a1f44 !important;border:2px solid #8fb4f2 !important;border-radius:5px !important;box-shadow:0 20px 50px rgba(11,99,229,.18) !important;backdrop-filter:none !important}
+.mt2027-search label{color:#0a1f44 !important;font-weight:800}
+.mt2027-search input,.mt2027-search select{background:#fff !important;color:#0a1f44 !important;font-weight:700}
+.mt2027-search ::placeholder{color:#33456b !important;opacity:1 !important}
+.mt2027-search [role="tablist"]{background:#eef5ff !important;border:2px solid #8fb4f2 !important;border-radius:5px !important}
+.mt2027-search [role="tab"]{color:#0a1f44 !important;font-weight:800}
+.mt2027-search [role="tab"][data-state="active"]{background:#0b63e5 !important;color:#fff !important}
+@media(max-width:767px){.mt2027-search{width:100%}.mt2027-search button{min-height:44px}}
