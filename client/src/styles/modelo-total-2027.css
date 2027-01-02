@@ -50,3 +50,28 @@ button,input,select,textarea,[class*="rounded-"]{border-radius:5px !important}
 .btn-guide-primary:hover{background:var(--mt-blue-deep)}
 :focus-visible{outline:3px solid rgba(11,99,229,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+/* CONTRASTE TOTAL (presidente 01/jan 23:31): nenhuma letra/figura apagada.
+   Léo: muted escuro, sem véu lavado, ícone forte, buscador no modelo. */
+:root{--mt-ink-soft:#16294f;--mt-ink-mute:#24365e;--muted-foreground:222 45% 24%;--mt-line:#8fb4f2}
+.mt2027-hero-photo{opacity:1 !important;filter:saturate(1.12) contrast(1.05)}
+.mt2027-hero-veil{background:linear-gradient(90deg,#fff 0%,#fff 52%,rgba(255,255,255,0) 72%) !important}
+@media(max-width:767px){
+  .mt2027-hero-photo{opacity:1 !important}
+  .mt2027-hero-veil{background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 55%,#fff 92%) !important}
+}
+.mt-hero-scrim{background:none !important}
+img{opacity:1}
+.text-slate-300,.text-slate-400,.text-gray-400,.text-zinc-300,.text-zinc-400{color:#24365e !important}
+.text-slate-500,.text-gray-500,.text-zinc-500{color:#16294f !important}
+.text-muted-foreground{color:#24365e !important}
+[class*="text-white/"]{color:#fff !important}
+.opacity-50,.opacity-60,.opacity-70{opacity:1 !important}
+::placeholder{color:#33456b !important;opacity:1 !important}
+svg{opacity:1}
+/* BUSCADOR modelo total: cartão branco, campo forte, botão azul vivo */
+form input,form select,form textarea{background:#fff !important;color:#0a1f44 !important;border:1.5px solid #8fb4f2 !important;font-weight:600}
+form label{color:#0a1f44 !important;font-weight:700}
+form button[type="submit"]{background:#0b63e5 !important;color:#fff !important;font-weight:800;box-shadow:0 8px 20px rgba(11,99,229,.35)}
+form button[type="submit"]:hover{background:#084fb8 !important}
+@media(max-width:767px){form input,form select{min-height:48px}}
