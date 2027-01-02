@@ -234,3 +234,30 @@ nav[aria-label] [aria-current],nav[aria-label] .active{color:#0a56c4 !important}
 footer [class*="text-white"],nav [class*="text-white"]{color:#12294f !important}
 button[class*="bg-blue"] [class*="text-white"],a[class*="bg-blue"] [class*="text-white"]{color:#fff !important}
 @media(max-width:767px){main{padding-bottom:calc(112px + env(safe-area-inset-bottom)) !important}}
+
+/* VARREDURA ROTAS 02/jan — nenhum cartao escuro, nenhuma letra invisivel.
+   Causa: esta camada entra antes do Tailwind e os tokens .dark venciam;
+   fundos inline escuros ficavam com texto forcado navy. Camada final
+   com !important fecha todas as classes de componente. */
+.dark{--background:0 0% 100% !important;--foreground:220 82% 13% !important;--card:0 0% 100% !important;--card-foreground:220 82% 13% !important;--popover:0 0% 100% !important;--popover-foreground:220 82% 13% !important;--muted:214 100% 97% !important;--muted-foreground:222 62% 18% !important;--border:214 70% 78% !important;--input:214 70% 78% !important}
+.bg-card,.bg-popover,.bg-background{background-color:#fff !important;color:#071a3d !important}
+.text-card-foreground,.text-popover-foreground,.text-foreground{color:#071a3d !important}
+.text-muted-foreground{color:#1d335c !important}
+.bg-muted{background-color:#eef5ff !important;color:#071a3d !important}
+/* fundos inline/gradiente escuros viram claros */
+[style*="background:#0B1F3A"],[style*="background: #0B1F3A"],[style*="background:#04122e"],[style*="background: #04122e"]{background:#eef5ff !important}
+[class*="from-[#04122e]"],[class*="to-[#0a2470]"],[class*="via-[#"]{background-image:none !important;background-color:#eef5ff !important}
+[class*="bg-gradient-to"]{background-image:linear-gradient(180deg,#ffffff,#eef5ff) !important}
+/* texto claro legado sobre claro vira tinta forte */
+.text-white,.text-blue-50,.text-blue-100,.text-blue-200,.text-slate-100,.text-slate-200,.text-slate-300,[class*="text-white/"]{color:#071a3d !important}
+.text-amber-200,.text-amber-300,.text-amber-400,.text-yellow-300,.text-yellow-400{color:#0a56c4 !important}
+.bg-amber-300,.bg-amber-400,.bg-yellow-400{background-color:#0a56c4 !important;color:#fff !important}
+/* botao azul sempre letra branca (cookie Aceitar, submit, CTA) */
+button[class*="bg-blue"],a[class*="bg-blue"],button[type="submit"],.bg-primary{color:#fff !important}
+button[class*="bg-blue"] *,a[class*="bg-blue"] *{color:#fff !important}
+/* selecao de texto legivel, nunca branco sobre branco */
+::selection{background:#0a56c4 !important;color:#fff !important}
+/* imagens de hero apagadas nao lavam o texto */
+header img[class*="opacity-"]{opacity:.18 !important}
+[style*="rgb(11, 31, 58)"],[style*="rgb(4, 18, 46)"]{background:#eef5ff !important}
+[style*="linear-gradient(90deg"]{background:linear-gradient(90deg,#eef5ff 30%,transparent 85%) !important}
