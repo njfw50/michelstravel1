@@ -193,12 +193,14 @@ export async function normalizeNuiteeExperiences(data: any) {
  *  Campos do provedor são decimais na moeda; só paymentIntent.amount
  *  segue o padrão Stripe (centavos). */
 export function extractPrebookPayment(data: any) {
-  const d = data?.data ?? data ?? {};
+  const raw = data?.data ?? data ?? {};
+  const d = Array.isArray(raw) ? (raw[0] ?? {}) : raw;
   const piCents = num(d.paymentIntent?.amount ?? d.payment_intent?.amount);
   const amountUsd = piCents != null && piCents > 0
     ? Math.round(piCents) / 100
     : num(d.amount ?? d.totalAmount ?? d.amountDue ?? d.chargeAmount ?? d.total
-        ?? d.price?.total ?? d.pricing?.display?.total ?? d.pricing?.total
+        ?? (typeof d.price === "number" ? d.price : d.price?.total)
+        ?? d.journey?.pricing?.display?.total ?? d.pricing?.display?.total ?? d.pricing?.total
         ?? d.payment?.amount ?? d.paymentAmount);
   const currency = str(d.currency ?? d.price?.currency ?? d.pricing?.display?.currency
     ?? d.pricing?.currency ?? d.payment?.currency ?? d.paymentIntent?.currency);
@@ -211,6 +213,8 @@ export function extractPrebookPayment(data: any) {
   };
 }
 export function extractBookingRef(data: any) {
-  const d = data?.data ?? data ?? {};
-  return { bookingId: str(d.bookingId ?? d.id), reference: str(d.bookingReference ?? d.reference ?? d.confirmationNumber ?? d.hotelConfirmationNumber), status: str(d.status), ticketNumber: str(d.ticketNumber ?? d.ticketNumbers?.[0]) };
+  const raw = data?.data ?? data ?? {};
+  const d = Array.isArray(raw) ? (raw[0] ?? {}) : raw;
+  const loc = Array.isArray(d.airlineLocators) ? d.airlineLocators[0] : undefined;
+  return { bookingId: str(d.bookingId ?? d.id), reference: str(d.bookingRef ?? d.bookingReference ?? d.reference ?? d.confirmationNumber ?? d.hotelConfirmationNumber ?? loc?.airlinePnr), status: str(d.status), ticketNumber: str(d.ticketNumber ?? d.ticketNumbers?.[0]) };
 }

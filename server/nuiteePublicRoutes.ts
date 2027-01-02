@@ -34,6 +34,59 @@ async function gate(res: any) {
 }
 function fail(res: any, r: any) { return res.status(r.retryable ? 503 : 502).json({ error: "Indisponível no momento. Tente novamente.", code: r.code, retryable: r.retryable }); }
 
+
+// Formulário único (sem redundância, presidente 01/jan/2027): a tela
+// pede cada dado uma vez no formato interno; a tradução p/ o contrato
+// Nuitee acontece aqui no servidor. Contato nome/telefone derivam do
+// passageiro 1 e do telefone único — nunca pedidos de novo.
+// Contrato (docs Nuitee booking-flow-recipes): passengerType inteiro
+// 0/1/2, firstName/lastName/birthday/gender M|F/nationality, documento
+// plano no passageiro, contato firstName/lastName/email/
+// phoneCountryCode/phoneNumber.
+function splitPhone(phone: unknown): { phoneCountryCode: string; phoneNumber: string } {
+  const raw = String(phone ?? "").trim();
+  const digits = raw.replace(/\D/g, "");
+  if (raw.startsWith("+") && digits.length > 10) {
+    // Códigos comuns da clientela; resto: 1 dígito se começar com 1.
+    for (const cc of ["55", "351", "34", "44", "52", "57", "1"])
+      if (digits.startsWith(cc) && digits.length - cc.length >= 7)
+        return { phoneCountryCode: cc, phoneNumber: digits.slice(cc.length) };
+  }
+  return { phoneCountryCode: "1", phoneNumber: digits.replace(/^1(?=\d{10}$)/, "") };
+}
+function toNuiteePrebook(b: any) {
+  const p0 = b.passengers[0] ?? {};
+  const phone = splitPhone(b.contact.phone ?? p0.phoneNumber);
+  return {
+    contact: {
+      firstName: String(p0.givenName ?? p0.firstName ?? ""),
+      lastName: String(p0.familyName ?? p0.lastName ?? ""),
+      email: String(b.contact.email),
+      ...phone,
+    },
+    passengers: b.passengers.map((p: any) => {
+      const out: any = {
+        passengerType: p.type === "child" ? 1 : p.type === "infant_without_seat" ? 2 : 0,
+        firstName: String(p.givenName ?? p.firstName ?? ""),
+        lastName: String(p.familyName ?? p.lastName ?? ""),
+        birthday: String(p.bornOn ?? p.dateOfBirth ?? p.birthday ?? ""),
+        gender: String(p.gender ?? "").toLowerCase().startsWith("f") ? "F" : "M",
+      };
+      const nat = String(p.nationality ?? "").trim().toUpperCase();
+      if (/^[A-Z]{2}$/.test(nat)) out.nationality = nat;
+      if (p.documentNumber) {
+        out.documentType = String(p.documentType ?? "passport");
+        out.documentNumber = String(p.documentNumber);
+        const exp = p.documentExpiryDate ?? p.documentExpiry;
+        if (exp) out.documentExpiry = String(exp);
+        const iss = p.documentIssuingCountry ?? p.documentIssueCountry;
+        if (iss) out.documentIssueCountry = String(iss).toUpperCase();
+      }
+      return out;
+    }),
+  };
+}
+
 export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, generateReferenceCode: () => string) {
   // ---- Voo: prebook/book (checkout direto, mesma tela Booking) ----
   // Oferta exata do snapshot da busca, modo fixado busca→prebook,
@@ -94,7 +147,8 @@ export function registerNuiteePublicRoutes(app: Express, purchaseGate: any, gene
         snap.displayedTotalUsd = priced.totalUsd; snap.offer.price = priced.totalUsd;
         return { status: 409, body: { error: "O preço desta oferta mudou. Revise o novo total antes de pagar.", code: "price_changed", retryable: false, updatedTotal: priced.totalUsd, currency: "USD" } };
       }
-      const r = await N.nuiteeFlightPrebook({ offerId: offerRef, contact: b.contact, passengers: b.passengers, usePaymentSdk: true });
+      const mapped = toNuiteePrebook(b);
+      const r = await N.nuiteeFlightPrebook({ offerId: offerRef, contact: mapped.contact, passengers: mapped.passengers, usePaymentSdk: true });
       if (r.status !== "ok") return { status: r.retryable ? 503 : 502, body: { error: "Indisponível no momento. Tente novamente.", code: r.code, retryable: r.retryable } };
       const pay = extractPrebookPayment(r.data);
       if (!pay.secretKey || !pay.transactionId || !pay.prebookId)

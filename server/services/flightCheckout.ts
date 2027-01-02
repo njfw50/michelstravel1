@@ -219,6 +219,11 @@ export function parseAgesParam(v: unknown): number[] | null {
 
 // ---- Preço reconferido (verify/prebook), nunca o total do cliente ----
 const PRICE_PATHS: Array<(d: any) => unknown> = [
+  // Verify real (docs Nuitee 01/jan/2027): data[0] é a journey;
+  // pricing.display.total é a base do cliente, changes.pricing.new
+  // quando o preço mudou desde a busca.
+  (d) => d?.changes?.pricing?.new?.display?.total,
+  (d) => d?.journey?.pricing?.display?.total,
   (d) => d?.pricing?.display?.total,
   (d) => d?.pricing?.total,
   (d) => d?.price?.total,
@@ -231,6 +236,8 @@ const PRICE_PATHS: Array<(d: any) => unknown> = [
   (d) => d?.journeys?.[0]?.offers?.[0]?.pricing?.display?.total,
 ];
 const CURRENCY_PATHS: Array<(d: any) => unknown> = [
+  (d) => d?.changes?.pricing?.new?.display?.currency,
+  (d) => d?.journey?.pricing?.display?.currency,
   (d) => d?.pricing?.display?.currency,
   (d) => d?.pricing?.currency,
   (d) => d?.price?.currency,
@@ -242,7 +249,8 @@ const CURRENCY_PATHS: Array<(d: any) => unknown> = [
 /** Base USD reconferida upstream. Sem preço legível ou moeda ≠ USD:
  *  null (fail-closed — não cobra pelo número que o cliente mandou). */
 export function extractVerifiedBaseUsd(data: any): number | null {
-  const d = data?.data ?? data ?? {};
+  const raw = data?.data ?? data ?? {};
+  const d = Array.isArray(raw) ? (raw[0] ?? {}) : raw;
   for (const path of CURRENCY_PATHS) {
     const c = path(d);
     if (typeof c === "string" && c && c.toUpperCase() !== "USD") return null;
