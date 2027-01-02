@@ -39,12 +39,15 @@ export function serveStatic(app: Express) {
         res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
         res.setHeader("Pragma", "no-cache");
         res.setHeader("Expires", "0");
-      } else if (filePath.match(/\.[0-9a-f]{8,}\.(js|css)$/)) {
+      } else if (filePath.match(/[-.][A-Za-z0-9_-]{8,}\.(js|css|png|jpe?g|gif|svg|webp|woff2?)$/)) {
+        // Hash do Vite (index-CvmHKr1P.js): immutable de verdade.
+        // A regra antiga exigia ".hash." e nunca casava — JS/CSS
+        // revalidavam a cada visita (caro no hotspot do presidente).
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       } else if (filePath.endsWith(".js") || filePath.endsWith(".css")) {
         res.setHeader("Cache-Control", "no-cache, must-revalidate");
       } else if (filePath.match(/\.(png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|eot)$/)) {
-        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
       } else {
         res.setHeader("Cache-Control", "no-cache, must-revalidate");
       }

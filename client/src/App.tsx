@@ -9,7 +9,7 @@ import { MiaDock } from "@/components/MiaDock";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { CookieConsent } from "@/components/CookieConsent";
-import Mia from "@/pages/Mia";
+const Mia = lazy(() => import("@/pages/Mia"));
 import { loadAdminTranslations, useI18n } from "@/lib/i18n";
 import { useLanguageIntegrity } from "./lib/language-integrity";
 import { ShieldCheck } from "lucide-react";
@@ -23,43 +23,45 @@ class SafeWrapper extends Component<{ children: ReactNode }, { hasError: boolean
   render() { return this.state.hasError ? null : this.props.children; }
 }
 
+/* Perf hotspot (01/jan/2027): só Home (base / e /voos) no bundle inicial;
+   demais páginas em chunks lazy — cada página baixa só o seu código. */
 import Home from "@/pages/Home";
-import EasyBooking from "@/pages/EasyBooking";
-import SeniorTerminal from "@/pages/SeniorTerminal";
-import SeniorAssistance from "@/pages/SeniorAssistance";
-import SearchResults from "@/pages/SearchResults";
-import Booking from "@/pages/Booking";
-import BlogList from "@/pages/BlogList";
-import BlogPost from "@/pages/BlogPost";
-import Packages from "@/pages/Packages";
-import Hotels from "@/pages/Hotels";
-import Experiencias from "@/pages/Experiencias";
-import Universal from "@/pages/Universal";
-import Cruzeiros from "@/pages/Cruzeiros";
-import Destinos from "@/pages/Destinos";
-import Security from "@/pages/Security";
-import About from "@/pages/About";
-import IronboundNewark from "@/pages/IronboundNewark";
-import BrazilFlightsNewark from "@/pages/BrazilFlightsNewark";
+const EasyBooking = lazy(() => import("@/pages/EasyBooking"));
+const SeniorTerminal = lazy(() => import("@/pages/SeniorTerminal"));
+const SeniorAssistance = lazy(() => import("@/pages/SeniorAssistance"));
+const SearchResults = lazy(() => import("@/pages/SearchResults"));
+const Booking = lazy(() => import("@/pages/Booking"));
+const BlogList = lazy(() => import("@/pages/BlogList"));
+const BlogPost = lazy(() => import("@/pages/BlogPost"));
+const Packages = lazy(() => import("@/pages/Packages"));
+const Hotels = lazy(() => import("@/pages/Hotels"));
+const Experiencias = lazy(() => import("@/pages/Experiencias"));
+const Universal = lazy(() => import("@/pages/Universal"));
+const Cruzeiros = lazy(() => import("@/pages/Cruzeiros"));
+const Destinos = lazy(() => import("@/pages/Destinos"));
+const Security = lazy(() => import("@/pages/Security"));
+const About = lazy(() => import("@/pages/About"));
+const IronboundNewark = lazy(() => import("@/pages/IronboundNewark"));
+const BrazilFlightsNewark = lazy(() => import("@/pages/BrazilFlightsNewark"));
 
-import TravelExplorer from "@/pages/TravelExplorer";
+const TravelExplorer = lazy(() => import("@/pages/TravelExplorer"));
 
-import CheckoutSuccess from "@/pages/CheckoutSuccess";
-import CheckoutCancel from "@/pages/CheckoutCancel";
-import MyTrips from "@/pages/MyTrips";
-import ETicket from "@/pages/ETicket";
-import Receipt from "@/pages/Receipt";
-import Profile from "@/pages/Profile";
-import LiveSessionClient from "@/pages/LiveSessionClient";
-import Messenger from "@/pages/Messenger";
-import HelpCenter from "@/pages/HelpCenter";
-import TermsOfService from "@/pages/TermsOfService";
-import PrivacyPolicy from "@/pages/PrivacyPolicy";
-import Insurance from "@/pages/Insurance";
-import Toolbox from "@/pages/Toolbox";
-import VisaSupport from "@/pages/VisaSupport";
-import VipServices from "@/pages/VipServices";
-import Assistance from "@/pages/Assistance";
+const CheckoutSuccess = lazy(() => import("@/pages/CheckoutSuccess"));
+const CheckoutCancel = lazy(() => import("@/pages/CheckoutCancel"));
+const MyTrips = lazy(() => import("@/pages/MyTrips"));
+const ETicket = lazy(() => import("@/pages/ETicket"));
+const Receipt = lazy(() => import("@/pages/Receipt"));
+const Profile = lazy(() => import("@/pages/Profile"));
+const LiveSessionClient = lazy(() => import("@/pages/LiveSessionClient"));
+const Messenger = lazy(() => import("@/pages/Messenger"));
+const HelpCenter = lazy(() => import("@/pages/HelpCenter"));
+const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
+const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
+const Insurance = lazy(() => import("@/pages/Insurance"));
+const Toolbox = lazy(() => import("@/pages/Toolbox"));
+const VisaSupport = lazy(() => import("@/pages/VisaSupport"));
+const VipServices = lazy(() => import("@/pages/VipServices"));
+const Assistance = lazy(() => import("@/pages/Assistance"));
 
 // Painel encapsulado (20/dez/2026): código admin em chunk separado,
 // sem link na UI pública — acesso só pelo caminho direto do presidente.
@@ -108,6 +110,7 @@ function TestModeBanner() {
 
 function Router() {
   return (
+    <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center text-sm text-white/70">Carregando…</div>}>
     <Switch>
       <Route path="/admin" component={() => <AdminRoute component={AdminDashboard} />} />
       <Route path="/admin/live-chat" component={() => <AdminRoute component={AdminLiveChat} />} />
@@ -162,6 +165,7 @@ function Router() {
 
       <Route component={NotFound} />
     </Switch>
+    </Suspense>
   );
 }
 

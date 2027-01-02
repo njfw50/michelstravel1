@@ -21,6 +21,17 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "dist/public"),
     emptyOutDir: true,
+    target: "es2020",
+    reportCompressedSize: false,
+    rollupOptions: {
+      output: {
+        // Vendor estável em chunk próprio: deploy novo não invalida
+        // o cache do React no navegador (hotspot reduzido, 01/jan/2027).
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "wouter"],
+        },
+      },
+    },
   },
   server: {
     fs: {
