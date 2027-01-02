@@ -177,3 +177,49 @@ img,svg,video{opacity:1 !important}
   .mt2027-search button{background:#eef5ff}
   .mt2027-search [role="tab"][data-state="active"]{background:#0b63e5 !important;color:#fff !important}
 }
+
+/* PREMIUM CONTRASTE IDEAL (presidente 02/jan 02:28, Léo apontando):
+   WCAG AA+: texto normal >=7:1 alvo, grande >=4.5:1. Nada apagado. */
+:root{--mt-ink:#071a3d;--mt-ink-soft:#12294f;--mt-ink-mute:#1d335c;--mt-blue:#0a56c4;--mt-blue-deep:#073f92;--mt-line:#6f9be0;--muted-foreground:222 62% 18%;--foreground:220 82% 13%}
+body{color:#071a3d !important}
+h1,h2,h3,h4{color:#071a3d !important}
+p,li,span,td,th{color:#12294f}
+a{color:#073f92;font-weight:600}
+small,.text-sm,.text-xs{color:#1d335c !important}
+[class*="text-slate-"],[class*="text-gray-"],[class*="text-zinc-"],[class*="text-neutral-"],.text-muted-foreground{color:#1d335c !important}
+[class*="text-blue-3"],[class*="text-blue-4"],[class*="text-sky-"]{color:#073f92 !important}
+::placeholder{color:#2b4470 !important;opacity:1 !important;font-weight:600}
+/* hero: texto nunca sobre foto sem véu sólido */
+.mt2027-hero{background:#fff !important}
+.mt2027-hero h1,.mt2027-hero p{position:relative;z-index:2;color:#071a3d !important;text-shadow:0 1px 0 #fff,0 0 14px rgba(255,255,255,.95)}
+.mt2027-hero p{color:#12294f !important;font-weight:600}
+@media(max-width:767px){
+  .mt2027-hero-photo{opacity:.22 !important}
+  .mt2027-hero-veil{background:linear-gradient(180deg,rgba(255,255,255,.82),#fff 78%) !important;z-index:1}
+}
+/* buscador premium */
+.mt2027-search{border:2px solid #6f9be0 !important;box-shadow:0 24px 60px rgba(7,63,146,.20) !important}
+.mt2027-search label{color:#071a3d !important}
+.mt2027-search [role="tab"]{color:#12294f !important;background:#e3eeff !important;font-size:12px !important}
+.mt2027-search [role="tab"][data-state="active"]{background:#0a56c4 !important;color:#fff !important}
+.mt2027-search button{color:#071a3d;font-weight:700}
+.mt2027-search button[type="submit"],.mt2027-search button.bg-blue-600{background:#0a56c4 !important;color:#fff !important}
+.mt2027-search input{color:#071a3d !important;font-weight:700}
+/* botoes e links de acao */
+button[class*="bg-blue"],a[class*="bg-blue"],.btn-guide-primary{background:#0a56c4 !important;color:#fff !important;font-weight:800}
+button[class*="bg-blue"]:hover,a[class*="bg-blue"]:hover{background:#073f92 !important}
+/* cards, footer, barra inferior */
+.mt-card,.site-panel,.site-panel-soft{border:1.5px solid #a9c4f2 !important;box-shadow:0 14px 36px rgba(7,63,146,.12) !important}
+footer{background:#e3eeff !important;color:#071a3d !important}
+footer *{color:#12294f !important}
+footer a{color:#073f92 !important;font-weight:700}
+nav[aria-label] a,nav[aria-label] button{color:#1d335c !important;font-weight:700}
+nav[aria-label] [aria-current],nav[aria-label] .active{color:#0a56c4 !important}
+/* modais/menus: contraste total */
+[role="dialog"],[role="menu"],[role="listbox"]{border:2px solid #6f9be0 !important}
+[role="dialog"] p,[role="dialog"] span,[role="dialog"] label{color:#12294f !important}
+[role="dialog"] button{font-weight:800}
+/* faixa teste: preto sobre ambar ja AA, manter forte */
+[data-testid="banner-test-mode"]{color:#1a1200 !important;font-weight:700}
+/* foco visivel premium */
+:focus-visible{outline:3px solid #0a56c4 !important;outline-offset:2px}
